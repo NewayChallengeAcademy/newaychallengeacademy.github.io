@@ -4,8 +4,10 @@ Windows
 1. Right-click the ZIP and select Extract All.
 2. Choose a new folder on your Desktop. Keep all files together.
 3. Double-click index.html and open it in Chrome or Edge.
-4. Choose Study tools to open games, simulations, practice, notes or voice settings.
-5. Choose Meet Neway AI to ask a question on the homepage.
+4. Enter the website. Choose Let’s explore for the library or Play stories
+   for grades, games and simulations. The menu also opens study tools.
+5. Open Orbit Live to ask a question or choose a voice.
+6. Open Notes to set up or unlock your notebook on this device.
 
 Appearance
 The sun or moon button floats near the bottom. Tap it to choose Light,
@@ -39,11 +41,12 @@ Keep your old copy for access to notes stored there.
 
 Where to edit the site
 
-  index.html         Original school homepage
-  site.js            Homepage, book filter and in-page tutor
-  styles.css         Original school fonts, layout and colors
+  index.html         School homepage with the Nelson Mandela quote
+  js/site.js         Navigation, welcome message and homepage behavior
+  css/styles.css     School fonts, layout and colors
+  css/home.css       Homepage details
   games.html         Grade selector, stories and simulation entry point
-  pages/home.html    Additional school resources
+  pages/home.html    Homepage for older links
   pages/             Library, news, study space, practice and other pages
   css/               Page styles and game styles
   js/                Site behaviour and separate feature folders

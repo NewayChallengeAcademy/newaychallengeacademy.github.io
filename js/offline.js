@@ -2,6 +2,8 @@
 // Classic script tags also work on local file URLs where fetch() is restricted.
 (() => {
   'use strict';
+  const atRoot = !!document.documentElement?.hasAttribute?.('data-school-root');
+  window.newayAssetPrefix = atRoot ? '' : '../';
   const root = new URL('../', document.currentScript.src);
   // Remember a visit in this tab only. Every entry point loads this file.
   // File URLs often omit the referrer, even for links within the school.
@@ -59,7 +61,7 @@
   window.newayExternalURL = externalURL;
 
   // Convert the school's server routes to ordinary links in this offline edition.
-  window.localRoute = function route(href) {
+  function route(href) {
     if (typeof href !== 'string') return 'library.html';
     if (/^(?:home|library|school|news|practice|source|study|tools)\.html(?:[?#]|$)/.test(href)) return href;
     if (href.startsWith('/study.html?')) return href.slice(1);
@@ -69,5 +71,12 @@
     const index = url.searchParams.get('edition') === 'reference' ? 1 : 0;
     const target = externalURL(window.NewayBookLinks?.[id]?.[index]);
     return target ? target.split('#')[0] + url.hash : 'library.html';
+  }
+  window.localRoute = function(href) {
+    const result = route(href);
+    if (atRoot && /^(?:home|library|school|news|practice|source|study|tools)\.html(?:[?#]|$)/.test(result)) {
+      return 'pages/' + result;
+    }
+    return result;
   };
 })();

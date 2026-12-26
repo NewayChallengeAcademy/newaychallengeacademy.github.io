@@ -5,12 +5,12 @@
     `
     <button id="orbit-button" type="button" aria-haspopup="dialog" aria-controls="orbit"
             aria-label="Open Orbit Live" title="Open Orbit Live">
-      <img src="../images/orbit.svg" width="62" height="62" alt="">
+      <img src="${window.newayAssetPrefix}images/orbit.svg" width="62" height="62" alt="">
     </button>
     <dialog id="orbit" aria-labelledby="orbit-name">
       <div class="orbit-panel">
         <header class="orbit-top">
-          <img src="../images/orbit.svg" width="39" height="39" alt="">
+          <img src="${window.newayAssetPrefix}images/orbit.svg" width="39" height="39" alt="">
           <strong id="orbit-name">Orbit Live</strong>
           <button id="orbit-history" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false" aria-controls="orbit-saved">
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

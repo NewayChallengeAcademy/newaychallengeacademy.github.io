@@ -1,128 +1,309 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
-  <meta name="referrer" content="no-referrer"><meta name="theme-color" content="#fffefa">
-  <script src="js/theme.js"></script>
-  <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/">
-  <title>Neway Challenge Academy · Big ideas. Brighter you.</title>
-  <meta name="description" content="Explore Neway Challenge Academy, Ethiopian textbooks for Grades 1–12, and a little everyday discovery.">
-  <link rel="icon" href="images/logo.jpg"><link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="css/notebook-lock.css">
-  <link rel="stylesheet" href="css/field-notes.css">
-  <link rel="stylesheet" href="css/device.css">
-  <link rel="stylesheet" href="css/orbit-visuals.css">
-  <link rel="stylesheet" href="css/theme.css">
-  <link rel="stylesheet" href="css/theme-panels.css">
-  <link rel="stylesheet" href="css/classic-night.css">
-  <link rel="stylesheet" href="css/extra-tools.css">
-  <script src="catalog.js" defer></script>
-  <script src="js/offline.js" defer></script>
-  <script src="data/book-links.js" defer></script>
-  <script src="js/local/gemma.js" defer></script>
-  <script src="js/local/speech.js" defer></script>
-  <script src="js/local/controls.js" defer></script>
-  <script src="js/notes/notebook-lock.js" defer></script>
-  <script src="js/notes/field-notes.js" defer></script>
-  <script src="data/school-data.js" defer></script>
-  <script src="js/assistant/orbit-math.js" defer></script>
-  <script src="js/assistant/orbit-grammar.js" defer></script>
-  <script src="js/assistant/orbit-books.js" defer></script>
-  <script src="js/assistant/orbit-study.js" defer></script>
-  <script src="js/assistant/orbit-english.js" defer></script>
-  <script src="js/assistant/orbit-everyday.js" defer></script>
-  <script src="js/assistant/orbit-visuals.js" defer></script>
-  <script src="js/assistant/orbit-languages.js" defer></script>
-  <script src="js/assistant/orbit-lab.js" defer></script>
-  <script src="js/assistant/orbit-bulletin.js" defer></script>
-  <script src="site.js" defer></script>
-  <script src="js/extra-tools.js" defer></script>
+<html lang="en" data-school-root>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta name="referrer" content="no-referrer">
+    <title>Neway Challenge Academy | Addis Ababa, Ethiopia</title>
+    <meta name="description" content="Explore Neway Challenge Academy in Addis Ababa. Find school news, campus contacts, Ethiopian curriculum textbooks and interactive lessons for Grades 1–12.">
+    <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/">
+    <meta name="robots" content="index,follow">
+    <meta property="og:title" content="Neway Challenge Academy | Addis Ababa, Ethiopia">
+    <meta property="og:site_name" content="Neway Challenge Academy">
+    <meta property="og:type" content="website">
+    <meta property="og:description" content="Explore Neway Challenge Academy in Addis Ababa. Find school news, campus contacts, Ethiopian curriculum textbooks and interactive lessons for Grades 1–12.">
+    <meta property="og:url" content="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/">
+    <meta property="og:image" content="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/images/logo.jpg">
+    <script defer src="js/local/gemma.js"></script>
+    <script defer src="js/local/speech.js"></script>
+    <script defer src="js/local/controls.js"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="js/theme.js"></script>
+    <script defer src="js/offline.js?v=48r1"></script>
+    <script defer src="data/book-links.js"></script>
+    <link rel="icon" href="images/logo.jpg" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="stylesheet" href="css/home.css" />
+    <link rel="stylesheet" href="css/orbit.css" />
+    <script src="js/site.js?v=48r1" defer></script>
+    <script src="js/assistant/voice.js" defer></script>
+    <script src="data/school-data.js" defer></script>
+    <script src="js/assistant/answers.js" defer></script>
+    <script src="js/assistant/orbit-math.js" defer></script>
+    <script src="js/assistant/orbit-grammar.js" defer></script>
+    <script src="js/assistant/orbit-books.js" defer></script>
+    <script src="js/assistant/orbit-study.js" defer></script>
+    <script src="js/assistant/orbit-english.js" defer></script>
+    <script src="js/assistant/orbit-everyday.js" defer></script>
+    <link rel="stylesheet" href="css/orbit-visuals.css" />
+    <script src="js/assistant/orbit-visuals.js" defer></script>
+    <script src="js/assistant/orbit-languages.js" defer></script>
+    <script src="js/note-ink/reader.js" defer></script>
+    <script src="js/assistant/orbit-lab.js" defer></script>
+    <script src="js/assistant/orbit-photo.js" defer></script>
+    <script src="js/assistant/orbit-bulletin.js" defer></script>
+    <script src="js/assistant/orbit.js?v=48r1" defer></script>
+    <script defer src="js/tools.js"></script>
+    <link rel="stylesheet" href="css/bulletin.css" />
+    <script src="js/live-news.js" defer></script>
+    <script src="js/alerts.js" defer></script>
+  <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/theme-school.css">
+    <link rel="stylesheet" href="css/theme-panels.css">
 </head>
-<body>
-<a class="skip" href="#main">Skip to content</a>
-<header class="header"><div class="wrap navigation">
-  <a href="#" aria-label="Neway Challenge Academy home"><img class="logo" src="images/logo.jpg" width="224" height="52" alt="Neway Challenge Academy"></a>
-  <button id="menu" class="menu" aria-label="Open menu" aria-expanded="false" aria-controls="navigation">☰</button>
-  <nav id="navigation" aria-label="Main navigation"><a href="#school">Our school</a><a href="#life">School life</a><a href="#library">Book library</a><a class="button small" href="#assistant">Meet Neway AI ↗</a></nav>
-</div></header>
-<main id="main">
-<section class="hero wrap">
-  <div class="hero-copy"><p class="eyebrow"><span class="spark">✳</span> BIG QUESTIONS WELCOME</p>
-    <h1>Big ideas.<br><span>Brighter you.</span></h1>
-    <p class="lead">For the curious. The creative. The “but why?” thinkers.<br>There’s a whole world to discover at Neway.</p>
-    <div class="actions"><a class="button" href="#library">Let’s explore <span>↗</span></a><a class="plain-link" href="#school">Find your place →</a></div>
-    <div class="hero-note"><span class="mini-avatars" aria-hidden="true">a <b>π</b> ?</span> Little questions. Unlimited possibilities.</div>
-  </div>
-  <div class="hero-art" aria-label="A pupil at Neway Challenge Academy">
-    <div class="orbit" aria-hidden="true"></div><div class="hero-photo"><img src="images/hero.jpg" alt="A smiling Neway pupil holding a school notebook" fetchpriority="high"><span>Today a reader.<br><b>Tomorrow a leader.</b></span></div>
-    <span class="pi-sticker float" aria-hidden="true">πr²</span>
-    <div class="flask-sticker float" aria-hidden="true"><svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3"><path d="M36 12h28M41 12v28L18 79q-5 10 8 10h48q13 0 8-10L59 40V12M29 65q10-9 23 0t19 0"/><circle cx="45" cy="74" r="3"/><circle cx="58" cy="55" r="3"/><circle cx="74" cy="27" r="5"/></svg><span>Try. Wonder. Repeat.</span></div>
-    <span class="idea-sticker float">✧ Made of<br><b>bright ideas.</b></span><span class="hero-star" aria-hidden="true">✳</span>
-  </div>
-</section>
-<div class="ribbon"><div class="ribbon-track" aria-hidden="true"><span>Ask a little louder ✧ Dream a little bigger ✧ Learn together ✧ Keep being curious ✧ </span><span>Ask a little louder ✧ Dream a little bigger ✧ Learn together ✧ Keep being curious ✧ </span></div><span class="sr-only">Ask questions. Dream bigger. Learn together. Stay curious.</span></div>
-<section class="wrap section" id="school">
-  <div class="heading"><div><p class="eyebrow">THIS IS YOUR PLACE</p><h2>Growing minds.<br><span class="pink-text">Great possibilities.</span></h2></div><p>From your very first discoveries to your next big chapter. Find a little inspiration, a new question, and the resources to keep learning.</p></div>
-  <div class="stages">
-    <button class="stage green" data-grade="4"><span class="stage-icon">a + b</span><span class="eyebrow">GRADES 1–8</span><h3>Start with wonder.</h3><p>Elementary · Strong foundations, one discovery at a time.</p><span class="stage-link">Explore resources ↗</span></button>
-    <button class="stage blue" data-grade="9"><span class="stage-icon">⚛</span><span class="eyebrow">GRADES 9–10</span><h3>Keep asking why.</h3><p>High school · Bigger questions. New connections.</p><span class="stage-link">Explore resources ↗</span></button>
-    <button class="stage pink" data-grade="12"><span class="stage-icon">∞</span><span class="eyebrow">GRADES 11–12</span><h3>Make your next move.</h3><p>Preparatory · Dive deeper into what inspires you.</p><span class="stage-link">Explore resources ↗</span></button>
-  </div>
-</section>
-<section class="wrap section life" id="life">
-  <div class="heading"><div><p class="eyebrow">LIFE AT NEWAY</p><h2>So much more<br>than a classroom.</h2></div><p>Little moments. Shared discoveries.<br>Memories that stay with you.</p></div>
-  <div class="gallery">
-    <button data-photo="images/life-1.jpg" data-caption="Students sharing a science activity"><img src="images/life-1.jpg" alt="Neway students presenting a classroom science activity" loading="lazy"><span>Ideas come to life. ↗</span></button>
-    <button data-photo="images/life-2.jpg" data-caption="Celebrating Ethiopian culture"><img src="images/life-2.jpg" alt="Young pupils wearing Ethiopian cultural clothing" loading="lazy"><span>A little colour. A lot of pride. ↗</span></button>
-    <button data-photo="images/campus.jpg" data-caption="Welcome to Neway Challenge Academy"><img src="images/campus.jpg" alt="Neway Challenge Academy school courtyard" loading="lazy"><span>Your place to grow. ↗</span></button>
-  </div><p class="caption">Real moments from the school’s published photo collection.</p>
-</section>
-<section class="lab wrap" aria-labelledby="lab-title">
-  <div><p class="eyebrow">ONE MINUTE. ONE LITTLE DISCOVERY.</p><h2 id="lab-title">What happens<br>when a circle grows?</h2><p>Move the slider. Double the radius.<br>Does the area double too?</p></div>
-  <div class="circle-experiment"><div class="circle-board"><div id="circle" aria-hidden="true"><span>r</span></div></div><label for="radius-number">Radius <span><input type="number" inputmode="decimal" min="0.1" max="10000" step="any" id="radius-number" value="4" required aria-label="Radius in centimetres" aria-describedby="circle-help"> cm</span></label><input id="radius" type="range" aria-label="Adjust radius" min="0.1" max="10" step="any" value="4"><p><span>A = πr² = <output id="area">50.27 cm²</output></span><span>Perimeter = <output id="circumference" aria-label="Perimeter">25.13 cm</output></span></p><small id="circle-help" role="status">Double the radius → four times the area.</small></div>
-</section>
-<section class="section ai-section" id="assistant"><div class="wrap ai-grid">
-  <div class="ai-intro"><p class="eyebrow">MEET NEWAY AI</p><h2>A big question?<br><span>Let’s unpack it.</span></h2><p>A study companion, right here. Ask for an explanation, practise a problem, or explore something that made you curious.</p><ul><li>Textbook context, without the book hunt</li><li>Clear explanations for your grade</li><li>Outdated facts explained, not repeated</li></ul><span class="ai-doodle" aria-hidden="true">curiosity + you = ∞</span></div>
-  <div class="chat-card" id="orbit"><div class="chat-heading"><span class="bot-face" aria-hidden="true">:)</span><div><h3>Neway AI</h3><p id="ai-status" role="status">Starting study helper…</p></div><button id="clear-chat" class="text-button">New chat</button></div>
-    <div class="chat-options"><label>Your grade<select id="ai-grade"></select></label><label>Subject<select id="ai-subject"><option value="">Let AI choose</option></select></label></div>
-    <div id="messages" class="messages" role="log" aria-label="Study conversation" aria-live="polite"><div class="welcome"><b>Hey, curious mind. ✧</b><p>What would you like to understand today?</p></div></div>
-    <div class="prompts"><button data-prompt="Explain atoms simply, and tell me if they are the smallest things.">What’s inside an atom?</button><button data-prompt="Help me practise finding the area of a circle, one step at a time.">Help me practise</button></div>
-    <form id="chat-form"><label class="sr-only" for="question">Your question</label><textarea id="question" rows="2" maxlength="2000" placeholder="Ask your question. No textbook selection needed…" required></textarea><button class="button" id="send" type="submit">Ask Neway AI <span>↑</span></button></form>
-    <p class="chat-note"><button class="text-button" type="button" data-neway-settings>AI &amp; voice</button> · Answers run on your device. Keep personal details private and check important facts with your textbook.</p>
-  </div>
-</div></section>
-<section class="wrap section" id="library">
-  <div class="heading"><div><p class="eyebrow">A BOOK FOR YOUR NEXT “AHA!”</p><h2>Your grade.<br><span class="blue-text">Your next chapter.</span></h2></div><p>Textbook search has its own space.<br>Choose a grade, find a subject, open your book.</p></div>
-  <div class="filters"><label>Grade<select id="book-grade"><option value="0">All grades</option></select></label><label>Search a subject<input id="book-search" type="search" placeholder="Mathematics, English, biology…"></label><label>Language<select id="book-language"><option value="">All languages</option></select></label></div>
-  <div class="result-line"><p id="book-count" role="status"></p><button id="about-books" class="text-button">About these books ↗</button></div><div id="books" class="books"></div><button id="more-books" class="button outline">Show more books ↓</button>
-  <p class="resource-note">A growing collection of 113 resources for Grades 1–12. Regional languages and editions differ: check your teacher’s assigned copy. This is not yet a complete, school-approved set for every subject.</p>
-</section>
-<section class="closing wrap"><span aria-hidden="true">✧</span><h2>Stay curious.<br><span class="pink-text">The world needs it.</span></h2><a class="button" href="#contact">Come say hello ↗</a></section>
-</main>
-<footer id="contact"><div class="wrap"><div class="footer-grid">
-  <div><img class="logo footer-logo" src="images/logo.jpg" width="224" height="52" alt="Neway Challenge Academy"><p>Big ideas. Brighter you.<br>A better school, a better world.</p><div class="socials"><a href="https://www.facebook.com/groups/811213729399015/about/" target="_blank" rel="noopener noreferrer">Facebook ↗</a><a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer">Telegram ↗</a><span>Instagram · link to confirm</span></div></div>
-  <div><h3>Find your campus</h3><a class="campus" href="https://www.google.com/maps/search/?api=1&amp;query=Neway%20Challenge%20Academy%202%20Elementary%20School%20Lebu%20Addis%20Ababa" target="_blank" rel="noopener noreferrer"><b>Campus 2 · Elementary</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span><small>Search Google Maps ↗ · Confirm the entrance by phone.</small></a><a class="campus" href="https://www.google.com/maps?cid=432782787784595813" target="_blank" rel="noopener noreferrer"><b>Campus 1 · High school</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span><small>Open Google Maps ↗</small></a></div>
-  <div><h3>Let’s talk</h3><a href="tel:+251114712032">+251 11 471 2032</a><a href="tel:+251114712043">+251 11 471 2043</a><a href="https://newaychallenge.com/" target="_blank" rel="noopener noreferrer">Original school website ↗</a><a href="source.html">See the website code ↗</a></div>
-</div><div class="copyright"><span>© <span id="year">2026</span> Neway Challenge Academy. All rights reserved.</span><a href="#">Back to top ↑</a></div></div></footer>
-<dialog id="photo-dialog"><button class="close" aria-label="Close photo">✕</button><img id="large-photo" alt=""><p id="photo-caption"></p></dialog>
-<dialog id="source-dialog"><button class="close" aria-label="Close sources">✕</button><h2>Good learning starts<br>with good sources.</h2><p>The collection includes regional government PDFs and copies in a school library. Match the language and edition with your teacher’s book.</p><p>Neway AI can use local textbook extracts and suggest a Google search. Optional Gemma answers may contain errors. Check with your book or teacher.</p><a href="https://anrseb.gov.et/downloads/new-textbooks/" target="_blank" rel="noopener noreferrer">Amhara Education Bureau ↗</a><a href="https://lts.stjohn.edu.et/find-borrow-request/moe-textbooks" target="_blank" rel="noopener noreferrer">St. John school textbook collection ↗</a><p>School logo and images: Neway’s published website. The elementary map is a name search; its exact entrance and the Instagram account still need confirmation.</p></dialog>
-<button type="button" id="study-launch" aria-label="Study tools" aria-haspopup="dialog" aria-controls="study-drawer">
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6Q7 3 2 4.5v14Q7 17 12 20q5-3 10-1.5v-14Q17 3 12 6v14"/></svg>
-  <span>Study tools</span>
-</button>
-<dialog id="study-drawer" aria-labelledby="study-title">
-  <button type="button" class="close" aria-label="Close study tools">✕</button>
-  <h2 id="study-title">Study tools</h2>
-  <div class="study-options">
-    <a href="games.html">Story Lab · Games by grade</a>
-    <a href="pages/tools.html">Simulations &amp; circle lab</a>
-    <a href="pages/practice.html">Practice questions</a>
-    <button type="button" class="notes-link" id="study-notes-link">My notes</button>
-    <a href="pages/study.html">Study space &amp; flashcards</a>
-    <button type="button" class="voice-link" data-neway-settings>AI &amp; voice settings</button>
-    <a href="pages/news.html">News &amp; events</a>
-    <a href="pages/home.html">More from Neway</a>
-  </div>
-</dialog>
-</body></html>
+  <body class="index-body">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header">
+      <div class="wrap navigation">
+        <a href="index.html" aria-label="Neway Challenge Academy home"
+          ><img
+            class="logo"
+            src="images/logo.jpg"
+            width="224"
+            height="52"
+            alt="Neway Challenge Academy"
+        /></a>
+        <button
+          id="menu"
+          class="menu"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          ☰
+        </button>
+        <nav id="navigation" aria-label="Main navigation">
+          <a href="games.html">Story Lab</a>
+          <a href="pages/school.html">Our school</a><a href="pages/school.html#life">School life</a>
+          <a href="pages/news.html">News &amp; events</a>
+          <a href="pages/library.html">Book library</a>
+          <a href="pages/practice.html">Practice</a>
+          <a href="pages/study.html">Study space</a>
+          <a href="pages/tools.html">Study tools</a>
+          <button type="button" class="button small" data-chat aria-haspopup="dialog">
+            Orbit Live
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="hero wrap">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="spark">✳</span> NEWAY CHALLENGE ACADEMY</p>
+          <h1 class="hero-quote">
+            “Education is the most powerful weapon which you can use to change the world.”
+          </h1>
+          <p class="quote-author">
+            — Nelson Mandela
+            <a
+              href="https://www.nelsonmandela.org/nm100-education"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Read the quote source"
+              >↗</a
+            >
+          </p>
+          <p class="lead">
+            Learn with curiosity. Grow with purpose.<br />Your school, your books, your next
+            discovery.
+          </p>
+          <div class="actions">
+            <a class="button" href="pages/library.html">Let’s explore <span>↗</span></a
+            ><a class="plain-link" href="games.html"><svg width="23" height="23" class="home-game-icon" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M8 6h8q4 0 5 5l1 5c.4 4-3 5-5 2l-2-2H9l-2 2c-2 3-5.4 2-5-2l1-5q1-5 5-5ZM6 11h4m-2-2v4m7-1h.1M18 10h.1"/></svg>Play stories</a>
+          </div>
+          <div class="hero-note">
+            <span class="mini-avatars" aria-hidden="true">a <b>π</b> ?</span> Little questions.
+            Unlimited possibilities.
+          </div>
+        </div>
+        <div class="hero-art" aria-label="A pupil at Neway Challenge Academy">
+          <div class="orbit" aria-hidden="true"></div>
+          <div class="hero-photo">
+            <img
+              src="images/hero.jpg"
+              alt="A smiling Neway pupil holding a school notebook"
+              fetchpriority="high"
+            /><span>Today a reader.<br /><b>Tomorrow a leader.</b></span>
+          </div>
+          <span class="pi-sticker float" aria-hidden="true">πr²</span>
+          <div class="flask-sticker float" aria-hidden="true">
+            <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3">
+              <path
+                d="M36 12h28M41 12v28L18 79q-5 10 8 10h48q13 0 8-10L59 40V12M29 65q10-9 23 0t19 0"
+              />
+              <circle cx="45" cy="74" r="3" />
+              <circle cx="58" cy="55" r="3" />
+              <circle cx="74" cy="27" r="5" /></svg
+            ><span>Try. Wonder. Repeat.</span>
+          </div>
+          <span class="idea-sticker float">✧ Made of<br /><b>bright ideas.</b></span
+          ><span class="hero-star" aria-hidden="true">✳</span>
+        </div>
+      </section>
+      <section class="discovery wrap" aria-labelledby="discovery-title">
+        <div class="discovery-intro">
+          <p class="eyebrow">YOUR NEXT SMALL WIN</p>
+          <h2 id="discovery-title">
+            Make today<br />
+            a discovery.
+          </h2>
+          <p><a class="plain-link" href="pages/study.html">Flashcards, notes &amp; exam plans</a> · <a class="plain-link" href="pages/study.html#explore">Simulations</a> · <a class="plain-link" href="pages/study.html#studio">Study studio</a></p>
+          <p><a class="plain-link" href="games.html">Open Story Lab</a> · <a class="plain-link" href="pages/tools.html#gravity">Gravity lab ↗</a></p>
+        </div>
+        <a class="discovery-tile" href="pages/library.html"
+          ><span class="tile-symbol">π + ∞</span><small>01 / EXPLORE</small>
+          <h3>Find your next chapter.</h3>
+          <p>Books and practice for Grades 1–12.</p>
+          <span class="tile-arrow">↗</span></a
+        ><button type="button" class="discovery-tile dark-tile" data-chat aria-haspopup="dialog">
+          <span class="tile-symbol">✦</span><small>02 / ASK</small>
+          <h3>Follow your curiosity.</h3>
+          <p>Talk or type with Orbit Live.</p>
+          <span class="tile-arrow">↗</span>
+        </button>
+        <div class="discovery-tile focus-tile">
+          <small>03 / FOCUS</small>
+          <h3>One thing at a time.</h3>
+          <output id="focus-clock" aria-label="Focus timer">15:00</output>
+          <div class="focus-settings">
+            <label for="focus-minutes">Minutes (1–180)</label>
+            <div>
+              <input
+                id="focus-minutes"
+                type="number"
+                min="1"
+                max="180"
+                step="1"
+                value="15"
+              /><button id="focus-apply" type="button">Apply</button>
+            </div>
+            <div class="focus-presets">
+              <button type="button" data-focus-minutes="5">5 min break</button
+              ><button type="button" data-focus-minutes="25">25 min focus</button
+              ><button type="button" data-focus-minutes="45">45 min study</button>
+            </div>
+          </div>
+          <div class="focus-actions">
+            <button id="focus-toggle" type="button">Start focus →</button
+            ><button id="focus-reset" type="button" aria-label="Reset focus timer">↺</button>
+          </div>
+          <p id="focus-status" role="status">Choose a duration. Saved on this device.</p>
+        </div>
+      </section>
+      <div class="ribbon">
+        <div class="ribbon-track" aria-hidden="true">
+          <span
+            >Ask a little louder ✧ Dream a little bigger ✧ Learn together ✧ Keep being curious ✧ </span
+          ><span
+            >Ask a little louder ✧ Dream a little bigger ✧ Learn together ✧ Keep being curious ✧
+          </span>
+        </div>
+        <span class="sr-only">Ask questions. Dream bigger. Learn together. Stay curious.</span>
+      </div>
+      <section
+        id="live-news"
+        class="wrap home-bulletin"
+        data-compact="true"
+        aria-labelledby="latest-heading"
+      >
+        <div class="bulletin-heading">
+          <h2 id="latest-heading">School bulletin</h2>
+          <a href="pages/news.html#live-news">All news &amp; events</a>
+        </div>
+        <div id="live-news-list"></div>
+        <p id="live-news-status" class="caption" role="status">Checking for announcements…</p>
+        <aside class="notify-strip" aria-labelledby="notify-label">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M5 10a7 7 0 0 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0M12 1v2"
+            />
+          </svg>
+          <div>
+            <h3 id="notify-label">Get important school alerts?</h3>
+            <p id="notify-state" role="status">
+              Get notified about exams, assignments and urgent changes.
+            </p>
+            <label id="daily-choice" hidden
+              ><input id="notify-daily" type="checkbox" /> Also remind me daily before important
+              dates</label
+            >
+          </div>
+          <button type="button" id="notify-toggle" disabled>Enable notifications</button>
+        </aside>
+      </section>
+      <section class="closing wrap">
+        <p class="eyebrow">KEEP YOUR CURIOSITY CLOSE</p>
+        <h2>Your next chapter<br />starts here.</h2>
+        <a class="button" href="#contact">Come say hello ↗</a>
+      </section>
+    </main>
+    <footer id="contact">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div>
+            <img
+              class="logo footer-logo"
+              src="images/logo.jpg"
+              width="224"
+              height="52"
+              alt="Neway Challenge Academy"
+            />
+            <p>A better school. A better world.</p>
+            <div class="socials">
+              <a
+                href="https://www.facebook.com/groups/811213729399015/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Facebook ↗</a
+              ><a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer"
+                >Telegram ↗</a
+              >
+            </div>
+          </div>
+          <div>
+            <h3>Find your campus</h3>
+            <a
+              class="campus"
+              href="https://www.google.com/maps/search/?api=1&amp;query=Neway%20Challenge%20Academy%202%20Elementary%20School%20Lebu%20Addis%20Ababa"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 2 · Elementary</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Search Google Maps ↗ · Confirm the entrance by phone.</small></a
+            ><a
+              class="campus"
+              href="https://www.google.com/maps?cid=432782787784595813"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 1 · High school</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Open Google Maps ↗</small></a
+            >
+          </div>
+          <div>
+            <h3>Let’s talk</h3>
+            <a href="tel:+251114712032">+251 11 471 2032</a
+            ><a href="tel:+251114712043">+251 11 471 2043</a
+            ><a href="https://newaychallenge.com/" target="_blank" rel="noopener noreferrer"
+              >Original school website ↗</a
+            ><a href="pages/source.html">See the website code ↗</a>
+          </div>
+        </div>
+        <div class="copyright">
+          <span>© <span id="year">2026</span> Neway Challenge Academy. All rights reserved.</span
+          ><a href="#">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+  <button id="field-shortcut" aria-label="Open notes"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16"/></svg><span>Notes</span></button></body>
+</html>
