@@ -1,0 +1,193 @@
+// The same navigation is used on each page.
+(() => {
+  const $ = (id) => document.getElementById(id);
+  // Preserve bookmarks from the earlier one-page site.
+  if (document.body.classList.contains("index-body")) {
+    const paths = {
+      "#library": "library.html",
+      "#school": "school.html",
+      "#life": "school.html#life",
+      "#live-news": "news.html#live-news",
+      "#lab": "tools.html",
+    };
+    const path = paths[location.hash];
+    if (path) location.replace(window.localRoute ? window.localRoute(path) : path);
+    if (location.hash === "#assistant")
+      addEventListener("DOMContentLoaded", () => {
+        $("school-greeting")?.close();
+        window.openOrbit();
+      });
+  }
+  $("year").textContent = new Date().getFullYear();
+  // One compact menu for both small and large screens.
+  const menu = $("menu");
+  const nav = $("navigation");
+  const panel = document.createElement("dialog");
+  panel.id = "school-menu";
+  panel.setAttribute("aria-labelledby", "school-menu-title");
+  panel.innerHTML = `
+    <div class="drawer-heading">
+      <h2 id="school-menu-title">Menu</h2>
+      <button type="button" aria-label="Close menu" autofocus>×</button>
+    </div>`;
+  panel.append(nav);
+  document.body.append(panel);
+  menu.setAttribute("aria-controls", panel.id);
+  menu.setAttribute("aria-haspopup", "dialog");
+  menu.innerHTML =
+    '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>';
+
+  menu.onclick = () => {
+    panel.showModal();
+    menu.setAttribute("aria-expanded", "true");
+  };
+  panel.querySelector("button").onclick = () => panel.close();
+  panel.onclick = (event) => {
+    if (event.target === panel && event.clientX < panel.getBoundingClientRect().left) panel.close();
+    if (event.target.closest("a")) panel.close();
+  };
+  panel.onclose = () => menu.setAttribute("aria-expanded", "false");
+
+  // Greet only a direct visit to the school homepage in a new tab.
+  function enteringSite() {
+    if (!window.newayFirstVisit || !document.body.classList.contains("index-body")) return false;
+    if (location.hash || new URLSearchParams(location.search).has("page")) return false;
+    const navigation = performance.getEntriesByType?.("navigation")[0]?.type;
+    return navigation !== "back_forward" && navigation !== "reload";
+  }
+  if (enteringSite()) {
+    const greeting = document.createElement("dialog");
+    greeting.id = "school-greeting";
+    greeting.setAttribute("aria-labelledby", "school-greeting-title");
+    greeting.innerHTML = `
+      <button class="dismiss" type="button" aria-label="Close welcome">×</button>
+      <div class="welcome-art" aria-hidden="true"><img src="../images/orbit.svg" width="82" height="82" alt=""></div>
+      <h2 id="school-greeting-title">Welcome to <span>Neway Challenge Academy</span> Website</h2>
+      <div class="welcome-actions">
+        <button class="button" type="button" autofocus>Enter website</button>
+        <button class="button outline" type="button">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6M19 6q6 6 0 12"/></svg>
+          <span>Listen</span>
+        </button>
+      </div>`;
+    document.body.append(greeting);
+    const listen = greeting.querySelector(".outline");
+    const label = listen.querySelector("span");
+    const clip = new Audio();
+    clip.preload = "none";
+    clip.src = "../audio/speech/welcome.mp3";
+    clip.onended = () => (label.textContent = "Listen");
+    listen.onclick = async () => {
+      if (!clip.paused) {
+        clip.pause();
+        clip.currentTime = 0;
+        label.textContent = "Listen";
+        return;
+      }
+      try {
+        label.textContent = "Stop";
+        await clip.play();
+      } catch {
+        label.textContent = "Try again";
+      }
+    };
+    greeting.querySelector(".dismiss").onclick = greeting.querySelector(".button").onclick = () =>
+      greeting.close();
+    greeting.onclose = () => {
+      clip.pause(); clip.currentTime = 0;
+    };
+    greeting.showModal();
+    addEventListener("pagehide", () => greeting.close(), { once: true });
+  }
+
+  // Open the same corner chat from the top menu and discovery card.
+  document.querySelectorAll("[data-chat]").forEach((button) => {
+    button.onclick = () => {
+      if (panel.open) panel.close();
+      window.openOrbit();
+    };
+  });
+
+  // Bring the original page sections into view as the reader scrolls.
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          const element = entry.target;
+          element.classList.add(element.matches(".discovery-tile") ? "discovered" : "seen");
+          observer.unobserve(element);
+        }
+      },
+      { threshold: 0.08 },
+    );
+    document
+      .querySelectorAll(".hero-copy,.hero-art,.heading,.stages,.gallery,.lab,.discovery-tile")
+      .forEach((element) => observer.observe(element));
+  }
+  const progress = document.createElement("div");
+  progress.className = "reading-progress";
+  progress.setAttribute("aria-hidden", "true");
+  document.body.append(progress);
+  let queued = false;
+  const update = () => {
+    const range = document.documentElement.scrollHeight - innerHeight;
+    progress.style.transform = "scaleX(" + (range > 0 ? scrollY / range : 0) + ")";
+    queued = false;
+  };
+  addEventListener(
+    "scroll",
+    () => {
+      if (!queued) {
+        queued = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true },
+  );
+  addEventListener("resize", update);
+  update();
+
+  // Close the photo viewer or the book information panel.
+  document.querySelectorAll("#photo-dialog, #source-dialog").forEach((dialog) => {
+    dialog.querySelector(".close").onclick = () => dialog.close();
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+  });
+  if (!$("photo-dialog")) return;
+  const photos = [...document.querySelectorAll("[data-photo]")];
+  let photoIndex = 0;
+  function showPhoto(index) {
+    photoIndex = (index + photos.length) % photos.length;
+    const photo = photos[photoIndex];
+    $("large-photo").src = photo.dataset.photo;
+    $("large-photo").alt = photo.dataset.caption;
+    $("photo-caption").textContent = photo.dataset.caption;
+    $("photo-position").textContent = photoIndex + 1 + " / " + photos.length;
+  }
+  const photoControls = document.createElement("div");
+  photoControls.className = "photo-controls";
+  photoControls.innerHTML =
+    '<button type="button" id="previous-photo" aria-label="Previous photo">← Previous</button><span id="photo-position" aria-live="polite"></span><button type="button" id="next-photo" aria-label="Next photo">Next →</button>';
+  $("photo-dialog").append(photoControls);
+  photos.forEach((button, index) =>
+    button.addEventListener("click", () => {
+      showPhoto(index);
+      $("photo-dialog").showModal();
+    }),
+  );
+  $("previous-photo").addEventListener("click", () => showPhoto(photoIndex - 1));
+  $("next-photo").addEventListener("click", () => showPhoto(photoIndex + 1));
+  document.addEventListener("keydown", (event) => {
+    if (!$("photo-dialog").open) return;
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      showPhoto(photoIndex - 1);
+    }
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      showPhoto(photoIndex + 1);
+    }
+  });
+})();

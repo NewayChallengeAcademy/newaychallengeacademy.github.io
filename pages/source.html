@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Explore the files behind the Neway school website.">
+    <meta name="robots" content="noindex,follow">
+    <script defer src="../js/local/gemma.js"></script>
+    <script defer src="../js/local/speech.js"></script>
+    <script defer src="../js/local/controls.js"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../js/theme.js"></script>
+    <title>Website code · Neway Challenge Academy</title>
+    <script defer src="../js/offline.js"></script>
+    <script defer src="../data/book-links.js"></script>
+    <link rel="icon" href="../images/logo.jpg" />
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/orbit.css" />
+    <script src="../js/site.js" defer></script>
+    <script src="../js/assistant/voice.js" defer></script>
+    <script src="../data/school-data.js" defer></script>
+    <script src="../js/assistant/answers.js" defer></script>
+    <script src="../js/assistant/orbit-math.js" defer></script>
+    <script src="../js/assistant/orbit-grammar.js" defer></script>
+    <script src="../js/assistant/orbit-books.js" defer></script>
+    <script src="../js/assistant/orbit-study.js" defer></script>
+    <script src="../js/assistant/orbit-english.js" defer></script>
+    <script src="../js/assistant/orbit-everyday.js" defer></script>
+    <link rel="stylesheet" href="../css/orbit-visuals.css" />
+    <script src="../js/assistant/orbit-visuals.js" defer></script>
+    <script src="../js/assistant/orbit-languages.js" defer></script>
+    <script src="../js/note-ink/reader.js" defer></script>
+    <script src="../js/assistant/orbit-lab.js" defer></script>
+    <script src="../js/assistant/orbit-photo.js" defer></script>
+    <script src="../js/assistant/orbit-bulletin.js" defer></script>
+    <script src="../js/assistant/orbit.js" defer></script>
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/theme-school.css">
+    <link rel="stylesheet" href="../css/theme-panels.css">
+</head>
+  <body class="source-body">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header">
+      <div class="wrap navigation">
+        <a href="home.html" aria-label="Neway Challenge Academy home"
+          ><img
+            class="logo"
+            src="../images/logo.jpg"
+            width="224"
+            height="52"
+            alt="Neway Challenge Academy"
+        /></a>
+        <button
+          id="menu"
+          class="menu"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          ☰
+        </button>
+        <nav id="navigation" aria-label="Main navigation">
+          <a href="../index.html">Story Lab</a>
+          <a href="home.html">Home</a>
+          <a href="school.html">Our school</a>
+          <a href="news.html">News &amp; events</a>
+          <a href="library.html">Book library</a>
+          <a href="practice.html">Practice</a>
+          <a href="study.html">Study space</a>
+          <a href="tools.html">Study tools</a>
+          <button type="button" class="button small" data-chat aria-haspopup="dialog">
+            Orbit Live
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <div class="wrap page-heading">
+        <p class="eyebrow">For curious coders</p>
+        <h1>Website code</h1>
+        <p>Open a file to read its code. Edit the files in the extracted folder to change the website.</p>
+      </div>
+      <div class="wrap file-list">
+      <section><h2>Appearance</h2><div><a href="../js/theme.js" target="_blank" rel="noopener noreferrer">js/theme.js</a><a href="../css/theme.css" target="_blank" rel="noopener noreferrer">css/theme.css</a><a href="../css/theme-lab.css" target="_blank" rel="noopener noreferrer">css/theme-lab.css</a><a href="../css/theme-school.css" target="_blank" rel="noopener noreferrer">css/theme-school.css</a><a href="../css/theme-panels.css" target="_blank" rel="noopener noreferrer">css/theme-panels.css</a></div></section>
+      <section><h2>Device AI and voice</h2><div><a href="../js/local/controls.js" target="_blank" rel="noopener noreferrer">js/local/controls.js</a><a href="../js/local/speech.js" target="_blank" rel="noopener noreferrer">js/local/speech.js</a><a href="../js/local/gemma.js" target="_blank" rel="noopener noreferrer">js/local/gemma.js</a><a href="../css/device.css" target="_blank" rel="noopener noreferrer">css/device.css</a></div></section>
+      <section><h2>Start page</h2><div>
+        <a href="../docs/code/index.txt" target="_blank" rel="noopener noreferrer">index.html ↗</a>
+      </div></section>
+      <section><h2>School pages</h2><div>
+        <a href="../docs/code/home.txt" target="_blank" rel="noopener noreferrer">pages/home.html ↗</a>
+        <a href="../docs/code/library.txt" target="_blank" rel="noopener noreferrer">pages/library.html ↗</a>
+        <a href="../docs/code/news.txt" target="_blank" rel="noopener noreferrer">pages/news.html ↗</a>
+        <a href="../docs/code/practice.txt" target="_blank" rel="noopener noreferrer">pages/practice.html ↗</a>
+        <a href="../docs/code/school.txt" target="_blank" rel="noopener noreferrer">pages/school.html ↗</a>
+        <a href="../docs/code/study.txt" target="_blank" rel="noopener noreferrer">pages/study.html ↗</a>
+        <a href="../docs/code/tools.txt" target="_blank" rel="noopener noreferrer">pages/tools.html ↗</a>
+        <a href="../docs/code/source.txt" target="_blank" rel="noopener noreferrer">pages/source.html ↗</a>
+      </div></section>
+      <section><h2>Styles</h2><div>
+        <a href="../css/arcade.css" target="_blank" rel="noopener noreferrer">css/arcade.css ↗</a>
+        <a href="../css/bulletin.css" target="_blank" rel="noopener noreferrer">css/bulletin.css ↗</a>
+        <a href="../css/explore.css" target="_blank" rel="noopener noreferrer">css/explore.css ↗</a>
+        <a href="../css/field-ai.css" target="_blank" rel="noopener noreferrer">css/field-ai.css ↗</a>
+        <a href="../css/field-notes.css" target="_blank" rel="noopener noreferrer">css/field-notes.css ↗</a>
+        <a href="../css/games/count.css" target="_blank" rel="noopener noreferrer">css/games/count.css ↗</a>
+        <a href="../css/games/map.css" target="_blank" rel="noopener noreferrer">css/games/map.css ↗</a>
+        <a href="../css/games/temperature.css" target="_blank" rel="noopener noreferrer">css/games/temperature.css ↗</a>
+        <a href="../css/home.css" target="_blank" rel="noopener noreferrer">css/home.css ↗</a>
+        <a href="../css/learning-news.css" target="_blank" rel="noopener noreferrer">css/learning-news.css ↗</a>
+        <a href="../css/library.css" target="_blank" rel="noopener noreferrer">css/library.css ↗</a>
+        <a href="../css/navigation.css" target="_blank" rel="noopener noreferrer">css/navigation.css ↗</a>
+        <a href="../css/notebook-lock.css" target="_blank" rel="noopener noreferrer">css/notebook-lock.css ↗</a>
+        <a href="../css/notes.css" target="_blank" rel="noopener noreferrer">css/notes.css ↗</a>
+        <a href="../css/orbit-visuals.css" target="_blank" rel="noopener noreferrer">css/orbit-visuals.css ↗</a>
+        <a href="../css/orbit.css" target="_blank" rel="noopener noreferrer">css/orbit.css ↗</a>
+        <a href="../css/practice-studio.css" target="_blank" rel="noopener noreferrer">css/practice-studio.css ↗</a>
+        <a href="../css/school.css" target="_blank" rel="noopener noreferrer">css/school.css ↗</a>
+        <a href="../css/sim-ui.css" target="_blank" rel="noopener noreferrer">css/sim-ui.css ↗</a>
+        <a href="../css/studio.css" target="_blank" rel="noopener noreferrer">css/studio.css ↗</a>
+        <a href="../css/study-space.css" target="_blank" rel="noopener noreferrer">css/study-space.css ↗</a>
+        <a href="../css/styles.css" target="_blank" rel="noopener noreferrer">css/styles.css ↗</a>
+        <a href="../css/subject-shelf.css" target="_blank" rel="noopener noreferrer">css/subject-shelf.css ↗</a>
+        <a href="../css/tools.css" target="_blank" rel="noopener noreferrer">css/tools.css ↗</a>
+      </div></section>
+      <section><h2>Simulations</h2><div>
+        <a href="../js/simulations/circle-lab.js" target="_blank" rel="noopener noreferrer">js/simulations/circle-lab.js ↗</a>
+        <a href="../js/simulations/explore.js" target="_blank" rel="noopener noreferrer">js/simulations/explore.js ↗</a>
+        <a href="../js/simulations/gravity.js" target="_blank" rel="noopener noreferrer">js/simulations/gravity.js ↗</a>
+        <a href="../js/simulations/sim-arts.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-arts.js ↗</a>
+        <a href="../js/simulations/sim-creative.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-creative.js ↗</a>
+        <a href="../js/simulations/sim-nature.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-nature.js ↗</a>
+        <a href="../js/simulations/sim-physical.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-physical.js ↗</a>
+        <a href="../js/simulations/sim-society.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-society.js ↗</a>
+        <a href="../js/simulations/sim-ui.js" target="_blank" rel="noopener noreferrer">js/simulations/sim-ui.js ↗</a>
+      </div></section>
+      <section><h2>Stories</h2><div>
+        <a href="../js/games/arcade.js" target="_blank" rel="noopener noreferrer">js/games/arcade.js ↗</a>
+        <a href="../js/games/art.js" target="_blank" rel="noopener noreferrer">js/games/art.js ↗</a>
+        <a href="../js/games/count.js" target="_blank" rel="noopener noreferrer">js/games/count.js ↗</a>
+        <a href="../js/games/map.js" target="_blank" rel="noopener noreferrer">js/games/map.js ↗</a>
+        <a href="../js/games/plant.js" target="_blank" rel="noopener noreferrer">js/games/plant.js ↗</a>
+        <a href="../js/games/setup.js" target="_blank" rel="noopener noreferrer">js/games/setup.js ↗</a>
+        <a href="../js/games/temperature.js" target="_blank" rel="noopener noreferrer">js/games/temperature.js ↗</a>
+        <a href="../js/games/visuals.js" target="_blank" rel="noopener noreferrer">js/games/visuals.js ↗</a>
+      </div></section>
+      <section><h2>Study assistant</h2><div>
+        <a href="../js/assistant/answers.js" target="_blank" rel="noopener noreferrer">js/assistant/answers.js ↗</a>
+        <a href="../js/assistant/field-ai.js" target="_blank" rel="noopener noreferrer">js/assistant/field-ai.js ↗</a>
+        <a href="../js/assistant/orbit-books.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-books.js ↗</a>
+        <a href="../js/assistant/orbit-bulletin.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-bulletin.js ↗</a>
+        <a href="../js/assistant/orbit-english.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-english.js ↗</a>
+        <a href="../js/assistant/orbit-everyday.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-everyday.js ↗</a>
+        <a href="../js/assistant/orbit-grammar.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-grammar.js ↗</a>
+        <a href="../js/assistant/orbit-lab.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-lab.js ↗</a>
+        <a href="../js/assistant/orbit-languages.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-languages.js ↗</a>
+        <a href="../js/assistant/orbit-math.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-math.js ↗</a>
+        <a href="../js/assistant/orbit-photo.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-photo.js ↗</a>
+        <a href="../js/assistant/orbit-study.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-study.js ↗</a>
+        <a href="../js/assistant/orbit-visuals.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-visuals.js ↗</a>
+        <a href="../js/assistant/orbit.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit.js ↗</a>
+        <a href="../js/assistant/voice.js" target="_blank" rel="noopener noreferrer">js/assistant/voice.js ↗</a>
+      </div></section>
+      <section><h2>Notes</h2><div>
+        <a href="../js/note-ink/reader.js" target="_blank" rel="noopener noreferrer">js/note-ink/reader.js ↗</a>
+        <a href="../js/note-ink/weights.js" target="_blank" rel="noopener noreferrer">js/note-ink/weights.js ↗</a>
+        <a href="../js/note-ink/words.js" target="_blank" rel="noopener noreferrer">js/note-ink/words.js ↗</a>
+        <a href="../js/note-ink/worker.js" target="_blank" rel="noopener noreferrer">js/note-ink/worker.js ↗</a>
+        <a href="../js/notes/field-notes.js" target="_blank" rel="noopener noreferrer">js/notes/field-notes.js ↗</a>
+        <a href="../js/notes/notebook-lock.js" target="_blank" rel="noopener noreferrer">js/notes/notebook-lock.js ↗</a>
+        <a href="../js/notes/notes.js" target="_blank" rel="noopener noreferrer">js/notes/notes.js ↗</a>
+      </div></section>
+      <section><h2>Site scripts</h2><div>
+        <a href="../js/alerts.js" target="_blank" rel="noopener noreferrer">js/alerts.js ↗</a>
+        <a href="../js/book-covers.js" target="_blank" rel="noopener noreferrer">js/book-covers.js ↗</a>
+        <a href="../js/chat-effects.js" target="_blank" rel="noopener noreferrer">js/chat-effects.js ↗</a>
+        <a href="../js/discovery.js" target="_blank" rel="noopener noreferrer">js/discovery.js ↗</a>
+        <a href="../js/downloads.js" target="_blank" rel="noopener noreferrer">js/downloads.js ↗</a>
+        <a href="../js/edition-policy.js" target="_blank" rel="noopener noreferrer">js/edition-policy.js ↗</a>
+        <a href="../js/field-links.js" target="_blank" rel="noopener noreferrer">js/field-links.js ↗</a>
+        <a href="../js/library.js" target="_blank" rel="noopener noreferrer">js/library.js ↗</a>
+        <a href="../js/live-news.js" target="_blank" rel="noopener noreferrer">js/live-news.js ↗</a>
+        <a href="../js/math.js" target="_blank" rel="noopener noreferrer">js/math.js ↗</a>
+        <a href="../js/news.js" target="_blank" rel="noopener noreferrer">js/news.js ↗</a>
+        <a href="../js/offline.js" target="_blank" rel="noopener noreferrer">js/offline.js ↗</a>
+        <a href="../js/practice-bank.js" target="_blank" rel="noopener noreferrer">js/practice-bank.js ↗</a>
+        <a href="../js/practice.js" target="_blank" rel="noopener noreferrer">js/practice.js ↗</a>
+        <a href="../js/quiz/coverage.js" target="_blank" rel="noopener noreferrer">js/quiz/coverage.js ↗</a>
+        <a href="../js/quiz/engine.js" target="_blank" rel="noopener noreferrer">js/quiz/engine.js ↗</a>
+        <a href="../js/quiz/language-sets.js" target="_blank" rel="noopener noreferrer">js/quiz/language-sets.js ↗</a>
+        <a href="../js/quiz/subject-sets.js" target="_blank" rel="noopener noreferrer">js/quiz/subject-sets.js ↗</a>
+        <a href="../js/quiz/workshops.js" target="_blank" rel="noopener noreferrer">js/quiz/workshops.js ↗</a>
+        <a href="../js/site.js" target="_blank" rel="noopener noreferrer">js/site.js ↗</a>
+        <a href="../js/studio.js" target="_blank" rel="noopener noreferrer">js/studio.js ↗</a>
+        <a href="../js/study-space.js" target="_blank" rel="noopener noreferrer">js/study-space.js ↗</a>
+        <a href="../js/subject-shelf.js" target="_blank" rel="noopener noreferrer">js/subject-shelf.js ↗</a>
+        <a href="../js/tools.js" target="_blank" rel="noopener noreferrer">js/tools.js ↗</a>
+      </div></section>
+      <section><h2>Lessons by grade</h2><div>
+        <a href="../data/lessons/grade-1.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-1.js ↗</a>
+        <a href="../data/lessons/grade-2.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-2.js ↗</a>
+        <a href="../data/lessons/grade-3.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-3.js ↗</a>
+        <a href="../data/lessons/grade-4.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-4.js ↗</a>
+        <a href="../data/lessons/grade-5.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-5.js ↗</a>
+        <a href="../data/lessons/grade-6.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-6.js ↗</a>
+        <a href="../data/lessons/grade-7.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-7.js ↗</a>
+        <a href="../data/lessons/grade-8.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-8.js ↗</a>
+        <a href="../data/lessons/grade-9.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-9.js ↗</a>
+        <a href="../data/lessons/grade-10.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-10.js ↗</a>
+        <a href="../data/lessons/grade-11.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-11.js ↗</a>
+        <a href="../data/lessons/grade-12.js" target="_blank" rel="noopener noreferrer">data/lessons/grade-12.js ↗</a>
+      </div></section>
+      <section><h2>Practice by grade</h2><div>
+        <a href="../data/practice/grade-1.js" target="_blank" rel="noopener noreferrer">data/practice/grade-1.js ↗</a>
+        <a href="../data/practice/grade-2.js" target="_blank" rel="noopener noreferrer">data/practice/grade-2.js ↗</a>
+        <a href="../data/practice/grade-3.js" target="_blank" rel="noopener noreferrer">data/practice/grade-3.js ↗</a>
+        <a href="../data/practice/grade-4.js" target="_blank" rel="noopener noreferrer">data/practice/grade-4.js ↗</a>
+        <a href="../data/practice/grade-5.js" target="_blank" rel="noopener noreferrer">data/practice/grade-5.js ↗</a>
+        <a href="../data/practice/grade-6.js" target="_blank" rel="noopener noreferrer">data/practice/grade-6.js ↗</a>
+        <a href="../data/practice/grade-7.js" target="_blank" rel="noopener noreferrer">data/practice/grade-7.js ↗</a>
+        <a href="../data/practice/grade-8.js" target="_blank" rel="noopener noreferrer">data/practice/grade-8.js ↗</a>
+        <a href="../data/practice/grade-9.js" target="_blank" rel="noopener noreferrer">data/practice/grade-9.js ↗</a>
+        <a href="../data/practice/grade-10.js" target="_blank" rel="noopener noreferrer">data/practice/grade-10.js ↗</a>
+        <a href="../data/practice/grade-11.js" target="_blank" rel="noopener noreferrer">data/practice/grade-11.js ↗</a>
+        <a href="../data/practice/grade-12.js" target="_blank" rel="noopener noreferrer">data/practice/grade-12.js ↗</a>
+      </div></section>
+      <section><h2>Book catalogue</h2><div>
+        <a href="../data/catalog.js" target="_blank" rel="noopener noreferrer">data/catalog.js ↗</a>
+        <a href="../data/book-links.js" target="_blank" rel="noopener noreferrer">data/book-links.js ↗</a>
+        <a href="../data/school-data.js" target="_blank" rel="noopener noreferrer">data/school-data.js ↗</a>
+      </div></section>
+    </div>
+    </main>
+
+    <footer id="contact">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div>
+            <img
+              class="logo footer-logo"
+              src="../images/logo.jpg"
+              width="224"
+              height="52"
+              alt="Neway Challenge Academy"
+            />
+            <p>A better school. A better world.</p>
+            <div class="socials">
+              <a
+                href="https://www.facebook.com/groups/811213729399015/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Facebook ↗</a
+              ><a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer"
+                >Telegram ↗</a
+              >
+            </div>
+          </div>
+          <div>
+            <h3>Find your campus</h3>
+            <a
+              class="campus"
+              href="https://www.google.com/maps/search/?api=1&amp;query=Neway%20Challenge%20Academy%202%20Elementary%20School%20Lebu%20Addis%20Ababa"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 2 · Elementary</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Search Google Maps ↗ · Confirm the entrance by phone.</small></a
+            ><a
+              class="campus"
+              href="https://www.google.com/maps?cid=432782787784595813"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 1 · High school</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Open Google Maps ↗</small></a
+            >
+          </div>
+          <div>
+            <h3>Let’s talk</h3>
+            <a href="tel:+251114712032">+251 11 471 2032</a
+            ><a href="tel:+251114712043">+251 11 471 2043</a
+            ><a href="https://newaychallenge.com/" target="_blank" rel="noopener noreferrer"
+              >Original school website ↗</a
+            ><a href="source.html">See the website code ↗</a>
+          </div>
+        </div>
+        <div class="copyright">
+          <span>© <span id="year">2026</span> Neway Challenge Academy. All rights reserved.</span
+          ><a href="#">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+  <button id="field-shortcut" aria-label="Open notes"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16"/></svg><span>Notes</span></button></body>
+</html>

@@ -1,0 +1,275 @@
+/* Night colours for the shared study panels. Leave book art, photos and scans intact. */
+@media screen {
+:root[data-theme="dark"] {
+  --panel-link: #aacdff;
+  --panel-info: #233c5b;
+  --panel-mint: #153f40;
+  --panel-blush: #4e2a3c;
+  --panel-alert: #ffb4bf;
+  --panel-field: #627895;
+}
+:root[data-theme="dark"] :is(#orbit, #orbit-intake, #field-notes-drawer, .nv-dialog, .nv-card,
+    .fai-box, .nl-panel, #study-notes, #notes-panel) {
+  color-scheme: dark;
+  --ink: var(--night-text);
+  --muted: var(--night-muted);
+  --line: var(--night-line);
+  --paper: var(--night-surface);
+  --fn-line: var(--night-line);
+  --sea: var(--night-accent);
+  color: var(--night-text);
+  accent-color: var(--night-accent);
+}
+:root[data-theme="dark"] :is(#orbit, #orbit-intake, #field-notes-drawer, .nv-dialog, .nv-card,
+    .fai-box, .nl-panel, #notes-panel) {
+  background: var(--night-surface);
+  border-color: var(--night-line);
+  box-shadow: 0 16px 64px #0005;
+}
+:root[data-theme="dark"] :is(#orbit, #orbit-intake, #field-notes-drawer, .nv-dialog, .fai-box, .nl-panel)::backdrop {
+  background: rgb(2 8 19 / 66%);
+}
+:root[data-theme="dark"] :is(#orbit, #orbit-intake, #field-notes-drawer, .nv-card,
+    .fai-box, .nl-panel, #study-notes, #notes-panel) :is(input, textarea)::placeholder {
+  color: var(--night-muted);
+  opacity: 1;
+}
+:root[data-theme="dark"] :is(#orbit, #orbit-intake, #field-notes-drawer, .nv-card,
+    .fai-box, .nl-panel, #study-notes, #notes-panel) :focus-visible {
+  outline-color: var(--night-accent);
+}
+
+/* Model downloads and per-message audio controls */
+:root[data-theme="dark"] .nl-panel .nl-top {background: var(--night-bg)}
+:root[data-theme="dark"] .nl-panel .nl-card {
+  background: var(--night-raised);
+  border-color: var(--night-line);
+}
+:root[data-theme="dark"] .nl-panel :is(.nl-description,.nl-intro,.nl-foot,.nl-status,.nl-size),
+:root[data-theme="dark"] .nl-reader .nl-feedback {color: var(--night-muted)}
+:root[data-theme="dark"] .nl-panel :is(.nl-unload,.nl-select),
+:root[data-theme="dark"] .ns-entry .nl-home {
+  background: var(--night-surface);
+  border-color: var(--panel-field);
+  color: var(--night-text);
+}
+:root[data-theme="dark"] :is(#orbit, .fai-box) .nl-entry,
+:root[data-theme="dark"] .nl-panel .nl-mark,
+:root[data-theme="dark"] .nl-reader .nl-play {
+  color: var(--night-accent);
+  background: var(--panel-mint);
+  border-color: #297565;
+}
+:root[data-theme="dark"] .nl-panel .nl-card + .nl-card .nl-mark {
+  background: var(--panel-info);
+  color: var(--panel-link);
+}
+:root[data-theme="dark"] .nl-panel .nl-download {color: #082f2d; background: var(--night-accent)}
+:root[data-theme="dark"] .nl-panel button:disabled {background: var(--night-surface); color: var(--night-muted)}
+:root[data-theme="dark"] .nl-panel progress {accent-color: var(--night-accent)}
+:root[data-theme="dark"] .nl-reader .nl-voice-label {background: transparent; color: var(--panel-link)}
+:root[data-theme="dark"] .nl-reader .nl-play[data-phase="playing"] {
+  color: var(--panel-alert);
+  background: var(--panel-blush);
+  border-color: #955063;
+}
+
+/* Book AI */
+:root[data-theme="dark"] dialog.fai-box {background: var(--night-bg)}
+:root[data-theme="dark"] .fai-box :is(.fai-head,.fai-panel,.fai-reply,.nl-reader) {
+  background: var(--night-surface);
+  border-color: var(--night-line);
+}
+:root[data-theme="dark"] .fai-box .fai-student {background: #274ba4; color: #fff}
+:root[data-theme="dark"] .fai-box :is(.fai-meta,.fai-privacy) {color: var(--night-muted)}
+:root[data-theme="dark"] .fai-box .fai-label {color: var(--night-accent)}
+:root[data-theme="dark"] .fai-box :is(button,.fai-link):not(.nl-play,.nl-voice-label,.fai-send) {
+  color: var(--night-accent);
+  background: var(--panel-mint);
+  border-color: #2f6966;
+}
+:root[data-theme="dark"] .fai-box :is(button,.fai-link):not(.nl-play,.nl-voice-label,.fai-send):hover {background: #205650}
+:root[data-theme="dark"] .fai-box .fai-form input {background: var(--night-bg); border-color: var(--panel-field)}
+:root[data-theme="dark"] .fai-box .fai-send {background: var(--night-accent); color: #082f2d}
+:root[data-theme="dark"] .fai-box .fai-send:hover {background: #a6f4d8}
+:root[data-theme="dark"] .fai-box .fai-figure {background: var(--night-raised)}
+:root[data-theme="dark"] .fai-box .fai-figure img {background: #edf2f9; border-radius: 10px}
+:root[data-theme="dark"] .fai-box .fai-figure figcaption {color: var(--night-muted)}
+
+/* Orbit, grade selection, voice settings and saved conversations */
+:root[data-theme="dark"] #orbit-button {background: #244ba9; border-color: #7599dc}
+:root[data-theme="dark"] #orbit .orbit-top {background: var(--night-raised); border-color: var(--night-line)}
+:root[data-theme="dark"] #orbit :is(.orbit-top button, #orbit-name, h2, #orbit-list button),
+:root[data-theme="dark"] #orbit-intake :is(h2, label) {color: var(--night-text)}
+:root[data-theme="dark"] #orbit :is(#orbit-sources, #orbit-engine-label[data-ready="false"], #orbit-welcome p,
+    #orbit-saved p, #orbit-preferences p:where(:not(#orbit-settings-error)), #orbit-voice-status, .orbit-bottom small, .orbit-suggestions button small,
+    .orbit-play-provider, #orbit-photo-info, .orbit-guide-video small),
+:root[data-theme="dark"] #orbit-intake p {color: var(--night-muted)}
+:root[data-theme="dark"] #orbit :is(.orbit-toolbar button,.orbit-suggestions button,#orbit-confirm,
+    #orbit-media button,#orbit-preview,#orbit-scan,#orbit-attachment,.orbit-copy-answer),
+:root[data-theme="dark"] #orbit-intake #orbit-dismiss {
+  color: var(--night-text);
+  background: var(--night-raised);
+  border-color: var(--night-line);
+}
+:root[data-theme="dark"] #orbit :is(.orbit-suggestions b,.orbit-suggestions button:hover,.orbit-toolbar button:hover,
+    .orbit-top button:hover,#orbit-settings[aria-expanded="true"],#orbit-media button:hover,#orbit-scan:hover,
+    .orbit-copy-answer:hover,#orbit-talk:not(.listening):hover) {
+  color: var(--panel-link);
+  background: var(--panel-info);
+  border-color: #6388b0;
+}
+:root[data-theme="dark"] #orbit :is(#orbit-read[aria-pressed="true"],.orbit-copy-answer.done,
+    .orbit-suggestions button:nth-child(2) b,.orbit-summary) {
+  color: var(--night-accent);
+  background: var(--panel-mint);
+}
+:root[data-theme="dark"] #orbit :is(.orbit-suggestions button:nth-child(3) b,#orbit-end,#orbit-stop,
+    .orbit-message.unavailable,#orbit-settings-error) {
+  color: var(--panel-alert);
+  background: var(--panel-blush);
+  border-color: #e0778f;
+}
+:root[data-theme="dark"] #orbit :is(#orbit-engine-label[data-ready="true"],.orbit-tool,.orbit-guide figcaption span),
+:root[data-theme="dark"] #orbit-intake #orbit-guidance {color: var(--night-accent)}
+:root[data-theme="dark"] #orbit :is(.orbit-message a,.orbit-reference summary,.orbit-atom-card summary,#orbit-back,
+    #orbit-list button:nth-child(2),#orbit-owner a,#orbit-login,#orbit-new,#orbit-talk,#orbit-draft,#orbit-consent-row,
+    #orbit-scan-login,#orbit-vision-setting) {color: var(--panel-link)}
+:root[data-theme="dark"] #orbit :is(#orbit-list button:nth-child(3),#orbit-storage,#orbit-photo-error:not(:empty)) {
+  color: var(--panel-alert);
+}
+:root[data-theme="dark"] #orbit-intake .orbit-bands {background: var(--night-bg)}
+:root[data-theme="dark"] #orbit-intake .orbit-bands button {color: var(--night-muted)}
+:root[data-theme="dark"] #orbit-intake .orbit-bands button[aria-pressed="true"] {
+  background: var(--panel-info);
+  color: var(--panel-link);
+}
+:root[data-theme="dark"] #orbit :is(#orbit-form, #orbit-grade, .orbit-reference input, .orbit-reference select),
+:root[data-theme="dark"] #orbit-intake #orbit-begin input {
+  color: var(--night-text);
+  background: var(--night-bg);
+  border-color: var(--panel-field);
+}
+:root[data-theme="dark"] #orbit .orbit-options select {
+  color: var(--night-text);
+  background-color: var(--night-bg);
+  border-color: var(--panel-field);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+                    linear-gradient(135deg, currentColor 50%, transparent 50%);
+}
+:root[data-theme="dark"] #orbit #orbit-form:focus-within {
+  border-color: var(--night-accent);
+  box-shadow: 0 0 0 3px #75e4c123;
+}
+:root[data-theme="dark"] #orbit :is(#orbit-done,#orbit-handsfree,#orbit-send,#orbit-talk.listening,#orbit-start),
+:root[data-theme="dark"] #orbit-intake #orbit-continue {color: #fff; background: #355dc8}
+:root[data-theme="dark"] #orbit #orbit-start:not(:disabled):hover {background: #436bdb}
+:root[data-theme="dark"] #orbit #orbit-send:disabled,
+:root[data-theme="dark"] #orbit-intake #orbit-continue:disabled {
+  background: var(--night-line);
+  color: var(--night-muted);
+}
+:root[data-theme="dark"] #orbit .orbit-message.reply {
+  color: var(--night-text);
+  background: var(--night-raised);
+  border-color: var(--night-line);
+}
+:root[data-theme="dark"] #orbit .orbit-message.thinking {color: var(--panel-link); background: var(--panel-info)}
+:root[data-theme="dark"] #orbit .orbit-dots i {background: #96c8ff}
+:root[data-theme="dark"] #orbit .orbit-dots i:nth-child(2) {background: #c5baff}
+:root[data-theme="dark"] #orbit .orbit-dots i:last-child {background: #ffafd8}
+:root[data-theme="dark"] #orbit :is(.orbit-atom-card,.orbit-reference,.orbit-guide,#orbit-remove-photo) {
+  color: var(--night-text);
+  background: var(--night-surface);
+  border-color: var(--night-line);
+}
+:root[data-theme="dark"] #orbit .orbit-atom-card svg {background: #edf2f9; border-radius: 50%}
+:root[data-theme="dark"] #orbit .orbit-message .orbit-guide .orbit-guide-video {color: var(--night-text); border-color: var(--night-line)}
+:root[data-theme="dark"] #orbit .orbit-message .orbit-guide a:hover {background: var(--panel-info)}
+
+/* Locked notebooks, the compact notes drawer and the larger study editor */
+:root[data-theme="dark"] #field-shortcut {
+  background: var(--night-raised);
+  border-color: var(--panel-field);
+  color: var(--night-text);
+  box-shadow: 0 4px 16px #02060b55;
+}
+:root[data-theme="dark"] #field-notes-drawer {background: var(--night-bg)}
+:root[data-theme="dark"] #field-notes-drawer .fn-bar {background: var(--night-raised)}
+:root[data-theme="dark"] #field-notes-drawer :is(.nv-card,.fn-paper),
+:root[data-theme="dark"] .nv-dialog .nv-card,
+:root[data-theme="dark"] #study-notes .nt-grid section {
+  background: var(--night-surface);
+  border-color: var(--night-line);
+  box-shadow: none;
+}
+:root[data-theme="dark"] :is(#field-notes-drawer,.nv-card,#study-notes,#notes-panel) :is(input,textarea,select) {
+  background: var(--night-bg);
+  color: var(--night-text);
+  border-color: var(--panel-field);
+}
+:root[data-theme="dark"] :is(#field-notes-drawer,.nv-card,#study-notes) :is(h2,h3,label),
+:root[data-theme="dark"] #study-notes #nt-help p {color: var(--night-text)}
+:root[data-theme="dark"] :is(#field-notes-drawer,.nv-card,#study-notes,#notes-panel) :is(p,small,.fn-privacy,
+    [data-fn="topic"],[data-fn="list"],.nt-secure,.nt-tip),
+:root[data-theme="dark"] #study-notes :is(#nt-status,#nt-help small) {color: var(--night-muted)}
+:root[data-theme="dark"] #field-notes-drawer :is(.fn-profile,.fn-pair) button,
+:root[data-theme="dark"] #field-notes-drawer button,
+:root[data-theme="dark"] #study-notes .nt-grid button {
+  background: var(--night-raised);
+  border-color: var(--night-line);
+  color: var(--panel-link);
+}
+:root[data-theme="dark"] #field-notes-drawer button:hover,
+:root[data-theme="dark"] #study-notes .nt-grid button:hover {
+  color: var(--night-accent);
+  border-color: var(--night-accent);
+}
+:root[data-theme="dark"] .nv-card .nv-modes {background: var(--night-bg)}
+:root[data-theme="dark"] #field-notes-drawer .nv-modes {background: var(--night-bg)}
+:root[data-theme="dark"] .nv-card :is(.nv-modes button,.nv-skip),
+:root[data-theme="dark"] #field-notes-drawer .nv-modes button {color: var(--night-muted); background: transparent}
+:root[data-theme="dark"] :is(#field-notes-drawer,.nv-card) .nv-modes button[aria-pressed="true"] {
+  background: var(--panel-info);
+  color: var(--panel-link);
+}
+:root[data-theme="dark"] #field-notes-drawer :is(.fn-profile,[data-fn="list"] button[aria-pressed="true"]),
+:root[data-theme="dark"] #study-notes .nt-grid button[aria-pressed="true"] {
+  background: var(--panel-mint);
+  color: var(--night-accent);
+  border-color: #4b9987;
+}
+:root[data-theme="dark"] #field-notes-drawer :is(.nv-submit,[data-fn="save"]),
+:root[data-theme="dark"] .nv-card .nv-submit,
+:root[data-theme="dark"] #study-notes :is(#nt-save,#nt-read,#nt-camera) {
+  background: var(--night-accent);
+  color: #072f2b;
+  border-color: transparent;
+  box-shadow: none;
+}
+:root[data-theme="dark"] #field-notes-drawer :is(.nv-submit,[data-fn="save"]):hover,
+:root[data-theme="dark"] .nv-card .nv-submit:hover,
+:root[data-theme="dark"] #study-notes :is(#nt-save,#nt-read,#nt-camera):hover {
+  background: #a6f4d8;
+  color: #072f2b;
+}
+:root[data-theme="dark"] #field-notes-drawer [data-fn="status"],
+:root[data-theme="dark"] #study-notes :is(#nt-course,.nt-secure strong,#nt-help summary) {color: var(--night-accent)}
+:root[data-theme="dark"] #field-notes-drawer [data-fn="body"] {
+  background: repeating-linear-gradient(transparent 0 26px,var(--night-line) 26px 27px);
+}
+:root[data-theme="dark"] #field-notes-drawer [data-fn="title"],
+:root[data-theme="dark"] #study-notes #nt-title {background: transparent}
+:root[data-theme="dark"] #study-notes #nt-body {
+  background: repeating-linear-gradient(transparent 0 calc(1.8em - 1px),var(--night-line) calc(1.8em - 1px) 1.8em) local;
+  border-color: transparent;
+}
+:root[data-theme="dark"] #study-notes :is(#nt-scan,#nt-help) {background: var(--night-raised)}
+:root[data-theme="dark"] #study-notes #nt-help details {background: var(--night-surface)}
+:root[data-theme="dark"] #notes-panel #notes-unlock,
+:root[data-theme="dark"] #study-notes #nt-help h4 {color: var(--panel-link)}
+:root[data-theme="dark"] #field-notes-drawer [data-fn="status"].fn-warn,
+:root[data-theme="dark"] #field-notes-drawer [data-fn="delete"],
+:root[data-theme="dark"] :is(#field-notes-drawer,#study-notes,.nv-dialog) .nv-card .nv-error,
+:root[data-theme="dark"] #study-notes #nt-delete {color: var(--panel-alert)}
+}

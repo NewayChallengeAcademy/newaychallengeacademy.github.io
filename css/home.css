@@ -1,0 +1,235 @@
+.hero h1.hero-quote {
+  font-size: clamp(36px, 4.5vw, 58px);
+  line-height: 1.13;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.quote-author {
+  font-size: 16px;
+  margin-top: 22px;
+  font-weight: 750;
+}
+.quote-author a {
+  margin-left: 8px;
+}
+/* A welcoming discovery desk: three clear paths into learning. */
+.discovery {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr 1fr 1fr;
+  gap: 18px;
+  padding: 25px 0 76px;
+  align-items: stretch;
+}
+.discovery-intro {
+  align-self: center;
+  padding-right: 12px;
+}
+.discovery-intro h2 {
+  font-size: 34px;
+  margin-bottom: 15px;
+}
+.discovery-intro p:last-child {
+  font-size: 14px;
+}
+.discovery-intro .eyebrow {
+  font-size: 10px;
+}
+.discovery-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 290px;
+  border-radius: 26px;
+  padding: 27px;
+  background: #eef2ff;
+  border: 1px solid #dfe6f6;
+  overflow: hidden;
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+.discovery-tile h3 {
+  font-size: 27px;
+  max-width: 200px;
+  position: relative;
+}
+.discovery-tile small {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  font-weight: 800;
+  position: relative;
+}
+.discovery-tile p {
+  font-size: 13px;
+  position: relative;
+}
+.discovery-tile:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 35px #19232614;
+}
+.tile-symbol {
+  position: absolute;
+  right: 14px;
+  top: 22px;
+  opacity: 0.15;
+  font-size: 54px;
+  font-weight: 900;
+  transform: rotate(-12deg);
+}
+.tile-arrow {
+  margin-top: auto;
+  font-size: 25px;
+}
+.dark-tile {
+  background: #145b45;
+  color: white;
+  border-color: #145b45;
+}
+.dark-tile p {
+  color: #e1f0e9;
+}
+.focus-tile {
+  background: #ffe9f1;
+  border-color: #f8d8e4;
+}
+.focus-tile output {
+  font-size: 48px;
+  font-family: Nunito, sans-serif;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.focus-actions {
+  display: flex;
+  gap: 10px;
+}
+.focus-actions button {
+  background: white;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 12px;
+  font-weight: 800;
+}
+.focus-tile h3 {
+  font-size: 24px;
+}
+.focus-tile p {
+  font-size: 11px;
+}
+.hero-art .orbit {
+  opacity: 0.55;
+}
+.hero-photo {
+  box-shadow: 0 30px 65px #15364a18;
+}
+@keyframes discover {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.discovered {
+  animation: discover 0.65s both;
+}
+.discovered:nth-child(3) {
+  animation-delay: 0.1s;
+}
+.discovered:nth-child(4) {
+  animation-delay: 0.2s;
+}
+@media (max-width: 1000px) {
+  .discovery {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .discovery-intro {
+    grid-column: 1/-1;
+  }
+  .discovery-intro h2 br {
+    display: none;
+  }
+  .discovery-tile {
+    padding: 22px;
+  }
+}
+@media (max-width: 640px) {
+  .discovery {
+    grid-template-columns: 1fr;
+    padding-bottom: 45px;
+  }
+  .discovery-tile {
+    min-height: 220px;
+  }
+  .tile-symbol {
+    right: 25px;
+    font-size: 75px;
+  }
+  .discovery-tile h3 {
+    max-width: 75%;
+  }
+  .focus-tile {
+    min-height: 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .discovered {
+    animation: none;
+  }
+  .discovery-tile {
+    transition: none;
+  }
+  .discovery-tile:hover {
+    transform: none;
+  }
+}
+/* Keep the decorative orbit inside the phone screen */
+.hero {
+  overflow: visible;
+}
+/* Keep the floating sticker above the photo caption. */
+.hero-art .idea-sticker {
+  bottom: 124px;
+}
+@media (max-width: 750px) {
+  .hero-art .idea-sticker {
+    bottom: 109px;
+  }
+}
+@media (max-width: 365px) {
+  .hero-photo b {
+    font-size: 15px;
+  }
+}
+
+@media (max-width: 850px) {
+  .hero h1.hero-quote {
+    font-size: 39px;
+  }
+}
+@media (max-width: 580px) {
+  .hero h1.hero-quote {
+    font-size: clamp(36px, 9.5vw, 46px);
+  }
+  .quote-author {
+    font-size: 14px;
+  }
+}
+.discovery-tile {
+  min-width: 0;
+  text-align: left;
+}
+.discovery-tile.dark-tile {
+  width: 100%;
+}
+.ribbon {
+  margin-bottom: 30px;
+}
+
+@media (max-width: 750px) {
+  .hero-art .orbit {inset: 12px 2px;transform:rotate(-6deg)}
+  .index-body main {overflow-x:clip}
+}

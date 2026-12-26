@@ -1,0 +1,82 @@
+#orbit .orbit-guide {
+  display: block;
+  margin: 14px 0 2px;
+  overflow: hidden;
+  white-space: normal;
+  border: 1px solid #dce5f3;
+  border-radius: 16px;
+  color: #193251;
+  background: white;
+  font: 650 .93rem/1.35 var(--ui);
+}
+#orbit .orbit-guide figcaption {
+  padding: 11px 13px 9px;
+  letter-spacing: -.015em;
+  font-weight: 740;
+}
+#orbit .orbit-guide figcaption span {
+  display: block;
+  letter-spacing: .01em;
+  color: #165c4a;
+  font-size: .74rem;
+  margin-bottom: 2px;
+}
+#orbit .orbit-guide-art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 8/5;
+  display: block;
+  background: #f0f6fd;
+  font-family: var(--ui);
+  font-weight: 650;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#orbit .orbit-message .orbit-guide a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  font-size: .78rem;
+  font-weight: 630;
+  line-height: 1.38;
+}
+#orbit .orbit-message .orbit-guide a:hover {
+  background: #f2f6ff;
+}
+#orbit .orbit-message .orbit-guide a:focus-visible {
+  outline-offset: -3px;
+}
+#orbit .orbit-message .orbit-guide .orbit-guide-video {
+  position: relative;
+  border-top: 1px solid #e1e9f4;
+  font-size: .87rem;
+  color: #152d50;
+  font-weight: 720;
+  padding-block: 11px;
+}
+#orbit .orbit-guide-video span {min-width: 0}
+#orbit .orbit-guide-video::before {
+  content: "";
+  flex: 0 0 34px;
+  height: 24px;
+  border-radius: 7px;
+  background: #d51f35;
+}
+#orbit .orbit-guide-video::after {
+  content: "";
+  position: absolute;
+  left: 26px;
+  top: calc(50% - 5px);
+  border-left: 9px solid white;
+  border-block: 5px solid transparent;
+}
+#orbit .orbit-guide-video small {
+  display: block;
+  margin-top: 2px;
+  font-size: .76rem;
+  color: #4a607e;
+  font-weight: 510;
+}

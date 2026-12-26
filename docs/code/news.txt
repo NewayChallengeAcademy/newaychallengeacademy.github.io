@@ -1,0 +1,537 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Read school announcements and find the latest news from Neway Challenge Academy.">
+    <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/news.html">
+    <script defer src="../js/local/gemma.js"></script>
+    <script defer src="../js/local/speech.js"></script>
+    <script defer src="../js/local/controls.js"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../js/theme.js"></script>
+    <title>News &amp; events · Neway Challenge Academy</title>
+    <script defer src="../js/offline.js"></script>
+    <script defer src="../data/book-links.js"></script>
+    <link rel="icon" href="../images/logo.jpg" />
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/learning-news.css" />
+    <link rel="stylesheet" href="../css/orbit.css" />
+    <script src="../js/site.js" defer></script>
+    <script src="../js/assistant/voice.js" defer></script>
+    <script src="../data/school-data.js" defer></script>
+    <script src="../js/assistant/answers.js" defer></script>
+    <script src="../js/assistant/orbit-math.js" defer></script>
+    <script src="../js/assistant/orbit-grammar.js" defer></script>
+    <script src="../js/assistant/orbit-books.js" defer></script>
+    <script src="../js/assistant/orbit-study.js" defer></script>
+    <script src="../js/assistant/orbit-english.js" defer></script>
+    <script src="../js/assistant/orbit-everyday.js" defer></script>
+    <link rel="stylesheet" href="../css/orbit-visuals.css" />
+    <script src="../js/assistant/orbit-visuals.js" defer></script>
+    <script src="../js/assistant/orbit-languages.js" defer></script>
+    <script src="../js/note-ink/reader.js" defer></script>
+    <script src="../js/assistant/orbit-lab.js" defer></script>
+    <script src="../js/assistant/orbit-photo.js" defer></script>
+    <script src="../js/assistant/orbit-bulletin.js" defer></script>
+    <script src="../js/assistant/orbit.js" defer></script>
+    <script src="../js/news.js" defer></script>
+
+    <link rel="stylesheet" href="../css/bulletin.css" />
+    <script src="../js/live-news.js" defer></script>
+    <script src="../js/alerts.js" defer></script>
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/theme-school.css">
+    <link rel="stylesheet" href="../css/theme-panels.css">
+</head>
+  <body class="news-body">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header">
+      <div class="wrap navigation">
+        <a href="home.html" aria-label="Neway Challenge Academy home"
+          ><img
+            class="logo"
+            src="../images/logo.jpg"
+            width="224"
+            height="52"
+            alt="Neway Challenge Academy"
+        /></a>
+        <button
+          id="menu"
+          class="menu"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          ☰
+        </button>
+        <nav id="navigation" aria-label="Main navigation">
+          <a href="../index.html">Story Lab</a>
+          <a href="home.html">Home</a>
+          <a href="school.html">Our school</a>
+          <a href="news.html" aria-current="page">News &amp; events</a>
+          <a href="library.html">Book library</a>
+          <a href="practice.html">Practice</a>
+          <a href="study.html">Study space</a>
+          <a href="tools.html">Study tools</a>
+          <button type="button" class="button small" data-chat aria-haspopup="dialog">
+            Orbit Live
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="wrap news-hero">
+        <div>
+          <p class="eyebrow">NEWAY CHALLENGE ACADEMY</p>
+          <h1>News &amp; events.</h1>
+          <p class="page-intro">Find announcements, exam updates and photos from campus.</p>
+          <nav class="news-tabs" aria-label="News sections">
+            <a href="#live-news">Latest announcements</a>
+            <a href="#achievements">Achievements</a><a href="#photos">Photo gallery ↗</a>
+          </nav>
+        </div>
+        <img
+          class="hero-news-image"
+          src="../images/news/telegram-3912-1.jpg"
+          width="800"
+          height="450"
+          alt="Neway pupils waving Ethiopian flags during a school celebration"
+          fetchpriority="high"
+        />
+      </section>
+      <section class="wrap news-section" id="live-news" aria-labelledby="latest-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">DIRECTLY FROM OUR SCHOOL</p>
+            <h2 id="latest-heading">School bulletin</h2>
+          </div>
+          <p>Official Telegram posts. Open the original for full albums, videos and documents.</p>
+        </div>
+        <aside class="notify-strip" aria-labelledby="notify-label">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M5 10a7 7 0 0 1 14 0c0 4 2 5 2 7H3c0-2 2-3 2-7ZM10 20a2.5 2.5 0 0 0 4 0M12 1v2"
+            />
+          </svg>
+          <div>
+            <h3 id="notify-label">Get important school alerts?</h3>
+            <p id="notify-state" role="status">
+              Get notified about exams, assignments and urgent changes.
+            </p>
+            <label id="daily-choice" hidden
+              ><input id="notify-daily" type="checkbox" /> Also remind me daily before important
+              dates</label
+            >
+          </div>
+          <button type="button" id="notify-toggle" disabled>Enable notifications</button>
+        </aside>
+        <div class="live-news-toolbar">
+          <p class="caption" id="live-news-status" role="status">
+            Visit the school’s Telegram channel for current announcements, videos and documents.
+          </p>
+          <button type="button" class="text-button" id="refresh-news" hidden>
+            Check for updates ↻
+          </button>
+        </div>
+        <div class="news-filters" role="group" aria-label="Filter announcements" hidden>
+          <button type="button" data-kind="All" aria-pressed="true">All</button>
+          <button type="button" data-kind="Important" aria-pressed="false">Important</button>
+          <button type="button" data-kind="Notices" aria-pressed="false">Notices</button>
+          <button type="button" data-kind="Exams" aria-pressed="false">Exams</button>
+          <button type="button" data-kind="Events" aria-pressed="false">Events</button>
+          <button type="button" data-kind="Media" aria-pressed="false">Media</button>
+        </div>
+        <div id="live-news-list" class="live-news-list"></div>
+        <button type="button" class="button outline" id="more-news" hidden>
+          More announcements ↓
+        </button>
+        <p class="caption">
+          Post dates are publication dates, not necessarily event dates.
+          <a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer"
+            >Official school channel ↗</a
+          >
+        </p>
+        <noscript><p>Enable JavaScript for updates, or open the official channel.</p></noscript>
+      </section>
+      <section class="wrap news-section" id="achievements" aria-labelledby="achievements-heading">
+        <div class="section-heading">
+          <h2 id="achievements-heading">Big effort.<br />Proud moments.</h2>
+          <p>A look back through the school’s published achievement archive.</p>
+        </div>
+        <div class="news-grid">
+          <article class="news-card">
+            <a
+              href="https://newaychallenge.com/index.php/news-events/extraordinary-achievement"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><img
+                src="../images/news/math-olympiad.jpg"
+                width="1280"
+                height="960"
+                loading="lazy"
+                alt="Students and adults at a mathematics award presentation"
+            /></a>
+            <div class="news-card-body">
+              <span class="archive-label">FROM THE ARCHIVE</span><br /><small
+                >25 NOVEMBER 2022 · SCHOOL REPORT</small
+              >
+              <h3>A winning way with numbers.</h3>
+              <p>
+                The school reported a student’s first-place result in a mathematics competition
+                involving more than 500 participants.
+              </p>
+              <a
+                class="story-link"
+                href="https://newaychallenge.com/index.php/news-events/extraordinary-achievement"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Read the original story ↗</a
+              >
+            </div>
+          </article>
+          <article class="news-card">
+            <a
+              href="https://newaychallenge.com/index.php/news-events/congratulations"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><img
+                src="../images/news/science-fair.jpg"
+                width="856"
+                height="831"
+                loading="lazy"
+                alt="Award presentation from the 2022 National Science Fair story"
+            /></a>
+            <div class="news-card-body">
+              <span class="archive-label">FROM THE ARCHIVE</span><br /><small
+                >19 NOVEMBER 2022 · SCHOOL REPORT</small
+              >
+              <h3>Curiosity becomes invention.</h3>
+              <p>
+                A Grade 11 student and team earned recognition at the 2022 National Science Fair for
+                a face-recognition security project.
+              </p>
+              <a
+                class="story-link"
+                href="https://newaychallenge.com/index.php/news-events/congratulations"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Read the original story ↗</a
+              >
+            </div>
+          </article>
+          <article class="news-card">
+            <a href="https://t.me/newaychallenge/1198" target="_blank" rel="noopener noreferrer"
+              ><img
+                src="../images/news/event-1198-2.jpg"
+                width="800"
+                height="533"
+                loading="lazy"
+                alt="Neway Class of 2022/23 graduates celebrating together"
+            /></a>
+            <div class="news-card-body">
+              <span class="archive-label">GRADUATION MEMORIES</span><br /><small
+                >2 SEPTEMBER 2023 · ALBUM PUBLISHED</small
+              >
+              <h3>Ready for a new chapter.</h3>
+              <p>
+                Flowers, gowns and shared smiles: revisit the school’s high-school graduation album
+                for the Class of 2022/23.
+              </p>
+              <a class="story-link" href="#photos">Explore the photo gallery ↓</a>
+            </div>
+          </article>
+        </div>
+      </section>
+      <section class="wrap news-section" id="photos" aria-labelledby="photos-heading">
+        <div class="section-heading">
+          <h2 id="photos-heading">Our school.<br />Our people. Our moments.</h2>
+          <p>
+            Real photos published by Neway. Tap any picture to take a closer look. Dates below refer
+            to the source publication.
+          </p>
+        </div>
+        <div class="news-gallery">
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Pupils waving Ethiopian flags at a school celebration"
+            >
+              <img
+                src="../images/news/telegram-3912-1.jpg"
+                width="800"
+                height="600"
+                alt="Pupils waving Ethiopian flags at a school celebration"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              Little flags. Big smiles.<br /><a
+                href="https://t.me/newaychallenge/3912"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Published 12 October 2026 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Students gathered for a campus flag celebration"
+            >
+              <img
+                src="../images/news/telegram-3921-1.jpg"
+                width="800"
+                height="600"
+                alt="Students gathered for a campus flag celebration"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              A campus full of colour.<br /><a
+                href="https://t.me/newaychallenge/3921"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Published 12 October 2026 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Students taking part in a school flag celebration"
+            >
+              <img
+                src="../images/news/telegram-3902-1.jpg"
+                width="800"
+                height="600"
+                alt="Students taking part in a school flag celebration"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              Celebrating together.<br /><a
+                href="https://t.me/newaychallenge/3902"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Published 12 October 2026 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Graduates in burgundy gowns at the Class of 2022/23 celebration"
+            >
+              <img
+                src="../images/news/event-1198-2.jpg"
+                width="800"
+                height="600"
+                alt="Graduates in burgundy gowns at the Class of 2022/23 celebration"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              One chapter ends. Another begins.<br /><a
+                href="https://t.me/newaychallenge/1198"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Class of 2022/23 · Published 2 September 2023 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Neway graduates holding flowers during their graduation celebration"
+            >
+              <img
+                src="../images/news/event-1198-3.jpg"
+                width="800"
+                height="600"
+                alt="Neway graduates holding flowers during their graduation celebration"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              A moment to be proud of.<br /><a
+                href="https://t.me/newaychallenge/1198"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Class of 2022/23 · Published 2 September 2023 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: A graduation cake decorated with a cap and diploma"
+            >
+              <img
+                src="../images/news/event-1198-1.jpg"
+                width="800"
+                height="600"
+                alt="A graduation cake decorated with a cap and diploma"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              A sweet congratulations.<br /><a
+                href="https://t.me/newaychallenge/1198"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Class of 2022/23 · Published 2 September 2023 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: Students and adults posing with certificates at an award presentation"
+            >
+              <img
+                src="../images/news/math-olympiad.jpg"
+                width="800"
+                height="600"
+                alt="Students and adults posing with certificates at an award presentation"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              Problem solving worth celebrating.<br /><a
+                href="https://newaychallenge.com/index.php/news-events/extraordinary-achievement"
+                target="_blank"
+                rel="noopener noreferrer"
+                >School archive · Published 25 November 2022 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+          <figure>
+            <button
+              type="button"
+              data-photo
+              aria-haspopup="dialog"
+              aria-label="Enlarge: An award presentation pictured in the school’s National Science Fair report"
+            >
+              <img
+                src="../images/news/science-fair.jpg"
+                width="800"
+                height="600"
+                alt="An award presentation pictured in the school’s National Science Fair report"
+                loading="lazy"
+              />
+            </button>
+            <figcaption>
+              Ideas that make an impact.<br /><a
+                href="https://newaychallenge.com/index.php/news-events/congratulations"
+                target="_blank"
+                rel="noopener noreferrer"
+                >School archive · Published 19 November 2022 · School source ↗</a
+              >
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="closing wrap">
+        <p class="eyebrow">KEEP THE DISCOVERY GOING</p>
+        <h2>A little practice.<br />A little more confidence.</h2>
+        <a class="button" href="library.html">Find your book &amp; practise ↗</a>
+      </section>
+    </main>
+    <dialog class="news-photo-dialog" id="news-photo-dialog" aria-labelledby="news-photo-caption">
+      <button type="button" class="close" aria-label="Close photo" autofocus>×</button>
+      <img id="news-large-photo" alt="" />
+      <div class="bulletin-top">
+        <button type="button" class="text-button" data-step="-1" aria-label="Previous photo">
+          ←
+        </button>
+        <p class="news-photo-caption" id="news-photo-caption"></p>
+        <button type="button" class="text-button" data-step="1" aria-label="Next photo">→</button>
+      </div>
+    </dialog>
+
+    <footer id="contact">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div>
+            <img
+              class="logo footer-logo"
+              src="../images/logo.jpg"
+              width="224"
+              height="52"
+              alt="Neway Challenge Academy"
+            />
+            <p>A better school. A better world.</p>
+            <div class="socials">
+              <a
+                href="https://www.facebook.com/groups/811213729399015/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Facebook ↗</a
+              ><a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer"
+                >Telegram ↗</a
+              >
+            </div>
+          </div>
+          <div>
+            <h3>Find your campus</h3>
+            <a
+              class="campus"
+              href="https://www.google.com/maps/search/?api=1&amp;query=Neway%20Challenge%20Academy%202%20Elementary%20School%20Lebu%20Addis%20Ababa"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 2 · Elementary</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Search Google Maps ↗ · Confirm the entrance by phone.</small></a
+            ><a
+              class="campus"
+              href="https://www.google.com/maps?cid=432782787784595813"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 1 · High school</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Open Google Maps ↗</small></a
+            >
+          </div>
+          <div>
+            <h3>Let’s talk</h3>
+            <a href="tel:+251114712032">+251 11 471 2032</a
+            ><a href="tel:+251114712043">+251 11 471 2043</a
+            ><a href="https://newaychallenge.com/" target="_blank" rel="noopener noreferrer"
+              >Original school website ↗</a
+            ><a href="source.html">See the website code ↗</a>
+          </div>
+        </div>
+        <div class="copyright">
+          <span>© <span id="year">2026</span> Neway Challenge Academy. All rights reserved.</span
+          ><a href="#">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+  <button id="field-shortcut" aria-label="Open notes"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16"/></svg><span>Notes</span></button></body>
+</html>

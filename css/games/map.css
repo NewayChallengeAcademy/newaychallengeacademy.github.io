@@ -1,0 +1,11 @@
+.map-task{max-width:480px;margin:auto;text-align:center;color:#132755;font:700 16px/1.4 system-ui,sans-serif}
+.map-task .map-surface{position:relative;width:100%;margin:7px auto}
+.map-task .map-surface button{position:absolute;transform:translate(-50%,-50%);padding:0;min-width:0;min-height:0;width:14%;aspect-ratio:1;height:auto;border:0;display:grid;place-items:center;background:none;box-shadow:none;cursor:pointer}
+.map-task .map-surface button svg{display:block;width:84%;height:auto}
+.map-task .map-surface button:focus-visible{outline:3px solid #18294e;outline-offset:-2px;border-radius:50%}
+.map-task .map-surface button[aria-pressed=false]:hover circle{fill:#ffecb7}
+.map-task .map-surface button:disabled{opacity:1}
+.map-task .map-footer{display:flex;gap:12px;justify-content:center;align-items:center;font-size:14px}
+.map-task .map-footer button{font:inherit;min-height:43px;background:#08785e;color:white;border:none;border-radius:14px;padding:7px 15px;cursor:pointer}
+.map-task .map-footer button:disabled{background:#68768b;cursor:default}
+@media(prefers-reduced-motion:no-preference){.map-task .map-surface button[aria-pressed="true"] svg{animation:mt-land .35s ease-out}@keyframes mt-land{from{transform:translateY(-11px)}60%{transform:translateY(3px)}to{transform:none}}}

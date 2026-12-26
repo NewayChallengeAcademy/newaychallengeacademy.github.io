@@ -1,0 +1,68 @@
+.book .practice-button {
+  display: block;
+  background: var(--blue);
+  color: #fff;
+  border-radius: 10px;
+  padding: 12px 8px;
+  margin: 3px 0;
+  font-size: 13px;
+  text-align: center;
+  font-weight: 750;
+  box-shadow: 0 3px 0 #193b96;
+}
+.book .practice-button:hover {
+  background: #2446ae;
+  transform: translateY(-2px);
+}
+
+.subject-shortcuts button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.book-info {
+  overflow-wrap: anywhere;
+}
+#source-dialog a {
+  display: block;
+}
+.filters label {
+  min-width: 0;
+}
+.books.upload-list {
+  display: block;
+  border-top: 1px solid #dce3ed;
+}
+.upload-row {
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 18px 4px;
+  border-bottom: 1px solid #dce3ed;
+}
+.upload-row strong {
+  color: var(--blue);
+}
+.upload-row h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.upload-row p {
+  color: #525e6c;
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+.upload-row code {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+@media (max-width: 660px) {
+  .upload-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+}
+#library .heading h1 {
+  font-size: clamp(35px, 4vw, 46px);
+  font-weight: 850;
+}

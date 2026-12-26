@@ -1,0 +1,42 @@
+.nv-dialog {
+  width: min(430px, calc(100vw - 28px)); max-height: 92dvh; padding: 0;
+  border-radius: 28px; background: white; color: var(--ink);
+}
+.nv-dialog::backdrop { background: #132541a6; backdrop-filter: blur(6px); }
+.nv-card {
+  width: 100%; max-width: 430px; margin-inline: auto; text-align: left;
+  padding: 18px clamp(18px, 5vw, 34px) 24px; background: white;
+  border: 1px solid #d3dee8; border-radius: 27px; box-shadow: 0 6px 0 #e1e8ed;
+  font-size: 1rem; line-height: 1.4;
+}
+.nv-dialog .nv-card { border: none; box-shadow: none; }
+.nv-card [hidden] { display: none !important; }
+.nv-art { text-align: center; line-height: 0; }
+.nv-card h2 { margin: 2px 0 6px; text-align: center; font: 850 1.9rem/1.1 Nunito, sans-serif; letter-spacing: -.04em; }
+.nv-card p { color: #495971; font-size: .9rem; margin: 0; text-align: center; }
+.nv-card .nv-lead { padding-inline: 6px; }
+.nv-modes { display: flex; gap: 4px; padding: 4px; margin: 16px 0 4px; background: #eef2fa; border-radius: 16px; }
+.nv-card button { color: #25489e; border: 0; font-weight: 750; border-radius: 12px; font-size: .95rem; min-height: 42px; }
+.nv-modes button { flex: 1; }
+.nv-modes button[aria-pressed="true"] { background: white; box-shadow: 0 1px 5px #273d7526; }
+.nv-card label { display: block; margin: 12px 0 0; font-size: .875rem; font-weight: 700; color: #2d3952; }
+.nv-card input {
+  display: block; width: 100%; margin-top: 5px; border-radius: 12px; border: 1px solid #c8d4df;
+  padding: 10px 13px; font-size: 1rem; font-weight: 450; color: var(--ink); background: white;
+}
+.nv-card .nv-note, .nv-card .nv-error { margin-top: 12px; text-align: left; font-size: .835rem; }
+.nv-card .nv-error { color: #97294e; font-weight: 650; }
+.nv-error:empty { display: none; }
+.nv-card .nv-submit { width: 100%; margin-top: 16px; min-height: 48px; background: var(--blue); color: white; box-shadow: 0 4px 0 #213d97; }
+.nv-card .nv-submit:hover { background: #284bb6; }
+.nv-card .nv-skip { display: block; width: 100%; margin-top: 10px; }
+.nv-card .nv-skip:hover { text-decoration: underline; }
+@media (max-height: 735px) {
+  .nv-dialog .nv-art { display: none; }
+  .nv-dialog .nv-card { padding-block: 20px 12px; }
+  .nv-dialog .nv-card label, .nv-dialog .nv-modes { margin-top: 8px; }
+}
+@media (max-width: 360px) {
+  .nv-card h2 { font-size: 1.6rem; }
+  .nv-card input { padding-inline: 8px; }
+}

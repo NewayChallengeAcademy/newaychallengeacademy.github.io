@@ -1,0 +1,101 @@
+/* Explore · shared study palette, scoped to the lab mount */
+.xp { color: #1c2d42; line-height: 1.4; }
+.xp-pick, .xp-header, .xp-quick, .xp-choices, .xp-links, .xp-feedback {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+}
+.xp-pick { margin-bottom: 14px; }
+.xp-pick button {
+  flex: auto; display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 46px;
+  background: #fff; color: #334564; border: 1px solid #d6dcec; border-radius: 99px; font-weight: 750;
+}
+.xp-pick svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.xp-pick button[aria-pressed=true], .xp-quick button[aria-pressed=true] {
+  background: var(--green); border-color: var(--green); color: #fff;
+}
+.xp-lab { border: 1px solid #d8e2df; border-radius: 26px; background: #fff; box-shadow: 0 8px 24px #2839530a; }
+.xp-body { display: grid; grid-template-columns: 1fr 1fr; }
+.xp-body > * { min-width: 0; }
+.xp-stage {
+  display: grid; align-items: center; position: relative; isolation: isolate; overflow: hidden;
+  margin: 12px; border-radius: 18px; background: radial-gradient(circle at 48% 39%, #4851a8, #222e70 62%, #14204b);
+}
+.xp-stage::before {
+  content: ""; z-index: -1; position: absolute; inset: 0;
+  background-image: radial-gradient(#ffffff24 1px,transparent 1.4px); background-size: 17px 17px;
+}
+.xp-stage svg { display: block; width: 100%; font: 800 1rem Nunito, sans-serif; }
+.xp-stage text { font-weight: 850; }
+[data-lesson="biology"] .xp-stage { background: radial-gradient(ellipse at 50% 50%,#11718b,#133b58 80%); }
+[data-lesson="physics"] .xp-stage, [data-lesson="english"] .xp-stage {
+  align-content: end; background: linear-gradient(#62b9e7,#d6f5ff 77%);
+}
+[data-lesson="english"] .xp-stage { background: linear-gradient(#ec94a4,#ffdeb5 75%); }
+[data-lesson="math"] .xp-stage { background: radial-gradient(ellipse at 40% 50%,#1a5b5a,#143845); }
+[data-lesson="atom"] .xp-stage::after {
+  content: "Shell model · dots represent electrons"; text-align: center; font-size: .78rem;
+  position: absolute; bottom: 14px; width: 100%; color: #e0e8ff; font-weight: 600;
+}
+[data-lesson="atom"] .xp-stage { padding-block: 10px 31px; }
+.xp-panel { padding: 18px 24px 22px 10px; }
+.xp-header, .xp-fields label span, .xp-feedback, .xp-links { justify-content: space-between; }
+.xp-label { color: #2e569f; font-size: .76rem; font-weight: 850; letter-spacing: .09em; text-transform: uppercase; }
+.xp-reset { font-size: .91rem; font-weight: 700; color: #435370; min-height: 38px; }
+.xp-panel h2 { font-size: clamp(1.55rem,3vw,2rem); text-wrap: balance; margin-bottom: 14px; }
+.xp-fields { display: grid; gap: 6px; }
+.xp-fields label { font-size: .91rem; gap: 4px; color: #334564; }
+.xp-fields label span { display: flex; gap: 7px; }
+.xp-fields label b { color: #284eb6; }
+.xp-fields input { width: 100%; margin: 0; accent-color: var(--blue); height: 30px; cursor: pointer; }
+.xp-fields select { font-size: 1rem; font-weight: 600; }
+[data-lesson="english"] .xp-fields label { grid-template-columns: 30% minmax(0,1fr); align-items: center; }
+.xp-quick { margin-top: 9px; }
+.xp-quick button, .xp-choices button {
+  flex: auto; min-height: 41px; border-radius: 12px; border: 1px solid #cdd6ed; background: #fff;
+  padding: 6px 10px; color: #244895; font-weight: 800;
+}
+.xp-read > div {
+  display: flex; flex-wrap: wrap; gap: 8px; border-radius: 15px; padding: 11px;
+  background: #eef2fe; color: #465777; margin: 14px 0 11px; text-align: center;
+}
+.xp-read span { flex: auto; font-size: .81rem; font-weight: 650; }
+.xp-read b { display: block; font: 880 1.1rem/1.3 Nunito,sans-serif; color: #193578; }
+.xp-lab p { font-size: .94rem; color: #465567; }
+.xp-throw, .xp-feedback button { background: var(--blue); color:white; border-radius: 13px; font-weight: 750; padding: 11px 17px; }
+.xp-throw { width: 100%; margin-top: 11px; }
+.xp-task { display: flex; flex-wrap: wrap; align-items: center; gap: 15px 25px; padding: 19px 24px 22px; border-radius: 0 0 25px 25px; background: #fcebf2; }
+.xp-task .xp-label { color: #94385f; }
+.xp-task h3 { margin-top: 4px; font-size: 1.25rem; letter-spacing: -.025em; }
+.xp-task > div:first-child { flex: 1 1 250px; }
+.xp-task .xp-choices { flex: 1 1 285px; }
+.xp-choices button { color: #5d2a49; border-color: #f1c1d5; min-height: 45px; }
+.xp-choices button[aria-disabled=true] { cursor: default; }
+.xp-choices button.xp-right { color: #fff; background: var(--green); border-color: var(--green); }
+.xp-choices button.xp-wrong { text-decoration: line-through; color: #9f1d38; }
+.xp-feedback { flex-basis: 100%; }
+.xp-feedback:empty { display: none; }
+.xp-feedback p { flex: 1 1 265px; color: #462e42; }
+.xp-feedback b { white-space: nowrap; }
+.xp-links { margin-top: 10px; }
+.xp-links a { color: #2445a2; font-weight: 710; padding: 11px 3px; font-size: .94rem; }
+.xp-links a:hover, .xp-reset:hover { text-decoration: underline; }
+@media (hover:hover) {
+  .xp button:not([aria-disabled=true]):hover { transform: translateY(-2px); box-shadow: 0 4px 10px #142f6414; }
+}
+@media (max-width: 710px) {
+  .xp-body { grid-template-columns: 1fr; }
+  .xp-stage { margin: 9px 9px 0; justify-items: center; }
+  .xp-stage svg { max-width: 352px; }
+  [data-lesson="physics"] .xp-stage svg, [data-lesson="english"] .xp-stage svg { max-width: none; }
+  .xp-pick { gap: 3px; margin-bottom: 9px; }
+  .xp-pick button { flex: 1 1 0; font-size: .8rem; min-width: 0; padding: 6px 1px; flex-direction: column; gap: 3px; border-radius: 12px; }
+  .xp-panel, .xp-task { padding: 12px 16px 17px; }
+  .xp-fields input { height: 35px; }
+  .xp-fields select { padding: 8px 34px 8px 10px; }
+  .xp-read > div { padding: 9px 5px; }
+  .xp-read b { font-size: 1rem; }
+  .xp-quick { gap: 5px; }
+  .xp-quick button { padding: 6px; }
+  .xp-task { gap: 10px; }
+  .xp-links { gap: 1px; }
+}
+@media (max-width: 360px) { .xp-pick button { font-size: .72rem; } }

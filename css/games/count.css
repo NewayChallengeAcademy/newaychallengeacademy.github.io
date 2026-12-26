@@ -1,0 +1,21 @@
+.flock-trip{display:grid;gap:8px;max-width:530px;margin:auto;color:#132755;font:700 16px/1.4 system-ui,sans-serif;text-align:center}
+.flock-trip .ft-stage{display:block;width:100%;height:auto;max-height:200px;overflow:visible}
+.flock-trip .ft-reading{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+.flock-trip .ft-mission{margin:0;color:inherit;font:inherit;text-wrap:balance}
+.flock-trip .ft-controls{display:grid;gap:7px;grid-template-columns:1fr 1fr 1.2fr;overflow-wrap:anywhere}
+.flock-trip .ft-controls button{display:flex;align-items:center;justify-content:center;gap:5px;font:inherit;min-width:0;min-height:45px;padding:6px 3px;cursor:pointer;color:#132755;background:#fffcf1;border:2px solid #132755;border-radius:15px;box-shadow:0 3px 0 #132755;transition:transform .16s}
+.flock-trip .ft-controls b{font:850 20px/1 system-ui,sans-serif}
+.flock-trip .ft-controls button:active{transform:translateY(2px);box-shadow:none}
+.flock-trip .ft-controls button:focus-visible{outline:3px solid #0d9181;outline-offset:3px}
+.flock-trip .ft-controls button:last-child{color:white;background:#007f72}
+.flock-trip .ft-controls button:disabled{cursor:default}
+.flock-trip .lamb-seat[hidden]{display:none!important}
+@media(max-width:420px){.flock-trip{font-size:14px}.flock-trip .ft-controls button{gap:3px}}
+@media(prefers-reduced-motion:no-preference){
+  .flock-trip .lamb-nod{animation:ft-nod 3.2s ease-in-out infinite}
+  .flock-trip .ft-board{animation:ft-board .32s ease-out}
+  .flock-trip.ft-won .ft-bus{animation:ft-leave .9s ease-in-out both}
+  @keyframes ft-nod{0%,70%,100%{transform:translateY(0)}80%{transform:translateY(-2px)}}
+  @keyframes ft-board{from{opacity:0;transform:translateY(10px)}65%{transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+  @keyframes ft-leave{0%,40%{transform:translateX(0)}20%{transform:translate(-8px,-3px)}100%{transform:translateX(10px)}}
+}

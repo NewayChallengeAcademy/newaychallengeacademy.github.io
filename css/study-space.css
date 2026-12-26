@@ -1,0 +1,121 @@
+.space-body { background: #f9faf6; }
+.space {
+  max-width: 986px; margin-inline: auto; min-height: 78vh;
+  padding: clamp(24px, 4vw, 46px) 28px 84px; font-size: 1rem;
+}
+.space button, .space a { -webkit-tap-highlight-color: transparent; }
+.sp-title { display: flex; align-items: center; gap: 20px; justify-content: center; margin-bottom: 24px; }
+.sp-title h1 { font-size: clamp(2.2rem, 6vw, 3.8rem); }
+.sp-title span { color: var(--green); }
+.sp-title svg { width: clamp(68px, 10vw, 112px); height: auto; transform: rotate(-5deg); }
+.sp-tabs {
+  display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 5px; margin: auto;
+  background: #e9edf8; border-radius: 18px; padding: 6px;
+}
+.sp-tabs button, .sp-pivot {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  font-weight: 750; border-radius: 13px; min-height: 48px; line-height: 1.2; color: #38465d;
+}
+.sp-tabs svg, .sp-pivot svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+.sp-tabs button:hover { background: #fff9; }
+.sp-tabs button[aria-pressed=true] { background: var(--blue); color: white; box-shadow: 0 3px 0 #1b409e; }
+.sp-controls, .sp-pair { display: grid; gap: 14px; grid-template-columns: minmax(110px, .55fr) 1fr 1.6fr; margin-block: 22px 32px; }
+.sp-controls label, #sp-form label { color: #40494b; font-size: .875rem; min-width: 0; gap: 5px; }
+.sp-controls select, #sp-form input, #sp-form select {
+  width: 100%; min-width: 0; max-width: 100%; min-height: 46px; color: #1b232e; background: white;
+  padding: 10px 13px; border-radius: 13px; border: 1px solid #d5dcdf; font-size: 1rem; font-weight: 550;
+}
+.space select {
+  appearance: none; padding-inline-end: 37px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23374755' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important;
+  text-overflow: ellipsis;
+}
+.space #sp-form select { padding-inline-end: 37px; }
+#sp-alert { background: #fce6cd; color: #63370d; padding: 12px; border-radius: 14px; margin-bottom: 15px; }
+#sp-cards, #sp-info, #sp-summary { max-width: 740px; margin-inline: auto; }
+.sp-deck-top, .sp-before, .sp-actions { display: flex; align-items: center; gap: 16px; justify-content: space-between; }
+.sp-deck-top { font-size: .95rem; margin-bottom: 11px; }
+.sp-deck-top progress {
+  flex: 1; min-width: 0; appearance: none; border: none; background: #e0e6e3; color: var(--green);
+  accent-color: var(--green); height: 7px; border-radius: 99px; overflow: hidden;
+}
+.sp-deck-top progress::-webkit-progress-bar { background: #e0e6e3; }
+.sp-deck-top progress::-webkit-progress-value { background: var(--green); }
+.sp-link { font-size: .95rem; color: #234da9; font-weight: 750; padding: 9px 1px; }
+.sp-link:hover { text-decoration: underline; }
+.sp-stack { position: relative; isolation: isolate; perspective: 1300px; margin-bottom: 28px; }
+.sp-stack::before, .sp-stack::after {
+  content: ""; position: absolute; inset: 20px 26px -15px; z-index: -2; border-radius: 26px;
+  border: 1px solid #d9b5c8; background: #f9cfdf; box-shadow: 0 12px 25px #3049440c;
+}
+.sp-stack::after { inset: 15px 13px -8px; background: #cbd9fc; border-color: #aec4e9; z-index: -1; }
+.sp-flip {
+  appearance: none; display: grid; width: 100%; padding: 0; font: inherit; border-radius: 26px;
+  transform-style: preserve-3d; transition: transform .46s cubic-bezier(.25,.76,.34,1);
+}
+.sp-flip[aria-pressed=true] { transform: rotateY(180deg); }
+.sp-flip.sp-instant { transition: none; }
+.sp-face {
+  grid-area: 1 / 1; min-width: 0; padding: clamp(18px, 4vw, 38px);
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 18px;
+  border-radius: inherit; min-height: clamp(265px, 35vh, 355px); overflow-wrap: anywhere;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: rotateY(0);
+  background-color: #fff; border: 1px solid #d1dbe9;
+  background-image: radial-gradient(#4054a019 1px,transparent 1.2px); background-size: 17px 17px;
+  color: #192338;
+}
+.sp-back { transform: rotateY(180deg); background-color: #e1f6eb; color: #124235; border-color: #aad5c2; }
+.sp-tag { margin-bottom: auto; font-size: .8rem; font-weight: 850; letter-spacing: .105em; text-transform: uppercase; color: #3355af; }
+.sp-prompt { font: 850 clamp(1.3rem, 3.6vw, 1.96rem)/1.32 Nunito, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
+.sp-pivot { margin-top: auto; font-size: .92rem; color: #244eb5; min-height: 32px; }
+.sp-back .sp-tag, .sp-back .sp-pivot { color: #17634e; }
+#sp-reason { font-size: 1.06rem; max-width: 52ch; line-height: 1.45; }
+.sp-before, .sp-rate { text-align: center; }
+.sp-before { justify-content: center; flex-wrap: wrap; gap: 1px 14px; }
+.sp-rate .sp-actions { margin-block: 9px; gap: 10px; }
+.sp-rate button:not(.sp-link) { background: #fce4ee; color: #7c2b52; border-radius: 15px; padding: 12px 4px; flex: 1; font-weight: 750; }
+.sp-rate #sp-hard { background: #e7edff; color: #264491; }
+.sp-rate #sp-good { background: #d2f0e0; color: #155644; }
+.sp-rate button:hover { transform: translateY(-2px); }
+.sp-rate small { display: block; font-size: .82rem; font-weight: 550; }
+#sp-info { margin-top: 22px; padding-block: 12px; border-block: 1px solid #dce3df; }
+#sp-info summary { cursor: pointer; font-weight: 700; }
+#sp-info p { margin-block: 8px; }
+.sp-paper { background: white; border: 1px solid #d8e2df; border-radius: 24px; padding: clamp(18px, 4vw, 34px); overflow-wrap: anywhere; }
+.sp-paper h2 { font-size: clamp(1.65rem, 4vw, 2.1rem); margin-bottom: 10px; }
+.sp-paper .sp-actions { justify-content: start; flex-wrap: wrap; margin-top: 20px; }
+.sp-paper .button { font-size: 1rem; padding: 12px 20px; }
+.sp-pair { grid-template-columns: 1fr 1fr; margin: 20px 0 14px; }
+#sp-save { margin-top: 22px; }
+#sp-days { margin-top: 12px; }
+#sp-days label { padding-block: 15px; display: flex; gap: 14px; align-items: flex-start; border-bottom: 1px solid #dfe8de; font: 500 1rem/1.45 DM, sans-serif; cursor: pointer; }
+#sp-days input { margin-top: 3px; flex: none; width: 20px; height: 20px; accent-color: var(--green); }
+#sp-days strong { display: block; color: var(--green); margin-bottom: 4px; }
+#sp-days input:checked + span { color: #64736d; }
+#sp-days input:checked + span strong::after { content: " · Done"; }
+.sp-privacy { font-size: .85rem; text-align: center; margin: 28px auto 0; max-width: 56ch; }
+@media (max-width: 670px) {
+  .space { padding: 18px 14px 70px; }
+  .sp-title { gap: 9px; margin-bottom: 16px; }
+  .sp-tabs { gap: 2px; padding: 4px; border-radius: 15px; }
+  .sp-tabs button { flex-direction: column; padding: 7px 2px; gap: 4px; font-size: .875rem; min-height: 60px; }
+  .sp-controls { margin-block: 15px 12px; grid-template-columns: minmax(96px,.5fr) 1fr; gap: 9px; }
+  .sp-controls label:last-child { grid-column: span 2; }
+  .sp-controls select { padding: 9px 32px 9px 10px; }
+  .sp-deck-top { margin-bottom: 6px; gap: 10px; }
+  .sp-stack { margin-bottom: 24px; }
+  .sp-face { min-height: 250px; gap: 14px; }
+  .sp-rate .sp-actions { gap: 5px; }
+  .sp-paper .sp-actions { gap: 12px; }
+  .sp-before { line-height: 1.45; }
+}
+@media (max-width: 500px) { .sp-pair { grid-template-columns: 1fr; } }
+@media (max-width: 350px) { .sp-tabs { grid-template-columns: 1fr 1fr; } .sp-tabs button { flex-direction: row; min-height: 45px; } }
+@media (prefers-reduced-motion:reduce) { .space *, .space *::before, .space *::after { transition: none !important; } }
+
+.sp-shortcuts{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 18px}
+.sp-shortcuts a{font-weight:700;color:var(--blue)}
+.sp-shortcuts .sp-link{font-size:.94rem;padding:8px 12px;border-radius:14px;background:#e5f5ed;color:#0a5946}
+@media(max-width:960px){.sp-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:345px){.sp-tabs{grid-template-columns:1fr 1fr}}

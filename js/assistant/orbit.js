@@ -1,0 +1,857 @@
+// A single chat window shared by every page.
+(() => {
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `
+    <button id="orbit-button" type="button" aria-haspopup="dialog" aria-controls="orbit"
+            aria-label="Open Orbit Live" title="Open Orbit Live">
+      <img src="../images/orbit.svg" width="62" height="62" alt="">
+    </button>
+    <dialog id="orbit" aria-labelledby="orbit-name">
+      <div class="orbit-panel">
+        <header class="orbit-top">
+          <img src="../images/orbit.svg" width="39" height="39" alt="">
+          <strong id="orbit-name">Orbit Live</strong>
+          <button id="orbit-history" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false" aria-controls="orbit-saved">
+            <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 4v5h5M3.6 9a9 9 0 1 1 .6 7M12 7v5l3 2"/>
+            </svg>
+          </button>
+          <button id="orbit-new" type="button" title="New Chat" aria-label="New Chat">
+            New Chat
+          </button>
+          <button id="orbit-close" type="button" aria-label="Close chat">×</button>
+        </header>
+        <section id="orbit-saved" hidden aria-label="Saved conversations">
+          <h2>Saved chats</h2>
+          <p>Text only, in this browser. Up to 20 recent chats, space permitting.</p>
+          <div id="orbit-list"></div>
+          <button id="orbit-back" class="text-button" type="button">Back to chat</button>
+        </section>
+        <div id="orbit-controls">
+          <div class="orbit-toolbar">
+            <button id="orbit-settings" type="button" aria-expanded="false" aria-controls="orbit-preferences" title="Learning and voice settings" autofocus>
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M3 7h4m6 0h8M3 17h8m6 0h4"/><circle cx="10" cy="7" r="3"/><circle cx="14" cy="17" r="3"/>
+              </svg>
+              <span>Grade &amp; voice</span>
+            </button>
+            <button id="orbit-read" type="button" aria-pressed="false" aria-label="Read replies aloud">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M16 9q3 3 0 6m3-9q6 6 0 12"/><path class="off" d="M16 10l5 5m0-5-5 5"/>
+              </svg><span>Audio off</span>
+            </button>
+          </div>
+          <div id="orbit-sources" role="status">
+            <span id="orbit-engine-label">Checking AI…</span>
+            <span id="orbit-reader-label">Checking voices…</span>
+          </div>
+          <div class="orbit-azure-switch">
+            <button type="button" id="orbit-quick-azure" hidden aria-describedby="orbit-azure-summary">Use Azure Speech</button>
+            <span id="orbit-azure-summary">Text you play goes to Microsoft for speech.</span>
+          </div>
+          <section id="orbit-preferences" hidden aria-label="Learning and voice settings">
+            <h2>How should I explain things?</h2>
+            <div class="orbit-options">
+              <label>Grade (1–12)<input type="number" id="orbit-grade" inputmode="numeric" min="1" max="12" step="1" placeholder="1–12"></label>
+              <label>Detail<select id="orbit-level">
+                <option value="simple">Start simply</option>
+                <option value="standard">At my grade</option>
+                <option value="advanced">Go deeper</option>
+              </select></label>
+            </div>
+            <button type="button" class="nl-entry" data-neway-settings>Local AI &amp; six voices</button>
+            <h2>Device voice</h2>
+            <div id="orbit-azure-settings" hidden>
+            <p id="orbit-provider-status" role="status"></p>
+            <button type="button" id="orbit-plan-check" class="text-button" hidden>Check voices again</button>
+            <label class="orbit-check" id="orbit-cloud-option" hidden><input type="checkbox" id="orbit-cloud">Enable Azure Speech this session. Text you play, including drafts and previews, goes to Microsoft.</label>
+            <p id="orbit-owner" hidden><a target="_top">Sign in to check available voices</a></p>
+            </div>
+            <div class="orbit-options">
+              <select id="orbit-speaker" aria-label="Speaking voice"></select>
+              <button id="orbit-preview" type="button">Preview</button>
+            </div>
+            <p id="orbit-voice-info"></p>
+            <div class="orbit-options">
+              <label>Reading speed
+                <select id="orbit-speed">
+                  <option value="0.88">Slower</option>
+                  <option value="1" selected>Normal</option>
+                  <option value="1.12">Faster</option>
+                </select>
+              </label>
+            </div>
+            <h2>Online services</h2>
+            <p id="orbit-eligibility"></p>
+            <div id="orbit-online-services" hidden>
+            <label class="orbit-check" id="orbit-online-option" hidden><input type="checkbox" id="orbit-online">Select an online browser voice. Text you play, including drafts and previews, goes to your browser’s voice provider.</label>
+            </div>
+            <div id="orbit-conversation" hidden>
+            <a id="orbit-login" target="_top" hidden>Sign in to Neway</a>
+            <h2>Conversation</h2>
+            <label class="orbit-check" id="orbit-ai-option" hidden><input type="checkbox" id="orbit-ai"><span id="orbit-ai-name">Use online AI for my private study.</span></label>
+            </div>
+            <p id="orbit-ai-status" role="status">Checking AI availability…</p>
+            <p id="orbit-settings-error" role="alert"></p>
+            <button type="button" id="orbit-done">Done</button>
+          </section>
+          <div id="orbit-visual" data-state="idle" aria-hidden="true">
+            <div class="voice-wave">
+              <svg viewBox="0 0 340 90" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="orbit-tone" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0" stop-color="var(--edge)"/>
+                    <stop offset=".5" stop-color="var(--center)"/>
+                    <stop offset="1" stop-color="var(--edge)"/>
+                  </linearGradient>
+                </defs>
+                <path d="M7 45H333" stroke="url(#orbit-tone)" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div id="orbit-scroll">
+          <section id="orbit-welcome" aria-labelledby="orbit-intro">
+            <h2 id="orbit-intro">What are you studying?</h2>
+            <p id="orbit-capabilities">Ask about everyday topics, check your English or solve a problem.</p>
+            <div class="orbit-suggestions">
+              <button type="button" data-ask="3x + 5 = 20"><b aria-hidden="true">x²</b><span>Solve an equation<small>3x + 5 = 20</small></span></button>
+              <button type="button" data-ask="What is photosynthesis?"><b aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.8"><path d="M5 17C0 7 14 6 20 3c1 12-3 19-13 15M3 21l12-11"/></svg></b><span>Explore biology<small>What is photosynthesis?</small></span></button>
+              <button type="button" data-ask="Check grammar: She go to school every day."><b aria-hidden="true">Aa</b><span>Check grammar<small>She go to school every day.</small></span></button>
+              <button type="button" data-ask="What is helium?"><b aria-hidden="true">He</b><span>Explore an atom<small>What is helium?</small></span></button>
+            </div>
+          </section>
+          <div id="orbit-log" role="log" aria-label="Conversation" aria-live="polite"></div>
+        </div>
+        <div class="orbit-bottom">
+          <div id="orbit-audio">
+            <p id="orbit-voice-status" role="status"></p>
+            <div id="orbit-confirm" hidden>
+              <p>Each pause sends your spoken question. Orbit reads its reply, then listens again for up to eight turns. You can end anytime.</p>
+              <button type="button" id="orbit-cancel">Cancel</button>
+              <button type="button" id="orbit-handsfree">Start live</button>
+            </div>
+            <button type="button" id="orbit-stop" hidden>Stop audio</button>
+            <button id="orbit-end" type="button" hidden>End live</button>
+          </div>
+          <div id="orbit-utilities" hidden>
+            <button id="orbit-draft" type="button" hidden>Read draft aloud</button>
+          </div>
+          <div id="orbit-attachment" hidden>
+            <canvas id="orbit-picture" aria-label="Preview of selected photo"></canvas>
+            <div>
+              <p id="orbit-photo-info" role="status"></p>
+              <label id="orbit-consent-row" hidden><input type="checkbox" id="orbit-send-photo">Send photo to school AI with my question</label>
+              <button type="button" id="orbit-scan" hidden>Read text</button>
+              <a id="orbit-scan-login" hidden target="_top">Sign in to scan text, then reselect your photo</a>
+              <button type="button" id="orbit-vision-setting" class="text-button" hidden>Enable photo analysis in settings</button>
+            </div>
+            <button type="button" id="orbit-remove-photo" aria-label="Remove photo">×</button>
+          </div>
+          <div id="orbit-photo-error" role="status"></div>
+          <div id="orbit-media">
+            <input id="orbit-camera-file" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+            <input id="orbit-image-file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+            <button type="button" id="orbit-camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.8h4.1L9 4h6l1.9 2.8H21a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg>Take Photo</button>
+            <button type="button" id="orbit-upload"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="m4 18 4-4 3 3 5-6 5 6"/></svg>Upload Image</button>
+          </div>
+          <div class="orbit-composer">
+          <form id="orbit-form">
+            <textarea id="orbit-input" rows="1" maxlength="2000" placeholder="Ask Orbit a question…" aria-label="Message Orbit" required></textarea>
+            <button type="button" id="orbit-talk" title="Dictate a question">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
+              <span>Speak</span>
+            </button>
+            <button id="orbit-send" type="submit" aria-label="Send message" disabled>
+              <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 19V5m-7 7 7-7 7 7"/>
+              </svg>
+            </button>
+          </form>
+          <button type="button" id="orbit-start" aria-label="Live Voice" title="Live Voice" aria-expanded="false" aria-controls="orbit-confirm">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2.6" aria-hidden="true">
+              <path d="M3 10v4M7.5 6.5v11M12 3v18M16.5 7.5v9M21 10v4"/>
+            </svg>
+          </button>
+          </div>
+          <small id="orbit-storage" role="status"></small>
+          <small id="orbit-privacy">Chats save in this browser. Keep personal details private.</small>
+        </div>
+      </div>
+    </dialog>`,
+  );
+
+  const byId = (id) => document.getElementById("orbit" + (id ? "-" + id : ""));
+  const chat = byId(),
+    field = byId("input"),
+    log = byId("log"),
+    area = byId("scroll");
+  const storeKey = "neway-orbit-chats-v1";
+  let chats = [],
+    active,
+    context = {},
+    request;
+  const grade = byId("grade"), level = byId("level"), settings = byId("settings");
+
+  let preferred = {};
+  try { preferred = JSON.parse(localStorage.getItem("orbit-learning")) || {}; } catch {}
+  function reportError(error) {
+    const text = window.orbitErrorText(error);
+    const alert = message("unavailable", text);
+    alert.setAttribute("role", "alert");
+    if (error?.source !== "speech" && !byId("preferences").hidden) byId("settings-error").textContent = text;
+  }
+
+  const readerLabel = byId("reader-label");
+  const voice = window.orbitVoice(byId, resize, reportError);
+  const extras = window.NewayExtras;
+  extras.setBeforePlay(() => voice.stop());
+  for (const id of ["history","new","settings","preview","draft","start","talk","read"])
+    byId(id)?.addEventListener("click",extras.stop,true);
+  chat.addEventListener("close",extras.stop);
+  const aiChoice = byId("ai"), aiStatus = byId("ai-status");
+  let checkInProgress, connection;
+  const engine = byId("engine-label");
+  const adultConfirmed = false;
+  const welcome = byId("welcome");
+  const photo = window.orbitPhoto(byId, resize, () => voice.stop());
+  const audience = "child";
+  function schoolAllowed(){return false;}
+  function prepareAccess() {
+    aiChoice.checked = false;
+    voice.resetAccess();
+    byId("azure-settings").hidden = byId("online-services").hidden = !adultConfirmed;
+    byId("eligibility").textContent = "Student mode · Keep personal details out of questions.";
+    if (connection) showConnection(connection);
+    else showPrivacy();
+  }
+  for (const suggestion of welcome.querySelectorAll("[data-ask]")) {
+    suggestion.onclick = () => {
+      field.value = suggestion.dataset.ask;
+      resize();
+      field.focus();
+    };
+  }
+  byId("vision-setting").onclick = () => { preferences(true); aiChoice.focus(); };
+  byId("draft").onclick = () => {
+    const text = field.value.trim();
+    if (text && !request) voice.play(text, byId("draft"));
+  };
+  function updateEngine() {
+    const source = aiChoice.checked && schoolAllowed() ? connection?.provider :
+      connection?.device ? "Browser AI" : "";
+    engine.textContent = source || (connection?.available ? "Local answers" : "Local answers");
+    engine.dataset.ready = String(!!source);
+
+    byId("login").hidden = true;
+    byId("welcome").hidden = log.childElementCount > 0;
+    field.placeholder = source ? "Ask a question…" : "Ask Orbit a question…";
+    byId("capabilities").textContent = source
+      ? "Ask a question or try a study tool."
+      : "Ask about everyday topics, check your English or solve a problem.";
+    byId("start").disabled = !!request || !!field.value.trim() || photo.attached;
+  }
+  function showConnection(info) {
+    connection = info;
+    byId("conversation").hidden = !schoolAllowed() && !(info.code === "SIGN_IN_REQUIRED" && (adultConfirmed || (audience === "teen" && info.teens)));
+    byId("ai-option").hidden = !schoolAllowed();
+    const samePersonalService = schoolAllowed(info) && aiChoice.dataset.provider === info.provider;
+    if (!samePersonalService) aiChoice.checked = false;
+    aiChoice.dataset.provider = info.available ? info.provider : "";
+    if (info.available && !schoolAllowed()) {
+      aiStatus.textContent = "Online AI is unavailable in student mode.";
+    } else if (info.personal && info.available) {
+      byId("ai-name").textContent = "Use " + info.provider + " for my private study.";
+      aiStatus.textContent = info.provider === "Cloudflare"
+        ? "Built with Llama 3.3. Cloudflare receives your question and up to eight recent messages. Use your own material only. Limit: 40 requests per day."
+        : "Google receives your question and recent chat and may use them to improve its products.";
+    } else if (info.available) {
+      byId("ai-name").textContent = "Use the school AI service.";
+      aiStatus.textContent = "School AI receives your question and recent chat." + (info.googleSearch ? " For factual questions it may send search terms to Google. Keep private details out." : "");
+    } else if (info.device) {
+      aiStatus.textContent = "Browser AI runs on this device. If it fails, Orbit tries offline study tools.";
+    } else {
+      aiStatus.textContent = window.orbitErrorText(info);
+    }
+    showPrivacy();
+  }
+  function showPrivacy() {
+    updateEngine();
+    resize();
+    byId("privacy").textContent = aiChoice.checked
+      ? "Questions and recent messages go to " + connection.provider + "."
+      : "Chats save in this browser. Keep personal details private.";
+  }
+  aiChoice.onchange = () => {
+    if (!schoolAllowed()) aiChoice.checked = false;
+    showPrivacy();
+  };
+  function checkAi() {
+    if (!checkInProgress) {
+      checkInProgress = window.orbitAvailability(AbortSignal.timeout(9000))
+        .then(info => { showConnection(info); return info; })
+        .finally(() => { checkInProgress = null; });
+    }
+    return checkInProgress;
+  }
+  function inspectConnection() {
+    checkAi().catch(error => {
+      showConnection(error);
+      if (!request) reportError(error);
+    });
+  }
+  function syncContext() {
+    grade.value = String(context.grade || preferred.grade || "");
+    level.value = context.level || preferred.level || "standard";
+    if (!level.value) level.value = "standard";
+    settings.querySelector("span").textContent = grade.value ? "Grade " + grade.value + " · Voice" : "Grade & voice";
+    settings.title = level.selectedOptions[0].text + " · Learning and voice settings";
+  }
+  grade.onchange = level.onchange = () => {
+    if (!grade.validity.valid) { grade.reportValidity(); return; }
+    if (Number(context.grade) !== Number(grade.value)) context = {};
+    preferred = {grade: Number(grade.value) || undefined, level: level.value};
+    context = {...context, ...preferred};
+    try { localStorage.setItem("orbit-learning", JSON.stringify(preferred)); } catch {}
+    if (active) { active.context = context; persist(); }
+    syncContext();
+  };
+  function preferences(open) {
+    byId("preferences").hidden = !open;
+    settings.setAttribute("aria-expanded", String(open));
+    byId("visual").hidden = area.hidden = byId("audio").hidden = byId("form").hidden = open;
+    if (open) {
+      byId("settings-error").textContent = "";
+      voice.stop();
+      if (adultConfirmed) voice.checkVoices();
+      inspectConnection();
+      grade.focus();
+    } else {
+      voice.stopPreview();
+      scrollToLatest();
+    }
+  }
+  settings.onclick = () => preferences(byId("preferences").hidden);
+  byId("done").onclick = () => { if (!grade.reportValidity()) return; preferences(false); settings.focus(); };
+
+  function readChats() {
+    try {
+      const data = JSON.parse(localStorage.getItem(storeKey) || "null");
+      if (data && Array.isArray(data.chats)) {
+        chats = data.chats.filter((c) => c && Array.isArray(c.messages) && c.messages.length);
+        active = chats.find((c) => c.id === data.current);
+      }
+    } catch {
+      noSpace();
+    }
+  }
+  function noSpace() {
+    byId("storage").textContent =
+      "Can’t save changes. Check browser storage or free some space.";
+  }
+  function persist() {
+    // Never store recordings. Bound the text history for low-storage phones.
+    try {
+      if(active) chats=[active,...chats.filter(c=>c.id!==active.id)];
+      const copy = chats.slice(0, 20).map((c) => ({ ...c, messages: c.messages.slice(-60) }));
+      const encode = () => JSON.stringify({ current: active?.id, chats: copy });
+      while (encode().length > 100000) {
+        if (copy.length > 1) copy.pop();
+        else if (copy[0].messages.length > 2) copy[0].messages.splice(0, 2);
+        else break;
+      }
+      if (!copy.length) localStorage.removeItem(storeKey);
+      else localStorage.setItem(storeKey, encode());
+      byId("storage").textContent = "";
+      chats = copy;
+      active = chats.find((c) => c.id === active?.id);
+    } catch {
+      noSpace();
+    }
+  }
+  function showHistory(visible) {
+    preferences(false);
+    byId("history").setAttribute("aria-expanded", String(visible));
+    byId("saved").hidden = !visible;
+    byId("controls").hidden = area.hidden = byId("form").closest(".orbit-bottom").hidden = visible;
+    if (!visible) {
+      scrollToLatest();
+      return;
+    }
+    voice.stop();
+    const list = byId("list");
+    list.replaceChildren();
+    if (!chats.length) list.textContent = "No chats yet.";
+    for (const chat of chats) {
+      const row = document.createElement("div");
+      const title = document.createElement("button");
+      const remove = document.createElement("button");
+      title.textContent = chat.messages[0].text.slice(0, 70);
+      title.onclick = () => selectChat(chat);
+      remove.textContent = "Delete";
+      remove.onclick = () => {
+        if (remove.textContent === "Delete") {
+          remove.textContent = "Confirm";
+          return;
+        }
+        chats = chats.filter((item) => item.id !== chat.id);
+        if (active?.id === chat.id) selectChat();
+        else {
+          persist();
+          showHistory(true);
+        }
+      };
+      const save=document.createElement("button");
+      save.textContent="Save TXT";
+      save.onclick=()=>{
+        const text=chat.messages.map(m=>(m.role==="user"?"You: ":"Orbit: ")+m.text).join("\n\n");
+        const link=document.createElement("a");
+        link.download="Orbit-chat.txt";
+        link.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+        link.click();
+        setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+      };
+      row.append(title,save,remove);
+      list.append(row);
+    }
+  }
+  function selectChat(chat) {
+    byId("settings-error").textContent = "";
+    request?.abort();
+    request = null;
+    photo.reset();
+    if (connection) updateEngine();
+    voice.thinking(false);
+    voice.stop();
+    active = chat;
+    context = chat?.context || {};
+    syncContext();
+    field.value = "";
+    showHistory(false);
+    draw();
+    persist();
+    resize();
+    if (!voice.enabled) field.focus();
+  }
+  function draw() {
+    log.replaceChildren();
+    byId("welcome").hidden = !!active;
+    for (const item of active?.messages || []) {
+      if (item.role === "model") showReply({ answer: item.text, sources: item.sources, tool: item.tool, guide: item.guide, atom:item.atom, lookup:item.lookup }, null, true);
+      else message("user", item.text);
+    }
+    scrollToLatest();
+  }
+  function remember(question, reply) {
+    if (!active)
+      active = { id: window.crypto?.randomUUID?.() || String(Date.now()), messages: [] };
+    active.messages.push(
+      { role: "user", text: question, tool: reply.tool },
+      { role: "model", text: reply.answer, sources: reply.sources, tool: reply.tool, guide: reply.guide, atom:reply.atom, lookup:reply.lookup },
+    );
+    active.context = context;
+    chats = [active, ...chats.filter((item) => item.id !== active.id)].slice(0, 20);
+    persist();
+  }
+  byId("history").onclick = () => showHistory(byId("saved").hidden);
+  byId("back").onclick = () => showHistory(false);
+  chat.addEventListener("close", () => {
+    request?.abort();
+    photo.reset();
+    voice.stop();
+    aiChoice.checked = false;
+    aiChoice.dataset.provider = "";
+    byId("azure-settings").hidden = byId("online-services").hidden = true;
+  });
+  window.addEventListener("pagehide", () => voice.stop());
+  readChats();
+  draw();
+  window.addEventListener("storage", (event) => {
+    if (event.key !== storeKey || request) return;
+    chats = [];
+    active = undefined;
+    readChats();
+    context = active?.context || {};
+    syncContext();
+    draw();
+    if (!byId("saved").hidden) showHistory(true);
+  });
+  context = active?.context || {};
+  syncContext();
+  function resize() {
+    field.style.height = "auto";
+    field.style.height = Math.min(field.scrollHeight, 116) + "px";
+    byId("utilities").hidden = !!request || !field.value.trim() || byId("preview").disabled;
+    byId("draft").hidden = byId("utilities").hidden;
+    byId("talk").disabled = !!request;
+    byId("start").disabled = !!request || !!field.value.trim() || photo.attached;
+    photo.update(!!(aiChoice.checked && schoolAllowed() && connection?.vision), !!request,
+      !!connection?.signedIn && audience !== "child",
+      connection?.signedIn === false && audience !== "child",
+      !!(!aiChoice.checked && schoolAllowed() && connection?.vision));
+    byId("send").disabled = !!request || !field.value.trim() || !photo.ready;
+  }
+  function scrollToLatest() {
+    area.scrollTop = area.scrollHeight;
+  }
+  // Android keyboards can resize the visual viewport without changing 100dvh.
+  function fitKeyboard() {
+    const viewport = window.visualViewport;
+    if (!chat.open || !viewport || viewport.scale !== 1) return;
+    const covered = window.innerHeight - viewport.height;
+    const compact = covered > 100;
+    chat.classList.toggle("keyboard-open", compact);
+    if (compact) {
+      chat.style.height = Math.max(160, viewport.height - 16) + "px";
+      chat.style.bottom = Math.max(8, covered - viewport.offsetTop + 8) + "px";
+    } else {
+      chat.style.removeProperty("height");
+      chat.style.removeProperty("bottom");
+    }
+  }
+  window.visualViewport?.addEventListener("resize", fitKeyboard);
+  window.visualViewport?.addEventListener("scroll", fitKeyboard);
+  window.openOrbit = (draft = {}, details = {}) => {
+    if (typeof draft === "string") draft = {...details, question: draft};
+    if (!draft.question && window.newayStudyContext) {
+      context = {...window.newayStudyContext, level:level.value};
+      syncContext();
+    }
+    if (!chat.open) {
+      prepareAccess();
+      chat.showModal();
+    }
+    inspectConnection();
+    if (adultConfirmed) voice.checkVoices();
+    fitKeyboard();
+    if (voice.enabled) field.blur();
+    showHistory(false);
+    if (draft.question) {
+      context = {grade: draft.grade, subject: draft.subject, unit: draft.unit, level: draft.level};
+      syncContext();
+      field.value = draft.question.slice(0, field.maxLength);
+    }
+    if (draft.question) field.focus();
+    resize();
+    if (log.childElementCount) scrollToLatest(); else area.scrollTop = 0;
+  };
+  byId("button").onclick = () => window.openOrbit();
+  byId("close").onclick = () => chat.close();
+  chat.onclick = (event) => {
+    if (event.target === chat) chat.close();
+  };
+  byId("new").onclick = () => selectChat();
+  field.oninput = () => { extras.stop(); voice.interrupt(); resize(); };
+  field.onkeydown = (event) => {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+      event.preventDefault();
+      if (!byId("send").disabled) byId("form").requestSubmit();
+    }
+  };
+
+  // Treat all messages as plain text, including responses from a model.
+  function message(role, text) {
+    byId("welcome").hidden = true;
+    const item = document.createElement("div");
+    item.className = "orbit-message " + role;
+    item.textContent = text;
+    log.append(item);
+    scrollToLatest();
+    return item;
+  }
+  function copyAnswer(reply) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "orbit-copy-answer";
+    button.title = "Copy answer";
+    button.setAttribute("aria-label", button.title);
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><g><rect x="8" y="8" width="13" height="13" rx="3.5"/><path d="M15 5V4.8A2.8 2.8 0 0 0 12.2 2H5A3 3 0 0 0 2 5v7a3 3 0 0 0 3 3"/></g><path class="copied" d="M4 12l5 5 11-11"/></svg>';
+    const state = document.createElement("span");
+    state.textContent = "Copy";
+    state.setAttribute("aria-live", "polite");
+    button.append(state);
+    let timer;
+    button.onclick = async () => {
+      try {
+        const source = (reply.sources || []).map(s => s.title + " · " + new URL(window.localRoute ? window.localRoute(s.url) : s.url,location.href).href);
+        const text = [reply.answer, ...source].join("\n\n");
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(text);
+        else {
+          const buffer = document.createElement("textarea");
+          buffer.value = text;
+          button.parentElement.append(buffer);
+          try {
+            buffer.select();
+            if (!document.execCommand("copy")) throw new Error("Clipboard unavailable. Select the answer to copy it.");
+          } finally { buffer.remove(); button.focus(); }
+        }
+        button.classList.add("done");
+        state.textContent = "Copied ✓";
+        button.setAttribute("aria-label", "Copied");
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          button.classList.remove("done");
+          state.textContent = "Copy";
+          button.setAttribute("aria-label", "Copy answer");
+        }, 1700);
+      } catch (error) { reportError(error); }
+    };
+    return button;
+  }
+  function showReply(reply,existing,restoring = false) {
+    const parts = reply.answer.split(/\n\s*\*{0,2}Summary:\*{0,2}\s*/i);
+    const bubble = existing || message("reply", parts[0].trim());
+    if(existing && bubble.textContent!==parts[0].trim()) bubble.textContent=parts[0].trim();
+    if (!existing && !restoring) {
+      const span = document.createElement("span");
+      span.className = "orbit-chunk";
+      span.textContent = parts[0].trim();
+      bubble.replaceChildren(span);
+    }
+    if (parts.length > 1) {
+      const summary = document.createElement("div");
+      summary.className = "orbit-summary";
+      summary.textContent = "Summary: " + parts.slice(1).join("\n");
+      bubble.append(summary);
+    }
+    if (reply.tool) {
+      const tag = document.createElement("strong");
+      tag.className = "orbit-tool";
+      tag.textContent = reply.tool;
+      bubble.prepend(tag);
+    }
+    const guide = reply.guide && window.orbitVisuals?.(reply.guide.topic,reply.guide.grade);
+    if (guide) bubble.append(guide.element);
+    if (reply.atom) {
+      const figure=window.orbitAtomCard(reply.atom);
+      if(figure)bubble.append(figure);
+    }
+    if(reply.lookup)
+      bubble.append(window.orbitReference(reply.lookup));
+    for (const source of reply.sources || []) {
+      if (!source || guide?.sources.some(s => s.url === source.url)) continue;
+      if (!source || typeof source.url!=="string" || !/^(?:https:\/\/|\/(?:api\/book|study\.html)\?|news\.html)/i.test(source.url)) continue;
+      const link = document.createElement("a");
+      link.href = window.localRoute(source.url);
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.textContent = source.title + " ↗";
+      bubble.append(link);
+    }
+    const actions = document.createElement("div");
+    actions.className = "orbit-answer-actions";
+    const reader = extras.reader(actions,reply.answer,/[ሀ-ፚ]/.test(reply.answer)?"am":"en");
+    actions.append(copyAnswer(reply));
+    bubble.append(actions);
+    if(existing) return reader;
+    if (bubble.offsetHeight > area.clientHeight) bubble.scrollIntoView({ block: "start" });
+    else scrollToLatest();
+    return reader;
+  }
+
+  byId("form").onsubmit = async (event) => {
+    event.preventDefault();
+    const question = field.value.trim();
+    if (!question || request || !photo.ready || !audience || !chat.open) return;
+    byId("photo-error").textContent = "";
+    const image = photo.image;
+    const saidGrade = question.match(/(?:\b(?:grade|class|kutaa)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|[1-9])(?:st|nd|rd|th)?\s*(?:grade|ኛ\s*ክፍል))/i);
+    if (saidGrade) {
+      grade.value = saidGrade[1] || saidGrade[2];
+      grade.onchange();
+    }
+    extras.stop();
+    voice.prepare();
+    if (voice.enabled) voice.unlock();
+    const studyGrade = Number(grade.value) || (audience === "child" ? 4 : 8);
+    context = { ...context, grade:studyGrade, level:level.value };
+    const controller = new AbortController();
+    const {signal} = controller;
+    request = controller;
+
+    message("user", image ? "Photo attached · " + question : question);
+
+    const useTools = !aiChoice.checked && !connection?.device;
+    const waiting = message("thinking", "Thinking");
+    waiting.setAttribute("role", "status");
+    const dots = document.createElement("span");
+    dots.className = "orbit-dots";
+    dots.setAttribute("aria-hidden", "true");
+    for (let i = 0; i < 3; i++) dots.append(document.createElement("i"));
+    waiting.append(dots);
+    voice.thinking(true);
+    scrollToLatest();
+    field.value = "";
+    resize();
+
+    // Start inference immediately. Hold only the display, never pace individual letters.
+    let minimumElapsed = false, pending = "", started = false, received = false;
+    const minimum = new Promise(resolve => setTimeout(resolve, 640));
+    const deadline = setTimeout(() => {
+      controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
+    }, 20000);
+    const finishLimit = setTimeout(() => {
+      controller.abort(new DOMException("The response did not finish within 90 seconds.", "TimeoutError"));
+    }, 90000);
+    function markReceived() {
+      received = true;
+      clearTimeout(deadline);
+    }
+    function flush() {
+      if (!minimumElapsed || !pending || request !== controller || signal.aborted) return;
+      const nearEnd = area.scrollHeight - area.scrollTop - area.clientHeight < 54;
+      if (!started) {
+        started = true;
+        waiting.className = "orbit-message reply";
+        waiting.removeAttribute("role");
+        waiting.replaceChildren();
+        voice.thinking(false);
+      }
+      const span = document.createElement("span");
+      span.className = "orbit-chunk";
+      span.textContent = pending;
+      pending = "";
+      waiting.append(span);
+      if (nearEnd) scrollToLatest();
+    }
+    minimum.then(() => { minimumElapsed = true; flush(); });
+
+    const history = (active?.messages || []).filter(m => !m.tool).slice(-8)
+      .map(m => ({ role:m.role, text:m.text.slice(0,900) }));
+    const lab = image ? null : window.orbitLabMatch?.(question,studyGrade);
+    let visual;
+    async function generate() {
+      const audienceRestricted = audience !== "adult";
+      if (audienceRestricted && /\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(question))
+        throw Object.assign(Error("Please ask a safe school question. A trusted adult can help with sensitive topics."), {code:"SCHOOL_SAFETY"});
+      if (!image) {
+        const clock = window.orbitClock(question);
+        if (clock) return clock;
+        const everyday = window.orbitEveryday?.(question, studyGrade, useTools, active?.messages || []);
+        if (everyday) return everyday;
+        const bulletin = await window.orbitBulletin(question, signal);
+        if (bulletin) return bulletin;
+        if (!/^(?:check grammar|correct|proofread|translate)\b/i.test(question) &&
+            !(useTools && window.orbitCalculate?.(question)))
+          visual = window.orbitVisuals?.(question, studyGrade);
+        // The general diagram depicts helium-4. A named element has its own model.
+        if (lab?.atom && visual?.topic === "Inside an atom of helium-4") visual = null;
+      }
+      async function localAnswer() {
+        const common = !useTools && window.orbitEveryday?.(question, studyGrade, true, active?.messages || []);
+        if (common) return common;
+        const element = window.orbitElement?.(question, studyGrade, lab?.atom);
+        if (element) return element;
+        if (visual) {
+          const localized = window.orbitLanguage?.(question, visual.topic, studyGrade);
+          const material = await window.orbitBooks(question,context).catch(() => []);
+          signal.throwIfAborted();
+          return { tool: "Illustrated guide · Grade " + studyGrade, answer: localized?.explanation || visual.explanation,
+            sources:material.slice(0,1).map(({title,url})=>({title,url})) };
+        }
+        try { return await window.orbitStudy(question, context, connection, signal); }
+        catch (error) {
+          if(error.code==="NO_STUDY_MATCH") return {tool:"Local search",answer:"Try searching Google for this topic. Check the words below and leave out personal details before searching.",lookup:question};
+          throw error;
+        }
+      }
+      if (useTools && !image) return localAnswer();
+      if ("file:"==="file:" && connection?.device && !image) {
+        const backup = () => localAnswer().then(reply => ({
+          ...reply, tool:"Offline backup · " + (reply.tool || "Study help")
+        }));
+        return window.orbitWithBackup({...context,question,history,audience},connection,signal,backup);
+      }
+      const cloudProvider = aiChoice.checked && schoolAllowed() ? aiChoice.dataset.provider : null;
+      const info = await checkAi().catch(error => {
+        if (!signal.aborted) showConnection(error);
+        throw error;
+      });
+      signal.throwIfAborted();
+      if ((cloudProvider && (cloudProvider !== info.provider || !aiChoice.checked || !schoolAllowed(info))) || (!cloudProvider && info.available && !info.personal)) {
+        throw Object.assign(new Error("Check your selected provider in Voice settings."), {code:"AI_PROVIDER_CHANGED"});
+      }
+      if (image && (!cloudProvider || !info.vision || photo.image !== image))
+        throw Object.assign(new Error("Confirm your photo and check the selected model in Orbit settings."),{code:"VISION_NOT_CONFIGURED"});
+      const studySources = !image && /\b(?:textbook|my book|the book|unit \d+|in (?:the |our )?chapter)\b/i.test(question)
+        ? (await window.orbitBooks(question,context).catch(()=>[])).slice(0,2) : [];
+      const input = { ...context, question, history, audience,
+        ...(studySources.length ? {excerpts:studySources.map(hit=>hit.text.slice(0,600))} : {}),
+        ...(image ? {image, photoConsent:true} : {}),
+        useCloud:!!cloudProvider && info.personal, cloudProvider, adultConfirmed:adultConfirmed };
+      const response = await window.askOrbit(input, info, signal, chunk => {
+        if (signal.aborted || request !== controller) return;
+        pending += chunk;
+        if (!received && !pending.trim()) return;
+        markReceived();
+        flush();
+      });
+      if(studySources.length) response.sources=[...(response.sources || []),...studySources.map(({title,url})=>({title,url}))];
+      return response;
+    }
+    try {
+      const aborted = new Promise((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), {once:true});
+      });
+      const reply = await Promise.race([generate(), aborted]);
+      markReceived();
+      await minimum;
+      if (request !== controller) return;
+      signal.throwIfAborted();
+      voice.thinking(false);
+
+      if (image) photo.reset();
+      if (visual) {
+        reply.guide = {topic:visual.topic, grade:studyGrade};
+        reply.sources = [...(reply.sources || []), ...visual.sources];
+      }
+      if (lab) {
+        reply.sources=[lab.source,...(reply.sources || [])];
+        if (lab.atom) reply.atom=lab.atom[0];
+      }
+      if (reply.tool?.endsWith("Book & practice search") || (reply.tool==="Browser AI" && /(?:I (?:don.t know|cannot answer|am not sure|don.t understand)|I.m not sure)/i.test(reply.answer))) reply.lookup=question;
+      // The built-in answer has priority. Keep the original Google form even
+      // when an optional explanation is available. Never send notes or chat history.
+      if (reply.lookup && !reply.tool?.endsWith("Book & practice search") &&
+          !image && window.NewayGemma?.ready && !started && !signal.aborted) {
+        waiting.firstChild.textContent="Thinking on this device";
+        const more=await extras.backup(question,"Grade "+studyGrade+" • "+level.value,signal);
+        if (signal.aborted || request!==controller) return;
+        if (more) {
+          reply.tool=window.NewayGemma.label+" · Check with your book";
+          reply.answer=more;
+        }
+      }
+      if (!started) waiting.remove();
+      const audioReader=showReply(reply, started ? waiting : undefined);
+      remember(question, reply);
+      if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
+        if (window.NewaySpeech?.ready) audioReader.read();
+        else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);
+      }
+    } catch (error) {
+      clearTimeout(deadline);
+      if (request !== controller) return;
+      voice.thinking(false);
+      voice.stop();
+      if (!started) waiting.remove();
+      else waiting.classList.add("interrupted");
+      reportError(error);
+      // Failed turns stay visible but never become assistant replies or model history.
+      if (!field.value) field.value = question;
+    } finally {
+      clearTimeout(deadline);
+      clearTimeout(finishLimit);
+      if (request === controller) {
+        request = null;
+        resize();
+        if (connection) updateEngine();
+        if (log.lastElementChild?.classList.contains("unavailable")) {
+          const last = log.lastElementChild;
+          if (last) area.scrollTop += last.getBoundingClientRect().top - area.getBoundingClientRect().top - 8;
+        }
+      }
+    }
+  };
+})();

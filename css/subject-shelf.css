@@ -1,0 +1,22 @@
+.subject-shelf { margin-top:24px; overflow-wrap:anywhere; color:#1b2c42 }
+.shelf-top,.shelf-local,.subject-shelf a { display:flex; align-items:center; gap:8px }
+.shelf-top { justify-content:space-between; flex-wrap:wrap; margin-bottom:10px }
+.shelf-top h3 { font-size:1.24rem; letter-spacing:-.025em; font-weight:850 }
+.shelf-local { flex-wrap:wrap; gap:4px 17px }
+.subject-shelf a { font-weight:720; min-height:42px; color:#234ba7 }
+.subject-shelf svg { width:19px; height:19px; flex:none; stroke:currentColor; fill:none;
+  stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+.shelf-local a { font-size:.93rem; gap:6px }
+.shelf-sources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px }
+.shelf-sources a { background:white; border:1px solid #dbe2e8; border-radius:17px;
+  gap:14px; padding:16px; color:inherit }
+.shelf-sources svg { background:#e4ecff; color:#2c51ac; padding:9px; border-radius:14px; width:43px; height:43px }
+.shelf-sources a:nth-child(2) svg { background:#def4e9; color:#16634c }
+.shelf-sources small { display:block; margin-top:2px; font-weight:550; font-size:.875rem; color:#516379 }
+.shelf-local a:hover,.shelf-sources a:hover strong { text-decoration:underline; text-underline-offset:3px }
+.shelf-sources a:hover { border-color:#82a1df; color:#214599 }
+@media (max-width:650px) {
+  .shelf-sources { grid-template-columns:minmax(0,1fr); gap:8px }
+  .shelf-sources a { padding:12px }
+  .shelf-top { gap:3px; margin-bottom:4px }
+}

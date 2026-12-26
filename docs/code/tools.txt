@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta name="referrer" content="no-referrer">
+    <meta name="description" content="Try interactive study tools including a circle calculator, gravity experiments and maths activities.">
+    <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/tools.html">
+    <script defer src="../js/local/gemma.js"></script>
+    <script defer src="../js/local/speech.js"></script>
+    <script defer src="../js/local/controls.js"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <script src="../js/theme.js"></script>
+    <title>Study tools · Neway Challenge Academy</title>
+    <script defer src="../js/offline.js"></script>
+    <script defer src="../data/book-links.js"></script>
+<link rel="stylesheet" href="../css/sim-ui.css"><script defer src="../js/simulations/circle-lab.js"></script>
+    <link rel="icon" href="../images/logo.jpg" />
+    <link rel="stylesheet" href="../css/styles.css" />
+    <link rel="stylesheet" href="../css/tools.css" />
+    <link rel="stylesheet" href="../css/orbit.css" />
+    <script src="../js/site.js" defer></script>
+    <script src="../js/assistant/voice.js" defer></script>
+    <script src="../data/school-data.js" defer></script>
+    <script src="../js/assistant/answers.js" defer></script>
+    <script src="../js/assistant/orbit-math.js" defer></script>
+    <script src="../js/assistant/orbit-grammar.js" defer></script>
+    <script src="../js/assistant/orbit-books.js" defer></script>
+    <script src="../js/assistant/orbit-study.js" defer></script>
+    <script src="../js/assistant/orbit-english.js" defer></script>
+    <script src="../js/assistant/orbit-everyday.js" defer></script>
+    <link rel="stylesheet" href="../css/orbit-visuals.css" />
+    <script src="../js/assistant/orbit-visuals.js" defer></script>
+    <script src="../js/assistant/orbit-languages.js" defer></script>
+    <script src="../js/note-ink/reader.js" defer></script>
+    <script src="../js/assistant/orbit-lab.js" defer></script>
+    <script src="../js/assistant/orbit-photo.js" defer></script>
+    <script src="../js/assistant/orbit-bulletin.js" defer></script>
+    <script src="../js/assistant/orbit.js" defer></script>
+    <script src="../js/tools.js" defer></script>
+    <script src="../js/simulations/gravity.js" defer></script>
+    <link rel="stylesheet" href="../css/home.css" />
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+    <link rel="stylesheet" href="../css/theme.css">
+    <link rel="stylesheet" href="../css/theme-school.css">
+    <link rel="stylesheet" href="../css/theme-lab.css">
+    <link rel="stylesheet" href="../css/theme-panels.css">
+</head>
+  <body class="tools-body">
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="header">
+      <div class="wrap navigation">
+        <a href="home.html" aria-label="Neway Challenge Academy home"
+          ><img
+            class="logo"
+            src="../images/logo.jpg"
+            width="224"
+            height="52"
+            alt="Neway Challenge Academy"
+        /></a>
+        <button
+          id="menu"
+          class="menu"
+          aria-label="Open menu"
+          aria-expanded="false"
+          aria-controls="navigation"
+        >
+          ☰
+        </button>
+        <nav id="navigation" aria-label="Main navigation">
+          <a href="../index.html">Story Lab</a>
+          <a href="home.html">Home</a>
+          <a href="school.html">Our school</a>
+          <a href="news.html">News &amp; events</a>
+          <a href="library.html">Book library</a>
+          <a href="practice.html">Practice</a>
+          <a href="study.html">Study space</a>
+          <a href="tools.html" aria-current="page">Study tools</a>
+          <button type="button" class="button small" data-chat aria-haspopup="dialog">
+            Orbit Live
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main id="main">
+      <section class="wrap focus-desk">
+        <div>
+          <p class="eyebrow">YOUR NEXT SMALL WIN</p>
+          <h1>Study tools.</h1>
+          <p><a class="plain-link" href="study.html">Open study space</a> for notes, flashcards, exam plans and games.</p>
+          <p><a class="plain-link" href="#gravity">Try the gravity experiment ↓</a></p>
+        </div>
+        <div class="discovery-tile focus-tile">
+          <small>03 / FOCUS</small>
+          <h3>One thing at a time.</h3>
+          <output id="focus-clock" aria-label="Focus timer">15:00</output>
+          <div class="focus-settings">
+            <label for="focus-minutes">Minutes (1–180)</label>
+            <div>
+              <input
+                id="focus-minutes"
+                type="number"
+                min="1"
+                max="180"
+                step="1"
+                value="15"
+              /><button id="focus-apply" type="button">Apply</button>
+            </div>
+            <div class="focus-presets">
+              <button type="button" data-focus-minutes="5">5 min break</button
+              ><button type="button" data-focus-minutes="25">25 min focus</button
+              ><button type="button" data-focus-minutes="45">45 min study</button>
+            </div>
+          </div>
+          <div class="focus-actions">
+            <button id="focus-toggle" type="button">Start focus →</button
+            ><button id="focus-reset" type="button" aria-label="Reset focus timer">↺</button>
+          </div>
+          <p id="focus-status" role="status">Choose a duration. Saved on this device.</p>
+        </div>
+      </section>
+      <section class="gravity wrap" id="gravity" aria-labelledby="gravity-title">
+        <div class="gravity-controls">
+          <p class="eyebrow">GRAVITY LAB · FREE FALL</p>
+          <h2 id="gravity-title">One drop. <br>Three worlds.</h2>
+          <p>Which world will the ball land on first? Pick your prediction, then release all three balls from the same height.</p>
+          <label for="drop-height">Height <output id="height-label">10 m</output></label>
+          <input id="drop-height" type="range" min="1" max="40" value="10" />
+          <div id="worlds" role="group" aria-label="My prediction">
+            <button type="button" aria-pressed="false">Earth</button>
+            <button type="button" aria-pressed="false">Moon</button>
+            <button type="button" aria-pressed="false">Mars</button>
+          </div>
+          <div class="drop-actions">
+            <button class="button" id="drop" disabled>Drop the balls ↓</button>
+            <button id="drop-reset">Reset</button>
+          </div>
+        </div>
+        <div class="gravity-view">
+          <div id="drop-lanes"></div>
+          <p id="drop-status" role="status">Start from rest. Ignore air resistance. Only gravity changes.</p>
+          <details>
+            <summary>How the simulation works</summary>
+            <p>Distance fallen = ½ × gravity × time². Solve for time: t = √(2h/g). Each ball starts from rest at height h. Gravity g is in m/s². Here we use rounded surface values and a fixed-size drawing for each trial.</p>
+            <p id="drop-work"></p>
+            <a href="https://nssdc.gsfc.nasa.gov/planetary/factsheet/" target="_blank" rel="noopener noreferrer">Gravity values · NASA ↗</a>
+          </details>
+        </div>
+      </section>
+      <section class="ns-tool wrap" id="circle-tool" aria-label="Circle lab"></section>
+    </main>
+    <footer id="contact">
+      <div class="wrap">
+        <div class="footer-grid">
+          <div>
+            <img
+              class="logo footer-logo"
+              src="../images/logo.jpg"
+              width="224"
+              height="52"
+              alt="Neway Challenge Academy"
+            />
+            <p>A better school. A better world.</p>
+            <div class="socials">
+              <a
+                href="https://www.facebook.com/groups/811213729399015/about/"
+                target="_blank"
+                rel="noopener noreferrer"
+                >Facebook ↗</a
+              ><a href="https://t.me/newaychallenge" target="_blank" rel="noopener noreferrer"
+                >Telegram ↗</a
+              >
+            </div>
+          </div>
+          <div>
+            <h3>Find your campus</h3>
+            <a
+              class="campus"
+              href="https://www.google.com/maps/search/?api=1&amp;query=Neway%20Challenge%20Academy%202%20Elementary%20School%20Lebu%20Addis%20Ababa"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 2 · Elementary</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Search Google Maps ↗ · Confirm the entrance by phone.</small></a
+            ><a
+              class="campus"
+              href="https://www.google.com/maps?cid=432782787784595813"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><b>Campus 1 · High school</b><span>Lebu, Nifas Silk-Lafto, Addis Ababa</span
+              ><small>Open Google Maps ↗</small></a
+            >
+          </div>
+          <div>
+            <h3>Let’s talk</h3>
+            <a href="tel:+251114712032">+251 11 471 2032</a
+            ><a href="tel:+251114712043">+251 11 471 2043</a
+            ><a href="https://newaychallenge.com/" target="_blank" rel="noopener noreferrer"
+              >Original school website ↗</a
+            ><a href="source.html">See the website code ↗</a>
+          </div>
+        </div>
+        <div class="copyright">
+          <span>© <span id="year">2026</span> Neway Challenge Academy. All rights reserved.</span
+          ><a href="#">Back to top ↑</a>
+        </div>
+      </div>
+    </footer>
+  <button id="field-shortcut" aria-label="Open notes"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16"/></svg><span>Notes</span></button></body>
+</html>

@@ -1,0 +1,161 @@
+/* School screens share the device palette. Leave print worksheets in light ink. */
+@media screen {
+  :root[data-theme="dark"] body:is(.index-body,.school-body,.library-body,.source-body,.news-body,.space-body,.tools-body,.quiz-body) {
+    --ink:var(--night-text);
+    --muted:var(--night-muted);
+    --paper:var(--night-bg);
+    --line:var(--night-line);
+    --green:var(--night-accent);
+    --pink:#ff9ec8;
+    --softpink:#412339;
+    --school-link:#abc6ff;
+    --school-selected:#2b416b;
+    --school-indigo:#202e50;
+    --school-mint:#143b37;
+    --school-amber:#412f20;
+    --school-gold:#ffda98;
+    --school-error:#ffb4bf;
+    --school-focus:#89b0ff;
+    --school-elevate:0 12px 28px #03091240;
+    background:var(--paper);
+    color:var(--ink);
+  }
+
+  /* Navigation, page titles and the shared input styles. */
+  :root[data-theme="dark"] ::selection {background:#38629b;color:white}
+  :root[data-theme="dark"] .header {background:#0e1726ed;border-color:var(--line)}
+  :root[data-theme="dark"] .header .logo {mix-blend-mode:normal;background:white;border-radius:10px;padding:4px}
+  :root[data-theme="dark"] .skip {background:var(--night-raised)}
+  :root[data-theme="dark"] :is(#school-menu,#school-greeting,#photo-dialog,#source-dialog,.news-photo-dialog) {
+    background:var(--night-surface);color:var(--ink);box-shadow:0 22px 68px #0208128c;
+  }
+  :root[data-theme="dark"] :is(#school-menu,#school-greeting)::backdrop {background:#020815a6}
+  :root[data-theme="dark"] :is(.drawer-heading button,#school-greeting .dismiss,.photo-controls button,.news-photo-dialog .close,#photo-dialog .close,#source-dialog .close) {
+    color:var(--ink);background:var(--night-raised);border-color:var(--line);
+  }
+  :root[data-theme="dark"] :is(#navigation a[aria-current],#navigation a:hover,.drawer-heading button:hover,#school-greeting .dismiss:hover) {
+    color:var(--ink);background:var(--school-selected);
+  }
+  :root[data-theme="dark"] #navigation a[aria-current]::after {background:var(--green)}
+  :root[data-theme="dark"] .welcome-art img {box-shadow:0 0 0 11px var(--night-raised)}
+  :root[data-theme="dark"] :is(#school-greeting h2 span,.blue-text,.text-button,.plain-link,.file-list section div,.book-refs,#source-dialog a,.quote-author a) {color:var(--school-link)}
+  :root[data-theme="dark"] .pink-text {color:var(--pink)}
+  :root[data-theme="dark"] :is(.button.outline,.focus-actions button,.focus-settings button,.subject-shortcuts button,.news-filters button,.post-actions .text-button,.sp-shortcuts .sp-link) {
+    color:var(--school-link);border-color:var(--line);background:var(--night-raised);
+  }
+  :root[data-theme="dark"] :is(.button.outline,.focus-actions button,.focus-settings button,.subject-shortcuts button,.news-filters button,.post-actions .text-button,.sp-shortcuts .sp-link):hover {
+    color:white;background:var(--school-selected);
+  }
+  :root[data-theme="dark"] :is(.subject-shortcuts,.news-filters,.sp-tabs) button[aria-pressed="true"] {color:white;background:var(--blue)}
+  :root[data-theme="dark"] #sp-form :is(select,input:not([type=checkbox],[type=range]),textarea),
+  :root[data-theme="dark"] :is(.filters,.edition-control,.focus-settings,.book-picker,.quiz-setup,.match-row,.post-actions,.sp-controls,.st-space) :is(select,input:not([type=checkbox],[type=range]),textarea),
+  :root[data-theme="dark"] .quiz-shell .blank-input {
+    background-color:var(--night-bg);border-color:#536680;color:var(--ink);color-scheme:dark;
+  }
+  :root[data-theme="dark"] :is(.filters,.quiz-shell,.space) :is(input,textarea)::placeholder {color:#99aec7;opacity:1}
+  :root[data-theme="dark"] :is(.quiz-shell,.space,.gravity,.notify-strip) input {accent-color:var(--green)}
+
+  /* Welcome, focus tools, campus and the library. Preserve original photos and covers. */
+  :root[data-theme="dark"] :is(.hero-note,.edition-note,.book-info > small,.pdf-pending,.download-help,.upload-row p,.book .original-source,.circle-experiment small,.stage p) {color:var(--muted)}
+  :root[data-theme="dark"] .hero-photo {background:var(--night-raised);border-color:var(--night-raised);box-shadow:var(--school-elevate)}
+  :root[data-theme="dark"] .hero-art .orbit {border-color:#7394c5}
+  :root[data-theme="dark"] .idea-sticker {background:#18463e;color:#d9fff0;box-shadow:0 4px 0 #0b302b}
+  :root[data-theme="dark"] .flask-sticker {background:#80365b;color:#fff1f8}
+  :root[data-theme="dark"] :is(.mini-avatars,.discovery-tile,.stage.blue,.notify-strip,.bulletin-post strong,.type-pill,.quiz-setup,.xp-read > div,.st-templates button,.shelf-sources svg) {
+    background:var(--school-indigo);color:var(--school-link);border-color:#344e7a;
+  }
+  :root[data-theme="dark"] :is(.dark-tile,.stage.green,.edition-badge,.resume-banner,.st-templates [data-template=plan],.shelf-sources a:nth-child(2) svg) {
+    background:var(--school-mint);color:var(--green);border-color:#296159;
+  }
+  :root[data-theme="dark"] :is(.stage.pink,.focus-tile,.archive-label,.xp-task) {background:var(--softpink);color:var(--pink);border-color:#653651}
+  :root[data-theme="dark"] :is(.discovery-tile h3,.discovery-tile output,.stage h2,.stage-link) {color:var(--ink)}
+  :root[data-theme="dark"] :is(.discovery-tile p,.focus-settings label) {color:var(--muted)}
+  :root[data-theme="dark"] .stage .eyebrow {color:inherit}
+  :root[data-theme="dark"] .grade-links a {background:#07152573}
+  :root[data-theme="dark"] .grade-links a:hover {background:var(--green);color:#082e27}
+  :root[data-theme="dark"] #st-builder,
+  :root[data-theme="dark"] :is(.book,.empty,.filters,.edition-control,.news-tabs a,.brief,.news-card,.bulletin-post,.lab,.gravity,.sp-tabs,.sp-paper,.xp-lab,.st-shelf,.st-sheet,.shelf-sources a,.book-picker,.studio-pills span,.unit-card,.empty-units,.question-card) {
+    background-color:var(--night-surface);color:var(--ink);border-color:var(--line);
+  }
+  :root[data-theme="dark"] :is(.book,.brief,.unit-card:not(:disabled),.news-tabs a,.shelf-sources a):hover {
+    border-color:var(--school-focus);box-shadow:var(--school-elevate);
+  }
+  :root[data-theme="dark"] .book:nth-child(n) .cover {background:#213249;color:var(--ink);box-shadow:4px 6px 0 #091221}
+  :root[data-theme="dark"] .book .download-book {background:var(--night-raised);border-color:var(--line);color:var(--school-link)}
+  :root[data-theme="dark"] :is(.upload-row strong,.book a:not(.practice-button,.cover,.original-source),.language-note a) {color:var(--school-link)}
+  :root[data-theme="dark"] :is(.books.upload-list,.upload-row,.quiz-nav,.legacy-wrap,.legacy-wrap article,.result-stats,.quiz-footer,.answer-feedback,#sp-info,#sp-days label,.st-list,.st-item,.st-answers) {border-color:var(--line)}
+
+  /* Announcements retain the distinctive priority stripe. */
+  :root[data-theme="dark"] .news-hero .hero-news-image {box-shadow:8px 8px 0 #532b45}
+  :root[data-theme="dark"] :is(.news-tabs a:hover,.news-gallery button,.bulletin-post img) {background:var(--night-raised)}
+  :root[data-theme="dark"] :is(.news-card small,.news-gallery figcaption,.brief small,.bulletin-post time,.bulletin-post small,.notify-strip p) {color:var(--muted)}
+  :root[data-theme="dark"] :is(.news-card .story-link,.news-gallery figcaption a,.bulletin-heading a,.brief-kind) {color:var(--school-link)}
+  :root[data-theme="dark"] :is(.brief,.bulletin-post).priority {background:var(--softpink);border-color:#874363;box-shadow:inset 0 4px #ef6eac}
+  :root[data-theme="dark"] :is(.bulletin-post .notice-date,.notice-date) {color:#ffb6d3}
+
+  /* Study space. Tinted stacks, rating controls, revision plan and worksheets. */
+  :root[data-theme="dark"] #sp-form label,
+  :root[data-theme="dark"] :is(.sp-tabs button,.sp-controls label,.st-space,.st-sheet p,.xp,.subject-shelf) {color:var(--ink)}
+  :root[data-theme="dark"] .sp-tabs button:hover:not([aria-pressed=true]) {background:var(--night-raised)}
+  :root[data-theme="dark"] .space select {
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23b5c5dc' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  }
+  :root[data-theme="dark"] #sp-alert,
+  :root[data-theme="dark"] :is(.edition-badge.pending,.st-templates [data-template=explain],.hint-area p) {color:var(--school-gold);background:var(--school-amber);border-color:#765337}
+  :root[data-theme="dark"] .sp-deck-top progress {background:var(--night-raised)}
+  :root[data-theme="dark"] .sp-deck-top progress::-webkit-progress-bar {background:var(--night-raised)}
+  :root[data-theme="dark"] :is(.sp-link,.sp-tag,.sp-pivot,.sp-shortcuts a,.st-sheet h3,.st-open:hover strong,.shelf-sources a:hover,.subject-shelf a) {color:var(--school-link)}
+  :root[data-theme="dark"] .sp-stack::before {background:#4d2c49;border-color:#744161}
+  :root[data-theme="dark"] .sp-stack::after {background:#243b60;border-color:#354f77}
+  :root[data-theme="dark"] .sp-face {background-color:var(--night-surface);background-image:radial-gradient(#adcaff18 1px,transparent 1.2px);border-color:#476081;color:var(--ink)}
+  :root[data-theme="dark"] .sp-back {background-color:var(--school-mint);border-color:#347466;color:#dcfff0}
+  :root[data-theme="dark"] :is(.sp-back .sp-tag,.sp-back .sp-pivot,.st-answers h3) {color:var(--green)}
+  :root[data-theme="dark"] .sp-rate button:not(.sp-link) {background:var(--softpink);color:var(--pink)}
+  :root[data-theme="dark"] .sp-rate #sp-hard {background:var(--school-indigo);color:var(--school-link)}
+  :root[data-theme="dark"] .sp-rate #sp-good {background:var(--school-mint);color:var(--green)}
+  :root[data-theme="dark"] #sp-days input:checked + span,
+  :root[data-theme="dark"] :is(.st-space p,.st-space small,.st-search svg,.shelf-sources small) {color:var(--muted)}
+  :root[data-theme="dark"] .st-space .st-sheet p {color:var(--ink)}
+  :root[data-theme="dark"] .st-space .st-status:not(:empty) {color:var(--green)}
+  :root[data-theme="dark"] .st-space svg.st-art {stroke:#172d45;background:#c9dfec;border-radius:10px;padding:3px}
+  :root[data-theme="dark"] .st-templates button:is([aria-expanded=true],:hover) {border-color:var(--school-focus);box-shadow:0 0 0 1px var(--school-focus)}
+  :root[data-theme="dark"] #worlds button,
+  :root[data-theme="dark"] :is(.st-btn:not(.st-primary),.st-star,.xp-pick button,.xp-quick button,.xp-choices button) {
+    color:var(--school-link);background:var(--night-raised);border-color:#445975;
+  }
+  :root[data-theme="dark"] :is(.st-btn:not(.st-primary),.st-star):is(:hover,[aria-pressed=true]) {background:var(--school-selected);border-color:var(--school-focus)}
+  :root[data-theme="dark"] :is(.st-star,.st-faves)[aria-pressed=true] svg {color:#ffcf64}
+  :root[data-theme="dark"] .st-sheet {box-shadow:0 5px 0 #091221}
+  :root[data-theme="dark"] .st-remove {color:var(--pink)}
+
+  /* Learning tools. Keep the original diagrams, canvases and gravity lanes. */
+  :root[data-theme="dark"] .circle-board {background-image:radial-gradient(#476286 1px,transparent 1px)}
+  :root[data-theme="dark"] :is(.gravity-controls p:not(.eyebrow),.gravity-view p,.xp-reset,.xp-fields label,.xp-lab p:not(.xp-label),.xp-feedback p) {color:var(--muted)}
+  :root[data-theme="dark"] #drop-reset,
+  :root[data-theme="dark"] :is(.gravity-view summary,.circle-experiment > p,.xp-label,.xp-fields label b,.xp-read b,.xp-links a) {color:var(--school-link)}
+  :root[data-theme="dark"] :is(.xp-pick,.xp-quick,#worlds) button[aria-pressed=true],
+  :root[data-theme="dark"] .xp-choices button.xp-right {background:#11685d;color:white;border-color:#59bea8}
+  :root[data-theme="dark"] .xp-task .xp-label {color:var(--pink)}
+  :root[data-theme="dark"] .xp-choices button.xp-wrong {color:var(--school-error);border-color:#fc8da1;background:#532535}
+
+  /* Practice. Keep neutral, selected, correct and incorrect choices distinct. */
+  :root[data-theme="dark"] :is(.studio-mark,.practice-footnote,.session-toolbar > span,.session-caption,.result-score span,.trophy-key,.quiz-footer,.hint-button,.unit-card:disabled .unit-go) {color:var(--muted)}
+  :root[data-theme="dark"] :is(.studio-mark span,.question-spark) {color:var(--pink)}
+  :root[data-theme="dark"] :is(.studio-intro h1 span,.result-score strong,.unit-card small,.answer-feedback #correct-answer) {color:var(--green)}
+  :root[data-theme="dark"] :is(.unit-card .unit-go,.understand-links,#ask-tutor:hover) {color:var(--school-link)}
+  :root[data-theme="dark"] .unit-no {background:var(--school-mint);color:var(--green)}
+  :root[data-theme="dark"] .unit-card:nth-child(3n+2) .unit-no {background:var(--softpink);color:var(--pink)}
+  :root[data-theme="dark"] .unit-card:nth-child(3n) .unit-no {background:var(--school-indigo);color:var(--school-link)}
+  :root[data-theme="dark"] :is(.unit-card:disabled,.check-button:disabled,.quiz-progress,.match-row) {background:var(--night-raised);color:var(--muted)}
+  :root[data-theme="dark"] .quiz-progress div {background:var(--green)}
+  :root[data-theme="dark"] .quiz-shell .answer-choice {background:var(--night-bg);color:var(--ink);border-color:#495f7b}
+  :root[data-theme="dark"] .answer-choice .choice-letter {color:inherit;border-color:#829abe}
+  :root[data-theme="dark"] .quiz-shell .answer-choice:where(:hover:not(:disabled)) {background:var(--night-raised);border-color:var(--school-focus)}
+  :root[data-theme="dark"] .quiz-shell .answer-choice[aria-pressed=true] {background:var(--school-selected);color:white;border-color:var(--school-focus)}
+  :root[data-theme="dark"] .quiz-shell :is(.answer-choice.correct,.blank-input.correct,.match-row select.correct,.feedback-heading > span) {
+    background:var(--school-mint);border-color:#5bcfa7;color:#9df4ce;
+  }
+  :root[data-theme="dark"] .quiz-shell :is(.answer-choice.wrong,.blank-input.wrong,.match-row select.wrong,.answer-feedback.incorrect .feedback-heading > span) {
+    background:#502737;border-color:#fb87a2;color:var(--school-error);
+  }
+}

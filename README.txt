@@ -1,0 +1,61 @@
+NEWAY CHALLENGE ACADEMY
+
+Windows
+1. Right-click the ZIP and select Extract All.
+2. Choose a new folder on your Desktop. Keep all files together.
+3. Double-click index.html and open it in Chrome or Edge.
+4. Select AI & voice to preview a voice or load a model. In a game,
+   open Book AI. On any school page, open Orbit and choose Grade & voice.
+
+Appearance
+The sun or moon button floats near the bottom. Tap it to choose Light,
+Dark or Use device theme (Auto). Drag it sideways to move it. Auto follows
+your device as it changes. Your browser remembers the choice when it can.
+
+Hosting
+The ZIP contents are a static website. Upload the files inside the ZIP
+so index.html sits at the publishing root. No build step or API key is
+needed. The canonical links and sitemap use the existing project address
+https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/
+If you change hosts, replace that address in the HTML, robots.txt and
+sitemap.xml. A project folder's robots.txt does not control other sites
+on the same host. Announcements link to the school's channel. The hosted
+server's live sync and push notifications are not included in this copy.
+
+Optional downloads
+The school helper and Google search link work without extra models.
+Online books, external links and Google need a connection.
+Kokoro uses a roughly 92 MB model plus its engine and six English voice
+files. Without it, the browser tries its own reader. Browser and OS voice
+availability vary by language. Gemma 4 E2B needs a large download (about
+2.9 GB), WebGPU and about 4 GB of available GPU memory. Its replies are
+generated locally and may be wrong. Confirm answers with your textbook.
+These extras need a compatible browser and an internet connection to load.
+HTTPS hosting is recommended. On a local file, browser restrictions can
+prevent a model or its cache from loading. Reopening a model on a new
+page may reuse cached files. Never enter private information in a chat.
+Notes and history stay with the current browser and website address.
+Keep your old copy for access to notes stored there.
+
+Where to edit the site
+
+  index.html         Grade selector, stories and simulation entry point
+  pages/home.html    School homepage, also in the three-line menu
+  pages/             Library, news, study space, practice and other pages
+  css/               Page styles and game styles
+  js/                Site behaviour and separate feature folders
+  js/games/          Game logic and interactive illustrations
+  js/simulations/    Circle calculator and other subject simulations
+  js/notes/          Local notes and profiles
+  js/assistant/      Study helpers
+  data/lessons/      Story lessons for each of the 12 grades
+  data/practice/     Practice questions by grade
+  data/read/         Reading extracts loaded by book
+  images/            Photos, book covers, icons and the school logo
+  audio/             Speech samples
+  fonts/             Local typefaces and licences
+  docs/code/         Text copies of pages for the code viewer
+
+Save edited text files as UTF-8. Refresh the browser to see a change.
+The files in docs/code are reference copies. Edit the original HTML pages.
+Drawings that change with a slider or a game move are made by their scripts.

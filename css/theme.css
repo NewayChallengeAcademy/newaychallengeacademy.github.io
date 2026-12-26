@@ -1,0 +1,81 @@
+:root {
+  --night-bg:#0e1726; --night-surface:#172538; --night-raised:#213249;
+  --night-line:#354860; --night-text:#f1f5fb; --night-muted:#b5c5dc; --night-accent:#75e4c1;
+  color-scheme:light;
+  scroll-padding-bottom:84px;
+}
+:root[data-theme="dark"] { color-scheme:dark; background-color:var(--night-bg); }
+#theme-dock {
+  --sheet:#fffef9; --ink-th:#173556; --slate:#536982; --rule:#cfdfdf;
+  --badge:#ffedbb; --symbol:#904500; --hover:#f1f5f6; --chosen:#ddf5eb; --active:#00695c;
+  position:fixed;left:12px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:90;
+  font:700 15px/1.35 Nunito,Manrope,system-ui,sans-serif;
+  color:var(--ink-th);letter-spacing:normal;text-align:left;
+  -webkit-tap-highlight-color:transparent;
+}
+:root[data-theme="dark"] #theme-dock {
+  --sheet:#182a41; --ink-th:var(--night-text); --slate:var(--night-muted); --rule:#48617e;
+  --badge:#283f67; --symbol:#ffdf99; --hover:#253d57; --chosen:#164746; --active:#92f0d7;
+}
+#theme-dock * {box-sizing:border-box}
+#theme-dock button {
+  margin:0;border:none;background:none;color:inherit;width:auto;height:auto;cursor:pointer;
+  font:inherit;letter-spacing:inherit;display:flex;align-items:center;justify-content:flex-start;
+  gap:9px;text-align:left;box-shadow:none;text-transform:none;
+}
+#theme-dock svg {
+  display:block;flex:none;width:20px;height:20px;fill:none;stroke:currentColor;
+  stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+#theme-dock button:focus-visible {outline:3px solid #ee993f;outline-offset:3px}
+#theme-dock .th-trigger {
+  min-height:46px;background:var(--sheet);color:var(--ink-th);gap:7px;padding:6px 11px 6px 7px;
+  border-radius:40px;border:1px solid var(--rule);box-shadow:0 3px 12px #03182c24,0 1px 3px #03182c15;
+  font-weight:800;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  transition:box-shadow .18s,background-color .18s;
+}
+#theme-dock .th-trigger:hover {box-shadow:0 4px 16px #03182c40}
+#theme-dock .th-trigger>* {pointer-events:none}
+#theme-dock .th-trigger>svg {height:16px;width:16px;stroke-width:2.4;color:var(--slate)}
+#theme-dock .th-trigger[aria-expanded=true]>svg {transform:rotate(180deg)}
+#theme-dock .th-badge {
+  display:grid;place-items:center;border-radius:50%;width:32px;height:32px;
+  background:var(--badge);color:var(--symbol)
+}
+#theme-dock .th-panel {
+  position:absolute;bottom:calc(100% + 10px);left:0;padding:9px;overflow:auto;
+  width:min(248px,calc(100vw - 20px));max-height:calc(100vh - 92px);
+  max-height:calc(100dvh - 92px - env(safe-area-inset-bottom));
+  background:var(--sheet);border:1px solid var(--rule);border-radius:21px;
+  box-shadow:0 16px 44px #030f2740,0 2px 7px #0c203622;
+}
+#theme-dock [hidden] {display:none!important}
+#theme-dock .th-heading {font-size:17px;font-weight:850;padding:6px 10px 10px}
+#theme-dock .th-choice {width:100%;min-height:46px;border-radius:13px;padding:10px 11px;gap:11px}
+#theme-dock .th-choice:hover {background:var(--hover)}
+#theme-dock .th-choice[aria-pressed=true] {color:var(--active);background:var(--chosen)}
+#theme-dock .th-choice svg:last-child {margin-left:auto;stroke-width:2.5}
+#theme-dock .th-choice[aria-pressed=false] svg:last-child {visibility:hidden}
+#theme-dock .th-note {color:var(--slate);font-size:13px;font-weight:650;padding:10px 11px 6px;border-top:1px solid var(--rule);margin-top:7px}
+body.playing #theme-dock .th-trigger {padding:6px}
+body.playing #theme-dock .th-trigger>:not(.th-badge) {display:none}
+body.playing .stage {padding-bottom:calc(80px + env(safe-area-inset-bottom));scroll-padding-bottom:80px}
+#app>.home {padding-bottom:calc(83px + env(safe-area-inset-bottom))}
+#app>.board {margin-bottom:calc(84px + env(safe-area-inset-bottom))}
+@media (max-width:580px) {
+  #theme-dock {bottom:calc(14px + env(safe-area-inset-bottom))}
+  #app ~ #theme-dock .th-trigger {padding:6px}
+  #app ~ #theme-dock .th-trigger>:not(.th-badge) {display:none}
+  #app .home .ns-entry .feature {padding-right:52px;position:relative}
+  #app .home .ns-entry .feature .sicon:last-child {display:none}
+  body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #theme-dock {visibility:hidden}
+}
+@media (max-width:310px) {
+  #theme-dock .th-trigger {padding:6px}
+  #theme-dock .th-trigger>:not(.th-badge) {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #theme-dock .th-panel:not([hidden]) {animation:theme-show .18s ease-out}
+  @keyframes theme-show {from {opacity:0; transform:translateY(5px)}}
+}
+@media print { #theme-dock {display:none!important} }

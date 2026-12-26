@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/sitemap.xml

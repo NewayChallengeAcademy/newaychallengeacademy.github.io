@@ -1,0 +1,2 @@
+.header #menu.menu{color:white!important;background:#117668!important;box-shadow:0 3px #10594f}#field-shortcut{display:flex;align-items:center;gap:6px;background:#fffdf6;color:#153756;position:fixed;z-index:42;left:16px;bottom:18px;padding:11px 15px;border:1px solid #14345625;box-shadow:0 3px 14px #10345025;border-radius:24px;cursor:pointer;font:850 15px Nunito,system-ui,sans-serif}@media(max-width:580px){#field-shortcut span{display:none}#field-shortcut{padding:12px;left:10px;bottom:14px}}
+.home-game-icon { vertical-align: middle; margin-right: 5px; }
