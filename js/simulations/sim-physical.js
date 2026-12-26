@@ -113,7 +113,25 @@ const balance=lab('balance','Conserve every atom','Match the atoms on both sides
  rep(a,i=>atom(58,80+i*42)+atom(81,80+i*42))+rep(b,i=>atom(151,100+i*51,true)+atom(182,100+i*51,true))+arrow(227,149,292,149,leaf,6)+rep(c,i=>atom(396,77+i*43,true)+atom(371,90+i*43)+atom(421,90+i*43))+tag(250,266,good?'Atoms conserved':'Counts differ',207,good?leaf:sun)
  return {art,alt:`Hydrogen atoms ${2*a} on left and ${2*c} on right. Oxygen atoms ${2*b} on left and ${c} on right.`,stats:[['H left / right',2*a+' / '+2*c],['O left / right',2*b+' / '+c]],note:'A coefficient multiplies every atom in the formula. The equation is balanced when each element has the same number of atoms on both sides.'}
 })
-sims['General Science']=g=>+g===7?[speed,density,dilute,balance]:[mirror,precision,salt,density]
-sims.Physics=g=>({9:[lever,speed,wave,vector],10:[vector,circuit,wave,mirror],11:[vector,circuit,lever,gas],12:[depth,circuit,wave,mirror]})[g]||[wave,vector,lever]
-sims.Chemistry=g=>({9:[salt,precision,density,balance],10:[balance,dilute,acid,salt],11:[gas,dilute,salt,balance],12:[acid,chains,dilute,balance]})[g]||[salt,balance,dilute]
+
+const cart=lab('push','The delivery cart','Change the net force on a cart and track its motion from rest.','Pin the results. Double the mass while keeping force and elapsed time fixed. What happens to the distance?',[['Net force',0,10,1,6,' N'],['Mass',1,8,1,2,' kg'],['Time since start',0,4,.25,2,' s']],(f,m,t)=>{
+ const a=f/m,d=a*t*t/2,v=a*t,x=60+4.75*d
+ const art=landscape()+box(0,216,500,84,ink)+rep(9,i=>line('M'+(60+47.5*i)+' 217v13',milk,2)+(i%2?'':txt(60+47.5*i,253,i*10+' m',milk,16)))+
+   line('M60 276H'+x,leaf,5)+dot(x,276,6,leaf)+
+   '<g transform="translate('+x+' 0)">'+box(-40,177,80,19,coral,6)+box(-31,161-7*m,62,16+7*m,sun,4)+txt(0,170-3*m,m+' kg',ink,16)+rep(2,i=>dot(46*i-23,204,12,ink)+dot(46*i-23,204,5,milk))+'</g>'+
+   (f?arrow(60,36,60+23*f,36,ink,6):dot(60,36,5,ink))+tag(393,36,f+' N',110)
+ return {art,alt:'Cart moved '+fmt(d)+' metres from rest under a net force of '+f+' newtons.',stats:[['Acceleration',fmt(a)+' m/s²'],['Speed',fmt(v)+' m/s'],['Distance',fmt(d)+' m']],note:'The cart starts at rest. Constant net force gives a = F ÷ m. At time t, its speed is a × t and its distance is ½ × a × t². Move the time slider to trace its path.'}
+})
+const atom=lab('atom','Inside an atom','Count protons and neutrons to build different isotopes of an element.','Build carbon with six protons. Change only the neutrons and watch what stays the same.',[['Protons',1,10,1,6,''],['Neutrons',0,12,1,6,'']],(p,n)=>{
+ const names=['','Hydrogen','Helium','Lithium','Beryllium','Boron','Carbon','Nitrogen','Oxygen','Fluorine','Neon']
+ const element=names[p]+'-'+(p+n)
+ const art=graph()+tag(250,33,element,210)+rep(p+n,i=>{
+   const x=250+33*(i%5-(Math.min(5,p+n-5*Math.floor(i/5))-1)/2),y=151+(Math.floor(i/5)-Math.floor((p+n-1)/5)/2)*34
+   return dot(x,y,16,i<p?coral:sky)+txt(x,y+6,i<p?'+':'0',ink,20)
+ })+tag(147,270,'Protons · '+p,155,coral)+tag(345,270,'Neutrons · '+n,166,sky)
+ return {art,alt:element+' nucleus model with '+p+' protons and '+n+' neutrons.',stats:[['Atomic number',p],['Mass number',p+n],['Neutral atom electrons',p]],note:'The proton count identifies the element. The mass number counts protons plus neutrons. This drawing shows only the nucleus and lets you try combinations that may be unstable or impossible in nature.'}
+})
+sims['General Science']=g=>+g===7?[speed,density,dilute,balance,cart]:[mirror,precision,salt,density,atom]
+sims.Physics=g=>({9:[lever,speed,wave,vector,cart],10:[vector,circuit,wave,mirror,cart],11:[vector,circuit,lever,gas,cart],12:[depth,circuit,wave,mirror,cart]})[g]||[wave,vector,lever]
+sims.Chemistry=g=>({9:[salt,precision,density,balance,atom],10:[balance,dilute,acid,salt,atom],11:[gas,dilute,salt,balance,atom],12:[acid,chains,dilute,balance,atom]})[g]||[salt,balance,dilute]
 })()

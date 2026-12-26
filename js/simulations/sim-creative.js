@@ -67,9 +67,24 @@ const tangent=ops('Tangent to a curve','tangent','Move a point along a parabola 
  const f=z=>a*z*z,y=f(x),d=2*a*x,at=z=>[250+42*z,150-12*(y+d*(z-x))]
  return {art:grid(f,line(...at(-6),...at(6),coral,4)+circle(...at(x),7,navy),5),alt:'At x = '+x+', slope is '+fmt(d),stats:[['x',x],['f(x)',fmt(y)],['Slope',fmt(d)]],note:'For f(x) = ax² the slope is 2ax. The red line has the same instantaneous rate of change as the blue curve at the marked point.'}
 })
+
+const money=ops('The school shop','coin-shop','Pay for a pencil with one-birr coins.','Find three ways to leave the shop with 2 birr in change.',[['Pencil price',1,10,1,5,' birr'],['Coins offered',0,10,1,4,' birr']],(price,paid)=>{
+ const diff=paid-price
+ const coin=(x,y,lit)=>circle(x,y+3,19,lit?'#b17a23':'#a7bdd1')+circle(x,y,19,lit?gold:'#e8eef4')+circle(x,y,14,lit?'#ffe497':'#f1f7fb')+T(x,y+6,1,lit?navy:'#6c8095',17)
+ const art=plain('#d7f1ef')+rect(0,70,500,230,paper)+add(10,i=>rect(i*50,0,50,38,i%2?'#61bfb0':teal)+circle(i*50+25,35,25,i%2?'#61bfb0':teal))+
+  '<g transform="translate(110 150) rotate(-24)">'+rect(-17,-70,34,136,gold,3)+rect(-17,-72,34,21,coral,5)+rect(-17,-54,34,10,navy)+rect(-8,-44,7,110,'#ffdb88')+'<path fill="#deb577" d="M-17 66L0 98 17 66Z"/><path fill="#12304a" d="M-6 86L0 98 6 86Z"/></g>'+
+  T(112,275,price+' birr')+rect(200,84,272,143,'#dce8f0',15)+add(10,i=>coin(234+51*(i%5),121+51*Math.floor(i/5),i<paid))+T(336,211,'1 birr each',navy,16)+T(336,275,diff===0?'Exact payment':diff<0?'Add '+(-diff)+' more':'Change = '+diff,diff<0?'#ab3c32':teal)
+ return {art,alt:'Pencil price '+price+' birr. You offered '+paid+' one-birr coins.',stats:[['Price',price],['Paid',paid],[diff<0?'Still needed':'Change',Math.abs(diff)]],note:diff<0?'Start at '+paid+' and count up to '+price+'. You need '+(-diff)+' more coins.':diff===0?'Each coin pays for one birr of the price. All the coins are used.':'Set aside '+price+' coins to pay. The remaining '+diff+' come back to you as change.'}
+})
+const volume=ops('Build a box','box-cubes','Stack one-centimetre cubes and count the layers.','Make a box of 24 cubes, pin the results, then find a different shape with the same volume.',[['Length',1,7,1,4,' cm'],['Width',1,6,1,3,' cm'],['Layers',1,5,1,2,'']],(l,w,h)=>{
+ const total=l*w*h, scale=Math.min(1.45,222/(11*(l+w)+21*h))
+ const cube=(x,y,z)=>'<g transform="translate('+((x-y)*21)+' '+((x+y)*11-z*21)+')" stroke="#1c4761" stroke-linejoin="round" stroke-width="1.5"><path d="M-21 0L0 11V32L-21 21Z" fill="#53bbac"/><path d="M21 0L0 11V32L21 21Z" fill="#2f8b97"/><path d="M0-11L21 0 0 11-21 0Z" fill="'+(z===h-1?'#ffdd82':'#adedd5')+'"/></g>'
+ const art=plain('#eaf6f7')+'<g transform="translate('+(250-(l-w)*10.5*scale)+' '+(140-(11*(l+w)-21*h+20)*scale/2)+') scale('+scale+')">'+add(h,z=>add(l,x=>add(w,y=>cube(x,y,z))))+'</g>'+T(250,285,l+' × '+w+' × '+h+' = '+total+' cm³',navy,21)
+ return {art,alt:l+' by '+w+' cubes per layer. '+h+' layers with '+total+' cubes altogether.',stats:[['Base area',l*w+' cm²'],['Height',h+' cm'],['Volume',total+' cm³']],note:'Each layer has '+l+' × '+w+' = '+(l*w)+' cubes. Stack '+h+' such layers, including the hidden cubes, to fill this rectangular box.'}
+})
 window.newaySims.Mathematics=g=>[
- [dots,place,clock],[place,multiply,fraction,dots],[multiply,clock,place,fraction],[fraction,angles,clock,multiply],
- [fraction,mean,angles],[mean,fraction,angles],[linear,mean,angles],[tri,linear,mean],[vectors,tri,linear,mean],
- [quad,tri,linear],[vectors,quad,mean,linear],[tangent,mean,linear,quad]
+ [dots,place,clock,money],[place,multiply,fraction,dots],[multiply,clock,place,fraction],[fraction,angles,clock,multiply],
+ [fraction,mean,angles,volume],[mean,fraction,angles,volume],[linear,mean,angles,volume],[tri,linear,mean,volume],[vectors,tri,linear,mean],
+ [quad,tri,linear,volume],[vectors,quad,mean,linear],[tangent,mean,linear,quad]
 ][g-1]
 })()

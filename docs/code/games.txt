@@ -19,11 +19,11 @@
 <link rel="stylesheet" href="css/sim-ui.css">
 <script defer src="js/simulations/sim-ui.js"></script>
 <script defer src="js/simulations/circle-lab.js"></script>
-<script defer src="js/simulations/sim-creative.js"></script>
-<script defer src="js/simulations/sim-nature.js"></script>
-<script defer src="js/simulations/sim-physical.js"></script>
-<script defer src="js/simulations/sim-society.js"></script>
-<script defer src="js/simulations/sim-arts.js"></script>
+<script defer src="js/simulations/sim-creative.js?v=stories2"></script>
+<script defer src="js/simulations/sim-nature.js?v=stories2"></script>
+<script defer src="js/simulations/sim-physical.js?v=stories2"></script>
+<script defer src="js/simulations/sim-society.js?v=stories2"></script>
+<script defer src="js/simulations/sim-arts.js?v=stories2"></script>
 <link rel="stylesheet" href="css/arcade.css">
 <link rel="stylesheet" href="css/field-ai.css">
 <link rel="stylesheet" href="css/notebook-lock.css">
@@ -48,11 +48,14 @@
 <script defer src="js/games/count.js"></script>
 <script defer src="data/catalog.js"></script>
 <script defer src="js/field-links.js"></script>
-<script defer src="js/assistant/field-ai.js"></script>
+<script defer src="js/assistant/field-ai.js?v=stories2"></script>
 <script defer src="js/games/visuals.js"></script>
 <script defer src="js/games/map.js"></script>
 <script defer src="js/games/art.js"></script>
-<script defer src="js/games/arcade.js"></script>
+<script defer src="js/games/market.js"></script>
+<script defer src="js/games/letters.js"></script>
+<script defer src="js/games/workshop.js"></script>
+<script defer src="js/games/arcade.js?v=stories2"></script>
 <link rel="stylesheet" href="css/games/count.css">
 <link rel="stylesheet" href="css/games/map.css">
 <link rel="stylesheet" href="css/games/temperature.css">
@@ -60,6 +63,8 @@
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/theme-lab.css">
     <link rel="stylesheet" href="css/theme-panels.css">
+<link rel="stylesheet" href="css/games/market.css">
+<link rel="stylesheet" href="css/games/workshop.css">
 </head>
 <body>
 <div id="vista" aria-hidden="true"></div>

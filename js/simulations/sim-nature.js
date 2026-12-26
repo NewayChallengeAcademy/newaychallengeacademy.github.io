@@ -78,7 +78,57 @@
         alt:e+' blocks east then '+north+' north from home to school.',stats:[['Blocks',blocks],...(m?[['Route',blocks*m+' m']]:[['Turns',1]])],note:m?'Add the blocks walked, then multiply by the distance per block. This measures the street route.':'Follow the red line between corners. በቀይ መስመሩ ላይ ያሉትን የመንገድ ክፍሎች ይቁጠሩ።'}
     }
   })
-  sims['Environmental Science']=g=>g<4?[seed,rain,shadow,town(g)]:[town(g),shadow,rain,seed]
+
+  const tap={
+    id:'nature-tap',title:'Save every drop',description:'Close a tap sooner and see how much water stays in the tank.',
+    goal:'Fill just three one-litre bottles. ሦስት የአንድ ሊትር ጠርሙሶችን ብቻ ሙሉ።',
+    controls:[['Seconds open',0,10,1,5,' s']],
+    draw(t){
+      const art=bg('#d6f2fa')+box(23,22,163,233,ink,16)+box(33,32,143,213,paper,10)+box(33,45+20*t,143,200-20*t,blue,6)+many(11,i=>line('M33 '+(45+20*i)+'h22',ink,2))+txt(112,151,10-t+' L')+
+       line('M182 195H207V63H290V82',ink,16)+(t>0&&t<10?line('M290 87v14',blue,7):'')+box(242,45,15,19,ink,5)+box(225,38,48,11,teal,5)+
+       many(10,i=>at(239+53*(i%5),123+89*Math.floor(i/5),1,path('M-8-12H8V-2Q18 2 18 14V49H-18V14Q-18 3-8-2Z',paper,teal,2)+(i<t?box(-15,6,30,40,blue,4):'')+txt(0,33,'1 L',ink,14)))
+      return {art,alt:t+' full bottles and '+(10-t)+' litres left in the tank.',stats:[['Collected',t+' L'],['In the tank',10-t+' L']],note:'One bottle fills each second in this model. Turn off the tap when you have enough. እዚህ በየሰከንዱ አንድ ጠርሙስ ይሞላል። ሲበቃዎት ቧንቧውን ይዝጉ።'}
+    }
+  }
+  const runnerPlant={
+    id:'nature-stolon',title:'A strawberry patch',description:'Follow a stem across the soil and see where a new plant can root.',
+    goal:'Compare a node resting on damp soil with a raised node. Advance the growth stages in each case.',
+    controls:[['Growth stage',1,4,1,3,''],['Node height',0,1,1,0,'']],
+    draw(t,raised){
+      const y=183-42*raised,roots=t>=3&&!raised,independent=t===4&&roots
+      const root=(x,k)=>at(x,183,k,line('M0 0Q-4 39 12 70 M0 4Q-28 18-31 57M3 8Q28 23 30 57M5 50L-8 70',cream,4))
+      const art=bg('#d8f2fb')+sun(417,49)+cloud(185,44,.85)+hill+box(0,183,500,117,'#925f44')+
+        root(96,1)+sprout(96,183,3)+sprout(96,141,2)+
+        (t===1?line('M96 183Q143 122 225 143',teal,6):independent?line('M96 183Q147 126 209 148 M243 146Q294 136 346 183',teal,5):line('M96 183Q210 90 346 '+y,teal,6))+
+        (t>1?sprout(346,y,roots?(independent?2.6:1.8):1.05)+dot(346,y,7,gold):'')+(roots?root(346,independent?.9:.48):'')+txt(244,282,['','Runner grows','A new node',roots?'Roots form':'No soil contact',independent?'Two rooted plants':'Still connected'][t],paper)
+      return {art,alt:'Parent plant with a runner. '+(roots?'The new plant has roots.':'No new roots yet.'),stats:[['Rooted plants',roots?2:1],['Node position',raised?'Raised':'On soil'],['Seeds used',0]],note:'A runner is a horizontal stem. In this model, a node touching moist soil develops roots. '+(independent?'The rooted plantlet can now grow separately. Both plants came from the same parent without seeds.':'The parent supplies the developing plantlet through the runner.')}
+    }
+  }
+  const spread={
+    id:'nature-diffusion',title:'Across a membrane',description:'Open a barrier between equal volumes and trace net diffusion.',
+    goal:'Move through the steps with the pores open. Close them, then compare the two sides.',
+    controls:[['Step',0,5,1,2,''],['Open pores',0,1,1,1,'']],
+    draw(t,open){
+      const right=open?[0,5,8,10,11,12][t]:0
+      const art=bg(ink)+box(19,23,462,212,'#e7f8fa',18)+many(8,i=>box(242,23+i*26.5,16,open?15:26.5,teal,open?5:0))+many(24,i=>{
+        const x=(i<right?282:51)+45*(i%4)+11*Math.sin(t+i*11),y=50+31*Math.floor(i/4)+8*Math.cos(t+i*17)
+        return dot(n(x),n(y),9,blue)+dot(n(x-2),n(y-2),3,paper)
+      })+txt(132,272,'Left · '+(24-right),paper)+txt(368,272,'Right · '+right,paper)
+      return {art,alt:(24-right)+' particles on the left, '+right+' on the right.',stats:[['Left',24-right],['Right',right],['Net movement',!open||right===12?'None':'To right']],note:!open?'The closed membrane blocks this solute. Its particles still move on each side.':right===12?'Both sides now have the same concentration. Particles continue moving both ways at equal average rates.':'Random motion carries particles through open pores. More travel from the concentrated side on average. These steps illustrate the trend rather than exact time intervals.'}
+    }
+  }
+  const irrigation={
+    id:'nature-irrigation',title:'Water for the field',description:'Plan how much irrigation water a rectangular plot needs after rain.',
+    goal:'Set the area to 100 m². Compare water needs with 6 mm and 10 mm of useful rainfall.',
+    controls:[['Field area',50,300,25,150,' m²'],['Target water depth',5,20,1,15,' mm'],['Useful rainfall',0,20,1,8,' mm']],
+    draw(a,d,r){
+      const gap=Math.max(0,d-r)
+      const art=bg('#d6f2fa')+hill+box(0,168,500,132,'#9a6846')+sun(100,55)+cloud(197,70)+many(Math.round(r/2),i=>line('M'+(152+10*i)+' '+(93+9*(i%3))+'l-4 9',blue,4))+
+        many(8,i=>sprout(29+77*(i%4),173+69*Math.floor(i/4),1.3))+box(317,15,167,270,paper,20)+box(355,48,90,200,'#dce6ee',4)+box(355,248-10*r,90,10*r,blue)+box(355,248-10*(r+gap),90,10*gap,lime)+line('M337 '+(248-10*d)+'h126',ink,4)+txt(400,37,'Target '+d+' mm',ink,16)+txt(399,271,'Rain + irrigation',ink,15)
+      return {art,alt:'Blue rainfall '+r+' mm and green irrigation '+gap+' mm.',stats:[['Depth to add',gap+' mm'],['Water to add',gap*a+' L']],note:'One millimetre of water over a square metre equals one litre. Subtract useful rain from the target first. Multiply the remaining depth by field area. This assumes uniform coverage with no further loss.'}
+    }
+  }
+  sims['Environmental Science']=g=>g<4?[seed,rain,shadow,town(g),tap]:[town(g),shadow,rain,seed,tap]
   const cell={
     id:'nature-cell',title:'How big can a cell get?',description:'Grow a cube-shaped model cell and compare its membrane with the volume inside.',
     goal:'Double the edge length and watch the exchange area per cubic micrometre change.',
@@ -119,7 +169,7 @@
         alt:'Leaf oxygen production '+a+', use '+b+'. Net '+diff+' units.',stats:[['Net O₂',diff+' units'],['Exchange',reading]],note:'Count oxygen over the same time interval. '+(diff===0?'Both processes are active, but the amounts cancel.':diff<0?'Respiration uses more oxygen than photosynthesis makes. The leaf takes in oxygen from the air.':'The leaf releases the oxygen left over after respiration.')}
     }
   }
-  sims.Biology=g=>g===9?[cell,ecology,leaf]:g===11?[ecology,cell,leaf]:[leaf,cell,ecology]
+  sims.Biology=g=>g===9?[cell,ecology,leaf,spread,runnerPlant]:g===11?[ecology,cell,leaf,spread,runnerPlant]:[leaf,cell,ecology,runnerPlant,spread]
   const spacing={
     id:'nature-spacing',title:'Plan the crop rows',description:'Lay out planting positions in a six-metre by four-metre field.',
     goal:'Try two spacing patterns that give the same number of planting positions.',
@@ -173,5 +223,5 @@
         alt:'On one plot, '+crops.join(', then ')+'.',stats:[['Maize',4-count],['Beans',count],['Same crop twice',repeats]],note:count===0||count===4?'All four seasons use the same crop. Keeping one crop on this plot is continuous cropping.':'Different crops follow one another on the same plot. A rotation can interrupt some pest cycles and change nutrient demand.'}
     }
   }
-  sims.Agriculture=g=>g===11?[rotation,spacing,trees,drying]:[trees,drying,rotation,spacing]
+  sims.Agriculture=g=>g===11?[rotation,spacing,trees,drying,irrigation]:[trees,drying,rotation,spacing,irrigation]
 })()

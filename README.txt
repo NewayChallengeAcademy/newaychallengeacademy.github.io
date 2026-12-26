@@ -9,6 +9,21 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
+Try a story
+Choose Play stories. The menu includes three shortcuts. You can also
+choose Grade 7, Mathematics, Unit 1, then topic 1.1. Give pupils who do
+both activities one badge in the overlap. Fill the other groups and open
+the gates. Use Book AI to see a hint, the lesson or an explanation video.
+There is no age form. The notebook profile is only for local notes.
+
+More activities
+  Grade 1, English, Unit 1                 Bind a word from loose tiles
+  Grade 2, Mathematics, Unit 2             Load the market truck
+  Grade 7, Mathematics, Unit 7             Share water among gardens
+  Grade 10, Physics, Unit 1                Stretch lights between posts
+  Grade 10, Physics, Unit 4                Adjust the lantern circuit
+  Grade 10, Mathematics, Unit 1            Operate the poster press
+
 Appearance
 The sun or moon button floats near the bottom. Tap it to choose Light,
 Dark or Use device theme (Auto). Drag it sideways to move it. Auto follows
@@ -65,3 +80,24 @@ Where to edit the site
 Save edited text files as UTF-8. Refresh the browser to see a change.
 The files in docs/code are reference copies. Edit the original HTML pages.
 Drawings that change with a slider or a game move are made by their scripts.
+
+How the learning files fit together
+  Grade (1–12) → subject (bookId) → unit (number) → topic (index and
+  lesson code, such as 1.1, 1.1.2 or 1.2) → interactive story or reading.
+  Each lesson contains a prompt, answer, hint and explanation. Topic
+  codes group activities within each unit. Supplemental units are marked.
+  js/field-links.js lists subject resources by title, URL and description.
+  They open in new tabs. School simulations work in the page itself.
+  A profile name unlocks the on-device notebook with its password.
+  A note has an ID, a title, editable text, the lesson context and a date.
+  Local storage keeps the notebook encrypted. Clearing site data can
+  remove it. Save a copy of important work before changing browsers.
+  Book AI checks the selected lesson and matching reading passages.
+  Language explanations use text. Science topics can show a source
+  figure or local illustration. Extra help opens a matching video or
+  a topic-specific video search if no direct clip is available.
+  This static edition offers a Google search link. For your own server
+  configure window.newaySearchEndpoint before js/assistant/field-ai.js.
+  The optional same-origin HTTPS handler receives a JSON POST with
+  topic, subject, grade and lang, then returns answer, url and title.
+  No credentials are needed for the included activities.

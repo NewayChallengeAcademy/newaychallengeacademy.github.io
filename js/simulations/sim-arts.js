@@ -123,9 +123,36 @@
         note:"Both lanterns are the same real height. In this perspective drawing, doubling the distance from the viewer halves the drawn height. Parallel floor lines appear to meet on the horizon."};
     }
   };
+
+  const stamp={
+    id:"art-stamp",title:"Flower stamp",description:"Turn a single petal around a shared centre to make a flower.",
+    goal:"Make a flower with six petals. Stretch one petal shape and see how all six copies change.",
+    controls:[["Petals",3,12,1,8,""],["Length",1,5,1,4,""]],
+    draw(n,h){
+      const angle=360/n, l=40+17*h
+      const flower=many(n,i=>'<g transform="rotate('+(angle*i)+')">'+
+        path('M0 -13Q-33 -42 0 -'+l+'Q33 -42 0 -13Z',rose,dark,3)+line(0,-28,0,-l+19,paper,3)+dot(0,-l+16,5,gold)+'</g>')
+      return {art:bg(dark)+at(250,150,1,flower+dot(0,0,24,gold)+dot(0,0,14,paper)+dot(0,0,7,teal)),
+        alt:'A circular pattern with '+n+' matching petals.',stats:[['Petals',n],['Turn each time',+(angle.toFixed(1))+'°']],
+        note:'Make one stamp and turn the paper by the same amount after each print. Each petal takes one of '+n+' equal parts of a full turn.'}
+    }
+  };
+  const puppet={
+    id:"art-puppet",title:"Curtain call",description:"Pose a puppet for a greeting, a cheer or a final bow.",
+    goal:"Raise the hands and then bend the puppet at the waist. Which pose looks like a thank you?",
+    controls:[["Arm lift",0,150,15,90,"°"],["Bow",0,40,5,10,"°"]],
+    draw(a,b){
+      const hand=sign=>'<g transform="translate('+(sign*22)+' -53) rotate('+(-sign*a)+')">'+line(0,0,0,46,gold,13)+dot(0,48,10,paper)+dot(0,0,9,rose)+'</g>'
+      const figure=line(-11,0,-17,52,mint,17)+line(11,0,17,52,mint,17)+rect(-31,48,28,12,dark,5)+rect(3,48,28,12,dark,5)+
+        '<g transform="rotate('+b+')">'+path("M-21-62H21L26 0H-26Z",rose)+hand(1)+hand(-1)+dot(0,-84,29,gold)+dot(-9,-89,3,ink)+dot(9,-89,3,ink)+path('M-10-78Q0-67 10-78','none',ink,3)+'</g>'
+      return {art:bg(ink)+path('M174 0H326L404 248H96Z','#264769')+rect(0,248,500,52,'#be834b')+many(2,i=>at(i*500,0,1,'<g transform="scale('+(i?-1:1)+' 1)">'+path('M0 0H143Q116 90 49 134Q95 193 94 254H0Z','#ad3651')+path('M112 0Q96 75 37 134L56 250','none',rose,7)+line(0,136,55,136,gold,9)+'</g>'))+at(230,195,1,figure),
+        alt:'A stage puppet with arms lifted '+a+' degrees and body tilted '+b+' degrees.',stats:[['Arms',a+'°'],['Bow',b+'°']],
+        note:'Performers tell a story with their whole body. Hold the same smile and change just one gesture. Describe how the audience might read the pose.'}
+    }
+  };
   window.newaySims["Performing and Visual Arts"]=grade=>({
-    1:[weave,beat,lights],2:[lights,weave,beat],3:[beat,weave,lights,stage],
-    4:[pitch,beat,weave,lights],5:[stage,beat,lights,weave],6:[stage,pitch,beat,lights,weave],
+    1:[weave,beat,lights,stamp,puppet],2:[lights,weave,beat,puppet,stamp],3:[beat,weave,lights,stage,puppet],
+    4:[pitch,beat,weave,lights,stamp],5:[stage,beat,lights,weave,puppet],6:[stage,pitch,beat,lights,weave],
     7:[pitch,beat,lights,weave,stage],8:[stage,lights,beat,pitch,weave]
   })[grade]||[weave,beat,lights];
 })();

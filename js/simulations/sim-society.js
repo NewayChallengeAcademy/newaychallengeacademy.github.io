@@ -158,15 +158,43 @@
         note:"This simplified one-hour model ignores evaporation and surface storage. Water above the soil’s intake limit becomes runoff."};
     });
 
+
+  const forum=model('civ-forum','A turn to speak','Plan equal speaking turns at a student council meeting.','Make room for six speakers and two minutes for the closing summary.',[['Speakers',2,10,1,5,''],['Each turn',1,5,1,3,' min']],(n,t)=>{
+    const spent=n*t,left=20-spent,ok=left>=2
+    const art=sky()+tag(250,38,240,'20-minute meeting')+
+      rep(n,i=>{const x=250+(i-(n-1)/2)*45
+        return dot(x,110,14,i%2?pink:gold)+rect(x-17,128,34,39,i%2?navy:green,10)+txt(x,153,i+1,white,15)})+
+      rect(23,181,454,48,white,9)+rep(20,i=>rect(31+22*i,190,19,30,i<spent?(i>=18?rust:Math.floor(i/t)%2?blue:green):i>=18?gold:ice,3))+txt(250,265,ok?'Time for a summary':'Shorten the turns',ok?green:rust)
+    return {art,alt:n+' speakers require '+spent+' of 20 minutes.',stats:[['Speaking',spent+' min'],[ok?'Spare after summary':'Extra time needed',Math.abs(left-2)+' min']],note:'Each block is one minute. Reserve two for the summary. '+(ok?'Everyone has a turn. Ask how students who prefer writing can join in.':'Try shorter turns so every speaker can participate. If necessary, plan another meeting.')}
+  })
+  const frontier=model('econ-frontier','A choice at the workshop','Move a fixed supply of wood between desks and stools.','Start with 12 planks. Add one desk. How many stools must the workshop give up?', [['Desks',0,4,1,2,''],['Extra planks',0,4,1,0,'']],(d,e)=>{
+    const s=12+e-3*d
+    const art=sky(navy)+tag(250,32,236,(12+e)+' wooden planks',gold,navy)+rep(4,i=>{
+      const x=50+108*i,c=i<d?gold:'#465f77'
+      return rect(x,78,79,13,c,4)+line(x+8,92,x+8,132,c,7)+line(x+71,92,x+71,132,c,7)
+    })+rep(16,i=>{
+      const x=47+53*(i%8),y=165+55*Math.floor(i/8),c=i<s?mint:'#465f77'
+      return rect(x,y,34,9,c,4)+line(x+7,y+10,x+2,y+33,c,5)+line(x+27,y+10,x+32,y+33,c,5)
+    })+txt(250,282,'One desk costs three stools',white)
+    return {art,alt:d+' desks and '+s+' stools made with '+(12+e)+' planks.',stats:[['Desks',d],['Stools',s],['Wood used',12+e]],note:'A desk uses three planks and a stool uses one. With all wood in use, producing another desk means giving up three stools. This is the opportunity cost in this model.'}
+  })
+  const migration=model('geo-move','Two towns, one region','Follow changes in population as households move between two towns.','Send four households each way. Compare the number of moves with the net change.',[['From A to B',0,8,1,5,''],['From B to A',0,8,1,2,'']],(a,b)=>{
+    const town=(x,n,name,c)=>tag(x,41,150,name+' · '+n,c)+rep(n,i=>{
+      const u=x-71+47*(i%4),v=89+40*Math.floor(i/4)
+      return rect(u-14,v,28,20,white)+path('M'+(u-19)+' '+v+'l19-15 19 15Z',c)+rect(u-4,v+9,8,11,navy)
+    })
+    const art=sky()+hill+town(113,8-a+b,'Town A',green)+town(387,8-b+a,'Town B',navy)+rect(218,89,64,105,white,15)+txt(250,129,a+' →',green,18)+txt(250,166,'← '+b,ink,18)+tag(250,272,258,'16 households in total')
+    return {art,alt:'Town A has '+(8-a+b)+' households. Town B has '+(8-b+a)+'.',stats:[['Moves',a+b],['Change in A',b-a],['Change in B',a-b]],note:'Both towns start with eight households. Add arrivals and subtract departures for each town. Relocating within the region leaves its total unchanged, even when one town grows.'}
+  })
   const catalogue=window.newaySims;
   catalogue["Citizenship Education"]=g=>({
-    7:[vote,access,budget],8:[budget,vote,access],9:[access,sharing,vote,budget],10:[sharing,budget,vote,access]
+    7:[vote,access,budget,forum,sharing],8:[budget,vote,access,forum,sharing],9:[access,sharing,vote,budget,forum],10:[sharing,budget,vote,access,forum]
   })[g]||[vote,access,budget];
   catalogue.Economics=g=>({
-    9:[market,print,purchasing],10:[print,market,purchasing],11:[purchasing,market,print,lorenz],12:[lorenz,purchasing,market,print]
+    9:[market,print,purchasing,frontier,lorenz],10:[print,market,purchasing,frontier,lorenz],11:[purchasing,market,print,lorenz,frontier],12:[lorenz,purchasing,market,print,frontier]
   })[g]||[market,print,purchasing];
-  catalogue["Social Studies"]=g=>Number(g)===7?[density,scale,water]:[water,climate,density,scale];
+  catalogue["Social Studies"]=g=>Number(g)===7?[density,scale,water,migration,climate]:[water,climate,density,scale,migration];
   catalogue.Geography=g=>({
-    9:[climate,contour,density,scale],10:[water,contour,density,scale],11:[density,water,contour,climate],12:[contour,scale,climate,water,density]
+    9:[climate,contour,density,scale,migration],10:[water,contour,density,scale,migration],11:[density,water,contour,climate,migration],12:[contour,scale,climate,water,density]
   })[g]||[scale,climate,density];
 })();

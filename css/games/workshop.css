@@ -1,0 +1,37 @@
+/* Only the interactive workbench uses these rules. */
+.ws { container-type:inline-size; }
+.ws h2 { font:inherit;font-weight:900; margin:0 0 10px }
+.ws .ws-art { display:block; width:100%; max-height:32dvh; min-height:114px; border-radius:18px; overflow:hidden; margin:0 auto 12px }
+.ws-label,.ws-adjust,.ws-pair { display:flex; align-items:center; justify-content:space-between; gap:10px; font-weight:900 }
+.ws-label output,.ws-pair output { font:inherit; font-variant-numeric:tabular-nums; color:inherit; white-space:nowrap }
+.ws-adjust { margin:8px 0 }
+.ws-adjust input { width:100%; min-width:0; block-size:42px; margin:0; accent-color:#117667; cursor:pointer }
+.ws-adjust button,.ws-pair button { padding:0; min-height:40px; min-width:40px; font-size:21px; line-height:1; border-radius:12px }
+.ws-totals { font-size:clamp(.9rem,3.4cqi,1.1rem); text-align:center; font-weight:800; padding:8px; border:1px solid #749eae66; border-radius:13px; background:#42c6a418 }
+.ws-groups { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:center; margin:8px 0 12px; font-weight:900 }
+.ws-pair { margin-top:5px; justify-content:center; gap:5px }
+.ws-pair button { background:#d9f3ed; color:#124f50; border:1px solid #14676547 }
+.ws-pair button:enabled:hover {background:#b3dfdb}
+.ws-pair output { min-width:2ch }
+.ws input:focus-visible { outline-offset:0 }
+.ws-art .ws-water { animation:ws-rise .32s ease-out;transform-origin:bottom;transform-box:fill-box }
+.win .ws-art { outline:3px solid #229965 }
+@keyframes ws-charge { to {stroke-dashoffset:-17} }
+@keyframes ws-rise { from {transform:scaleY(.85)} }
+@container (max-width:365px) {
+ .ws-groups {display:flex; flex-direction:column;gap:0}
+ .ws-groups>div { display:flex; justify-content:space-between; align-items:center }
+ .ws .rowBtns {gap:6px}
+ .ws .rowBtns button {padding:10px 9px;white-space:normal}
+}
+@media(max-width:760px){.ws .ws-art{max-height:25dvh}.ws-groups{font-size:14px}.ws-pair button{min-height:36px;min-width:36px}}
+@media(prefers-reduced-motion:reduce){.ws-art *{animation:none!important}}
+.ws-words .ws-page {color:#152c4a;background:repeating-linear-gradient(#fffef6 0 29px,#d4e5ed 29px 30px);padding:18px 9px;border-left:5px solid #ff9c84;box-shadow:0 4px #d6cbb0;border-radius:6px 17px 17px 6px;margin:15px 0;text-align:center}
+.ws-tiles {display:flex;justify-content:center;flex-wrap:wrap;gap:7px; padding-bottom:8px}
+.ws-tiles button,.ws-tiles span{display:grid;place-items:center;width:clamp(36px,7.7cqi,48px);height:46px;background:#ffda82;color:#173554;box-shadow:0 3px #ce8f3e;font-size:1.48rem;border-radius:10px;font-weight:900}
+.ws-tiles button[disabled]{opacity:.29;box-shadow:none}
+.ws-page .ws-tiles button {background:#d5f4e0;box-shadow:0 3px #599578}
+.ws-page .ws-tiles .ws-edit{background:#ffd3cf;outline:2px solid #a1302d;color:#85231d}
+.ws-page .ws-tiles span{background:#e3edfa;border:2px dashed #6a849c;box-shadow:none}
+.ws-page small{font-size:.95rem;font-weight:800;overflow-wrap:anywhere}
+@media (max-width:420px){.ws-words .rowBtns{gap:6px}.ws-words .rowBtns button{padding:9px;font-size:14px}}

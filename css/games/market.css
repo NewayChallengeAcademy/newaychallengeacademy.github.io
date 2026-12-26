@@ -1,0 +1,61 @@
+/* The market scene shares Story Lab's full-screen landscape and reaction bubble. */
+.mk-market {
+  --mk-sky:#a4e2f8; --mk-haze:#ffefb7; --mk-sun:#fff7a4; --mk-ridge:#6baaa3;
+  --mk-hill:#a9d96d; --mk-road:#eab270; --mk-pill:#ffe7ac; --mk-copy:#513318;
+  color:inherit; font:750 clamp(.91rem,1.25vw,1.13rem)/1.47 Nunito,system-ui,sans-serif;
+  display:grid; gap:clamp(7px,1.3vh,14px); grid-template-columns:minmax(0,1fr);
+}
+:root[data-theme="dark"] .mk-market {
+  --mk-sky:#173c67; --mk-haze:#a1a6cb; --mk-sun:#fff4cc; --mk-ridge:#345e70;
+  --mk-hill:#2b6a5e; --mk-road:#906352; --mk-pill:#503c24; --mk-copy:#ffe3a3;
+}
+.mk-manifest,.mk-equation {display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;align-items:center}
+.mk-manifest span {background:var(--mk-pill);color:var(--mk-copy);padding:5px 11px;border-radius:10px}
+.mk-manifest b {margin-left:.2em}
+.mk-manifest output {font-variant-numeric:tabular-nums}
+.mk-picture {position:relative;border-radius:18px;overflow:hidden;isolation:isolate}
+.mk-art {display:block;width:100%;height:auto;aspect-ratio:600/268}
+.mk-picture button {position:absolute;top:2%;bottom:3%;width:48%;border:0;outline-offset:-4px;border-radius:16px;padding:0;background:none}
+.mk-picture .mk-pick {left:1%}
+.mk-picture .mk-undo {right:1%;top:29%}
+.mk-picture button:not(:disabled):hover {background:#ffffff18}
+.mk-picture button:focus-visible,.mk-controls button:focus-visible {outline:3px solid #2976ca;box-shadow:0 0 0 2px white}
+.mk-hand {pointer-events:none}
+.mk-picture button:not(:disabled) {touch-action:pan-y;cursor:grab}
+.mk-picture button:not(:disabled):active {cursor:grabbing}
+.mk-equation {justify-content:center;gap:5px 14px;min-height:2em}
+.mk-equation b {font-size:clamp(1.34rem,2vw,1.9rem);font-variant-numeric:tabular-nums;line-height:1.15}
+.mk-controls {display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:clamp(5px,.7vw,10px);padding-bottom:3px}
+.mk-controls button {
+  padding:8px 2px;min-height:46px;line-height:1.3;font-weight:850;
+  display:flex;align-items:center;justify-content:center;color:#132755;
+  background:#c9eee1;border:2px solid #20345a;border-radius:14px;box-shadow:0 3px #20345a;
+}
+.mk-controls .mk-back {background:#fff3d6}
+.mk-controls .mk-send {color:#fff;background:#08735f}
+.mk-controls button:not(:disabled):hover {filter:brightness(1.06);transform:translateY(-2px)}
+.mk-controls button:not(:disabled):active {transform:translateY(2px);box-shadow:0 1px #20345a}
+.mk-market.mk-done .mk-controls {display:none}
+.mk-done .mk-equation b {background:#cdf7db;color:#14573e;padding:4px 12px;border-radius:12px}
+@media(max-width:480px){
+  .mk-market {font-size:.88rem}
+  .mk-picture {border-radius:12px}
+  .mk-manifest span {padding:4px 7px}
+  .mk-controls button {font-size:.84rem;border-radius:10px}
+}
+@media(max-width:360px){.mk-controls button {font-size:.79rem}}
+@media(prefers-reduced-motion:no-preference) {
+  .mk-cloud {animation:mk-breeze 13s ease-in-out infinite alternate}
+  .mk-driver {animation:mk-nod 3.8s ease-in-out infinite}
+  .mk-done .mk-truck {animation:mk-drive 1.25s ease-in-out both}
+  .mk-done .mk-wheel {animation:mk-roll .9s .3s ease-in-out both}
+  @keyframes mk-breeze {to{transform:translateX(52px)}}
+  @keyframes mk-nod {0%,70%,100%{transform:translateY(0)}77%,90%{transform:translateY(-2px)}}
+  @keyframes mk-roll {to{transform:rotate(440deg)}}
+  @keyframes mk-drive {
+    0%{transform:translateX(0)}
+    18%{transform:translate(-9px,2px)}
+    48%{transform:translate(39px,-4px)}
+    100%{transform:translate(315px,0)}
+  }
+}

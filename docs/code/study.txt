@@ -15,7 +15,7 @@
     <title>Study space · Neway Challenge Academy</title>
     <script defer src="../js/offline.js"></script>
     <script defer src="../data/book-links.js"></script>
-<link rel="stylesheet" href="../css/sim-ui.css"><script defer src="../js/simulations/sim-ui.js"></script><script defer src="../js/simulations/circle-lab.js"></script><script defer src="../js/simulations/sim-creative.js"></script><script defer src="../js/simulations/sim-nature.js"></script><script defer src="../js/simulations/sim-physical.js"></script><script defer src="../js/simulations/sim-society.js"></script><script defer src="../js/simulations/sim-arts.js"></script>
+<link rel="stylesheet" href="../css/sim-ui.css"><script defer src="../js/simulations/sim-ui.js"></script><script defer src="../js/simulations/circle-lab.js"></script><script defer src="../js/simulations/sim-creative.js?v=stories2"></script><script defer src="../js/simulations/sim-nature.js?v=stories2"></script><script defer src="../js/simulations/sim-physical.js?v=stories2"></script><script defer src="../js/simulations/sim-society.js?v=stories2"></script><script defer src="../js/simulations/sim-arts.js?v=stories2"></script>
     <link rel="icon" href="../images/logo.jpg" />
     <link rel="stylesheet" href="../css/styles.css" />
     <link rel="stylesheet" href="../css/study-space.css" />

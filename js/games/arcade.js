@@ -17,6 +17,9 @@ supplement=(book)=>{
 }
 const unitsFor=b=>{let us=(window.NewayLessons[b.grade]||[]).filter(u=>u.bookId===b.id).sort((a,b)=>a.number-b.number);return us.length?us:[supplement(b)]}
 function special(b,u,q){
+ if(window.wordBindery?.isCopy(b,u,q))return 'spelling'
+ if(window.marketStory?.matches(b,u,q))return 'market'
+ if(window.newayWorkshop?.identify(b,u,q))return 'workshop'
  if(b.id==='g4-environmental-science'&&u.number===1)return 'map'
  if(b.subject==='Mathematics'){
  if(b.grade===1&&u.number===1)return 'bus'
@@ -32,6 +35,9 @@ function codeFor(u,i){
 }
 function titleFor(b,u,i){
  const q=u.questions[i],k=special(b,u,q)
+ if(k==='workshop')return window.newayWorkshop.title(window.newayWorkshop.identify(b,u,q),q)
+ if(k==='spelling')return window.wordBindery.title(q)
+ if(k==='market')return window.marketStory.title(q)
  if(k==='map')return ['የካርታ ቁልፍ','የካርታ ስኬል','አንጻራዊ አቀማመጥ','የካርታ ቁልፍ','የካርታ ስኬል','አንጻራዊ አቀማመጥ','ኮምፓስ','ኮምፓስ','አቅጣጫ'][i]
  if(k==='plant')return 'New shoots from rhizomes'
  if(k==='garden')return ['The school garden','The seedling nursery','The herb patch','The maize field','The onion patch','The bean garden','The school orchard','The coffee plot','The tomato harvest'][i]
@@ -91,6 +97,9 @@ $('askTop').onclick=()=>{if(curr)window.fieldAI(curr)}
 $('brand').onclick=()=>nav('grades')
 $('navOpen').onclick=()=>{
  $('navlinks').innerHTML=`<button data-jump="grades">${ico('grid')} Choose grade</button><button id="profileLink">${ico('user')} ${window.NewayVault.isOpen()?'My profile':'Sign up / Log in'}</button><button id="noteLink">${ico('notes')} My notes</button>
+ <button data-jump="play/g2-mathematics/2/0">${ico('star')} የፍራፍሬ ገበያ · Grade 2</button>
+ <button data-jump="play/g7-mathematics/1/0">${ico('star')} Festival badges · Grade 7</button>
+ <button data-jump="play/g10-physics/4/0">${ico('star')} Lantern parade · Grade 10</button>
  <button type="button" data-neway-settings>${ico('star')} AI &amp; voice</button>
  <a href="index.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/practice.html">${ico('check')} Practice</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
  $('profileLink').onclick=$('noteLink').onclick=()=>{$('side').close();notes()}
@@ -116,7 +125,8 @@ function chooseSubject(){
  function filter(){
  const term=$('search').value.toLowerCase().trim()
  filters.set(grade,$('search').value)
- const matches=booksHere.filter(b=>['it','ict'].includes(term)?b.subject==='Information Technology':(b.subject+' '+(b.subject==='Mathematics'?'maths ሒሳብ ሂሳብ':b.subject==='Amharic'?'አማርኛ':b.subject==='Environmental Science'?'አካባቢ ሳይንስ':b.subject==='Information Technology'?'ict it':'')).toLowerCase().includes(term))
+ const aliases={'Afaan Oromoo':'afan oromo afaan oromo oromoo', 'General Science':'science ሳይንስ', 'Performing and Visual Arts':'arts music pva', 'Career and Technical Education':'cte', 'Health and Physical Education':'hpe pe', 'English':'እንግሊዝኛ', 'Social Studies':'social science', 'Citizenship Education':'civics', 'Environmental Science':'environment አካባቢ ሳይንስ'}
+ const matches=booksHere.filter(b=>['it','ict'].includes(term)?b.subject==='Information Technology':(b.subject+' '+(aliases[b.subject]||'')+' '+(b.subject==='Mathematics'?'maths ሒሳብ ሂሳብ':b.subject==='Amharic'?'አማርኛ':b.subject==='Environmental Science'?'አካባቢ ሳይንስ':b.subject==='Information Technology'?'ict it':'')).toLowerCase().includes(term))
  $('subcount').textContent=(term?matches.length+' of ':'')+booksHere.length+' subjects'
  $('subjects').innerHTML=matches.map(b=>{let i=subjects.indexOf(b.subject),n=unitsFor(b).length,labs=window.newayLabUI?.models(b.subject,b.grade).length||0;return `<button class="subject" data-jump="subject/${b.id}"><span class="badge" style="--tint:${colors[i%12]}">${keys[i]}</span><span><strong>${esc(b.subject)}</strong><small>${n} ${n===1?'level':'levels'}${labs?' · '+labs+' simulations':''}</small></span><span class="push"></span>${ico('arrow')}</button>`}).join('')||'<p>No matches. Try another subject name.</p>'
  }
@@ -127,7 +137,7 @@ function chooseUnit(){
  app.innerHTML=`<section class="board">${heading(2)}<div class="sectionHead"><div><div class="overline">Grade ${grade} · Choose a unit${gallery?" or simulation":""}</div><h1>${esc(book.subject)}</h1></div>${ext(book.pdfUrl||book.sourceUrl,book.pdfUrl?'Textbook':'Book source')}</div>
  ${gallery}${gallery?'<h2 class="ns-lesson-title">Units</h2>':''}
  <div class="unitGrid">${us.map(u=>{let n=u.questions.filter((_,i)=>points[keyAt(u,i)]).length;return `<button class="unit" data-jump="unit/${book.id}/${u.number}"><span class="badge" style="--tint:${colors[(u.number-1)%12]}">${u.number}</span><span><strong>${esc(u.title)}</strong><small>Unit ${u.number} · Level ${u.number} · ${n}/${u.questions.length} complete${u.extra?' · Supplemental':''}</small></span><div class="push"></div>${ico('arrow')}</button>`}).join('')}</div>
- <h2>Extra Study Tools${gallery?" &amp; Simulations":""}</h2><p class="muted">Explore ${esc(book.subject)} on these external sites. Each opens in a new tab.</p>
+ <h2>Extra Study Tools${gallery?" &amp; Simulations":""}</h2><p class="muted">${esc(book.subject)} study sites · Each opens in a new tab.</p>
  <div class="resources">${links.map(l=>`<a class="repo" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><strong>${esc(l.title)}</strong><small>${esc(l.description)}</small></span><div class="push"></div>${ico('ext')}</a>`).join('')}</div></section>`
 }
 function chooseTopic(){
@@ -303,7 +313,14 @@ function play(i){
  curr.lesson={question:'How does a rhizome produce new shoots?',answer:'Buds at nodes along the underground stem can grow into shoots.',hint:'Look for the small buds on the horizontal stem.',explanation:'The shoots can become independent plants when the connecting rhizome dies. This is vegetative propagation. Grade 9 Biology, PDF page 86.'}
  }
  const [P,W]=lesson.question.match(/\d+/g)||[]
+ if(kind==='workshop'){
+  curr.workshop=window.newayWorkshop.identify(book,unit,lesson)
+  curr.visual=window.newayWorkshop.illustrate(curr)||curr.visual
+ }
  const custom={
+ spelling:kind==='spelling'?window.wordBindery.scene(lesson):null,
+ market:kind==='market'?window.marketStory.scene(lesson):null,
+ workshop:kind==='workshop'?window.newayWorkshop.scene(curr.workshop,lesson):null,
  map:['የከተማችን ካርታ','ሳራ አዲስ ነች። መንገዷን እንድታገኝ ካርታውን አሟሉ።'],
  garden:[title,`Our school has ${P} m of fencing and a garden ${W} m wide. Drag across the soil to use all the fencing. Then we can plant!`],
  bus:['የጠቦቶቹ ጉዞ','ጠቦቶቹን ወደ እርሻው እንውሰዳቸው። ከመነሳታችን በፊት በአውቶቡሱ ውስጥ ያሉትን ጠቦቶች እንቁጠር።'],
@@ -355,7 +372,7 @@ function play(i){
  scene.classList.remove('miss');scene.querySelector('.bench').classList.remove('shake')
  $('feedback').hidden=true;$('feedback').textContent=''
  }
- const games={garden,map:window.mapStory,bus:window.countStory,weather:window.tempStory,plant:window.plantStory,archive:archiveGame}
+ const games={spelling:window.wordBindery?.mount,workshop:window.newayWorkshop?.mount,market:window.marketStory,garden,map:window.mapStory,bus:window.countStory,weather:window.tempStory,plant:window.plantStory,archive:archiveGame}
  games[kind](root,curr,report)
 }
 if(!location.hash){
