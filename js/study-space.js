@@ -92,7 +92,7 @@
     const context = { grade: book.grade, subject: book.subject, unit: unit ? title(unit) : "" };
     window.newayStudyContext = unit?.local ? {...context,unit:""} : context;
     $("private").hidden = !vault.isOpen();
-    $("arcade").href = "../index.html?book=" + encodeURIComponent(book.id) +
+    $("arcade").href = "../games.html?book=" + encodeURIComponent(book.id) +
       (unit && !unit.local ? "&unit=" + encodeURIComponent(unit.id) : "");
     storage.write("neway-study-space", { book: book.id });
     if (unit) storage.write("neway-study-unit:" + book.id, unit.id);

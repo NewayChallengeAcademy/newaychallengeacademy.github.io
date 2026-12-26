@@ -51,7 +51,7 @@
     <a class="skip" href="#main">Skip to content</a>
     <header class="header">
       <div class="wrap navigation">
-        <a href="home.html" aria-label="Neway Challenge Academy home"
+        <a href="../index.html" aria-label="Neway Challenge Academy home"
           ><img
             class="logo"
             src="../images/logo.jpg"
@@ -69,8 +69,8 @@
           ☰
         </button>
         <nav id="navigation" aria-label="Main navigation">
-          <a href="../index.html">Story Lab</a>
-          <a href="home.html">Home</a>
+          <a href="../games.html">Story Lab</a>
+          <a href="../index.html">Home</a>
           <a href="school.html">Our school</a>
           <a href="news.html" aria-current="page">News &amp; events</a>
           <a href="library.html">Book library</a>

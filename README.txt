@@ -4,8 +4,8 @@ Windows
 1. Right-click the ZIP and select Extract All.
 2. Choose a new folder on your Desktop. Keep all files together.
 3. Double-click index.html and open it in Chrome or Edge.
-4. Select AI & voice to preview a voice or load a model. In a game,
-   open Book AI. On any school page, open Orbit and choose Grade & voice.
+4. Choose Study tools to open games, simulations, practice, notes or voice settings.
+5. Choose Meet Neway AI to ask a question on the homepage.
 
 Appearance
 The sun or moon button floats near the bottom. Tap it to choose Light,
@@ -39,8 +39,11 @@ Keep your old copy for access to notes stored there.
 
 Where to edit the site
 
-  index.html         Grade selector, stories and simulation entry point
-  pages/home.html    School homepage, also in the three-line menu
+  index.html         Original school homepage
+  site.js            Homepage, book filter and in-page tutor
+  styles.css         Original school fonts, layout and colors
+  games.html         Grade selector, stories and simulation entry point
+  pages/home.html    Additional school resources
   pages/             Library, news, study space, practice and other pages
   css/               Page styles and game styles
   js/                Site behaviour and separate feature folders

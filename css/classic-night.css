@@ -1,0 +1,79 @@
+/* Colour overrides for the original Neway school site. All measurements, fonts,
+   animation, responsive breakpoints and daylight colours come from styles.css. */
+@media screen {
+  :root[data-theme="dark"] {
+    --paper: var(--night-bg);
+    --ink: var(--night-text);
+    --muted: var(--night-muted);
+    --line: var(--night-line);
+    --pink: #ff9ec8;
+    --softpink: #45283e;
+    --classic-link: #adc5ff;
+    --classic-blue: #23365b;
+    --classic-green: #173e36;
+    --classic-field: #122033;
+    --classic-edge: #657c99;
+  }
+  :root[data-theme="dark"] ::selection { background-color: #375999; color: #fff }
+  :root[data-theme="dark"] .skip { color: var(--paper) }
+  :root[data-theme="dark"] .header { background-color: #0e1726f2 }
+  :root[data-theme="dark"] .navigation .logo { mix-blend-mode: normal; background-color: white }
+  :root[data-theme="dark"] .navigation .menu { color: white }
+  :root[data-theme="dark"] :is(.hero .eyebrow, .heading .eyebrow, .lab .eyebrow, .blue-text,
+      .hero h1>span, .mini-avatars, .text-button, .book a:not(.button), .circle-experiment>p,
+      #source-dialog a, .message a:not(.button)) { color: var(--classic-link) }
+  :root[data-theme="dark"] .hero h1>span::after { background-color: #933f69 }
+  :root[data-theme="dark"] :is(.hero-note, .circle-experiment small, .book-info>small) { color: var(--muted) }
+  :root[data-theme="dark"] .mini-avatars { background-color: var(--classic-blue) }
+  :root[data-theme="dark"] .hero-photo { border-color: #d6e2ef; box-shadow: 0 9px 0 #304450 }
+  :root[data-theme="dark"] .orbit { border-color: #697fa3 }
+  :root[data-theme="dark"] .stage.green,
+  :root[data-theme="dark"] .book:nth-child(3n+3) .cover {
+    background-color: var(--classic-green); color: #a2f1cb;
+  }
+  :root[data-theme="dark"] .stage.blue,
+  :root[data-theme="dark"] .cover {
+    background-color: var(--classic-blue); color: #c2d3ff;
+  }
+  :root[data-theme="dark"] .stage.pink,
+  :root[data-theme="dark"] .book:nth-child(3n+2) .cover {
+    background-color: var(--softpink); color: #ffc2de;
+  }
+  :root[data-theme="dark"] .closing>span { color: var(--night-accent) }
+
+  /* Discovery experiment and the in-page tutor */
+  :root[data-theme="dark"] .lab { background-color: #1f2642; border-color: #39456a }
+  :root[data-theme="dark"] .circle-board { background-image: radial-gradient(#52628a 1px,transparent 1px) }
+  :root[data-theme="dark"] .circle-board>div { border-color: #91acff }
+  :root[data-theme="dark"] .circle-experiment input[type="range"] { accent-color: #98b7ff }
+  :root[data-theme="dark"] .ai-section { background-color: #12224a }
+  :root[data-theme="dark"] :is(.chat-card, .filters, .book, .empty, #source-dialog, #photo-dialog) {
+    background-color: var(--night-surface);
+  }
+  :root[data-theme="dark"] :is(.welcome, .message, .prompts button, .close, .button.outline) {
+    background-color: var(--night-raised);
+  }
+  :root[data-theme="dark"] :is(.prompts button, .button.outline) { border-color: var(--classic-edge) }
+  :root[data-theme="dark"] .button.outline { color: var(--classic-link) }
+  :root[data-theme="dark"] .prompts button:hover { background-color: var(--softpink) }
+  :root[data-theme="dark"] .message.user { background-color: var(--classic-blue) }
+  :root[data-theme="dark"] .message.notice { background-color: var(--softpink); color: #ffc2de }
+  :root[data-theme="dark"] .message small { color: #c5d3e6 }
+  :root[data-theme="dark"] :is(.chat-options select, #chat-form textarea, .filters input, .filters select,
+      .circle-experiment input[type="number"]) {
+    color: var(--ink); background-color: var(--classic-field); border-color: var(--classic-edge);
+  }
+  :root[data-theme="dark"] :is(.filters input, #chat-form textarea, .circle-experiment input)::placeholder {
+    color: var(--muted);
+  }
+  :root[data-theme="dark"] :is(#source-dialog, #photo-dialog)::backdrop { background-color: #020b19d9 }
+
+  /* Code viewer */
+  :root[data-theme="dark"] main.wrap>.eyebrow { color: var(--classic-link) }
+  :root[data-theme="dark"] .code-tabs button:not([aria-pressed="true"]) {
+    background-color: var(--night-raised); color: var(--ink);
+  }
+}
+@media screen and (max-width:750px) {
+  :root[data-theme="dark"] .navigation nav { background-color: var(--night-surface) }
+}

@@ -112,13 +112,13 @@
     function bounds() {
       const pad = 12;
       const width = root.clientWidth;
-      const left = document.getElementById('field-shortcut')?.getBoundingClientRect();
+      const left = document.querySelector('#field-shortcut, #study-launch')?.getBoundingClientRect();
       const right = document.getElementById('orbit-button')?.getBoundingClientRect();
       const min = left?.width ? left.right+10 : pad;
       const max = (right?.width ? right.left-10 : width-pad) - trigger.offsetWidth;
       const centre = (width-trigger.offsetWidth)/2;
       if (min>=max) return {min:centre,max:centre,home:centre};
-      return {min,max,home:left?.width ? (width<600 ? clamp(centre,min,max) : min) : max};
+      return {min,max,home:left?.width && !document.getElementById("study-launch") ? (width<600 ? clamp(centre,min,max) : min) : max};
     }
     function place() {
       const {min,max,home} = bounds();

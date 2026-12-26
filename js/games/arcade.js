@@ -92,7 +92,7 @@ $('brand').onclick=()=>nav('grades')
 $('navOpen').onclick=()=>{
  $('navlinks').innerHTML=`<button data-jump="grades">${ico('grid')} Choose grade</button><button id="profileLink">${ico('user')} ${window.NewayVault.isOpen()?'My profile':'Sign up / Log in'}</button><button id="noteLink">${ico('notes')} My notes</button>
  <button type="button" data-neway-settings>${ico('star')} AI &amp; voice</button>
- <a href="pages/home.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/practice.html">${ico('check')} Practice</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
+ <a href="index.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/practice.html">${ico('check')} Practice</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
  $('profileLink').onclick=$('noteLink').onclick=()=>{$('side').close();notes()}
  $('side').showModal()
 }
