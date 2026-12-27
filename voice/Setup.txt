@@ -1,0 +1,47 @@
+Qwen3-TTS for Neway
+
+Use this optional reader on a capable computer. The regular site works
+without setup. The ZIP includes the connector. The model downloads separately.
+
+Windows
+1. Extract the whole Neway ZIP. Install 64-bit Python 3.12 if needed.
+2. Open the voice folder and double-click Start-reader.cmd. The first run
+   will ask before installing packages and downloading the open model.
+3. Wait for the browser to open. In Neway, open AI & voice, choose Connect
+   under Qwen3-TTS, choose a speaker and press Preview. Use the speaker
+   next to an English answer to read it aloud.
+4. Leave the terminal open while listening. Press Ctrl+C to shut it down.
+
+Other systems
+Open a terminal in the extracted voice folder with Python 3.12 installed.
+Run these commands once.
+
+  python3 -m venv ~/.neway-reader
+  ~/.neway-reader/bin/python -m pip install -r requirements.txt
+
+Start the reader each time with this command.
+
+  ~/.neway-reader/bin/python reader.py
+
+How it works
+The reader uses Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice on the local CPU.
+Allow several GB of free storage and RAM for Python, PyTorch and model files.
+A first run needs internet. The first sentence may take a while to play.
+The voice is a separate process from the optional Phi tutor. Load just
+one on computers with limited memory. There is no paid API key.
+
+Only press Connect on a computer where you started the Neway reader.
+The local server binds to 127.0.0.1 port 8765. It accepts speech requests
+from its own page and the school GitHub Pages origin. Browsers may block
+local access from the public website or an index.html opened directly.
+Use the http://127.0.0.1:8765/ window that opens with the reader instead.
+Reconnect when you change pages. The public site and local window have
+separate notes and preferences. Your original notes stay where you saved them.
+
+Only text for English playback is sent to the local reader. The reader has
+no upload or microphone route. Other languages use available device voices.
+The speech model can mispronounce words. Check the written answer.
+
+Model information
+https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice
+https://pypi.org/project/qwen-tts/

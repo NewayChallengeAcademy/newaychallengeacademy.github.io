@@ -642,7 +642,7 @@
     }
     const actions = document.createElement("div");
     actions.className = "orbit-answer-actions";
-    const reader = extras.reader(actions,reply.answer,/[ሀ-ፚ]/.test(reply.answer)?"am":"en");
+    const reader = extras.reader(actions,reply.answer,/[ሀ-ፚ]/.test(reply.answer)?"am":/af[ao]+n\s*orom/i.test(context.subject)||reply.lang==="om"?"om":"en");
     actions.append(copyAnswer(reply));
     bubble.append(actions);
     if(existing) return reader;
@@ -832,12 +832,12 @@
       // The built-in answer has priority. Keep the original Google form even
       // when an optional explanation is available. Never send notes or chat history.
       if (reply.lookup && !reply.tool?.endsWith("Book & practice search") &&
-          !image && window.NewayGemma?.ready && !started && !signal.aborted) {
+          !image && window.NewayPhi?.ready && !started && !signal.aborted) {
         waiting.firstChild.textContent="Thinking on this device";
-        const more=await extras.backup(question,"Grade "+studyGrade+" • "+level.value,signal);
+        const more=await extras.backup(question,"Grade "+studyGrade+" • "+level.value+" • "+(context.subject||"")+" • "+(context.unit||""),signal);
         if (signal.aborted || request!==controller) return;
         if (more) {
-          reply.tool=window.NewayGemma.label+" · Check with your book";
+          reply.tool=window.NewayPhi.label+" · Check with your book";
           reply.answer=more;
         }
       }
@@ -845,7 +845,7 @@
       const audioReader=showReply(reply, started ? waiting : undefined);
       remember(question, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
-        if (window.NewaySpeech?.ready) audioReader.read();
+        if (window.NewayQwen?.ready || window.NewaySpeech?.ready) audioReader.read();
         else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);
       }
     } catch (error) {

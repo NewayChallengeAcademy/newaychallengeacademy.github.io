@@ -12,7 +12,7 @@
    const sims=models(book.subject,book.grade)
    if(!sims.length)return ''
    return `<section class="ns-list"><div class="ns-title">${titleIcon}<h2>Simulations</h2><small>${sims.length} offline</small></div>
-   <div class="ns-tiles" style="--count:${sims.length}">${sims.map(m=>{
+   <div class="ns-tiles" style="--count:${Math.min(4,sims.length)}">${sims.map(m=>{
      const art=m.draw(...initial(m)).art
      const attr=mode==='arcade'?'data-jump="sim/'+book.id+'/'+m.id+'"':'data-open-model="'+m.id+'"'
      return `<button type="button" class="ns-tile" ${attr} aria-label="Open ${esc(m.title)}" title="${esc(m.description)}"><div class="ns-thumb"><svg viewBox="0 0 500 300" aria-hidden="true">${art}</svg><span aria-hidden="true">▶</span></div><div class="ns-caption"><b>${esc(m.title)}</b><small>${esc(m.description)}</small></div></button>`
@@ -42,7 +42,7 @@
      sliders.forEach((input,i)=>{
        const bound=m.max?.(i,args)
        if(bound!=null){input.max=bound;args[i]=+input.value}
-       const reading=args[i]+(m.controls[i][5]||'')
+       const reading=m.valueText?.(i,args[i])??(args[i]+(m.controls[i][5]||''))
        numbers[i].textContent=reading
        input.setAttribute('aria-valuetext',reading)
      })

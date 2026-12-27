@@ -55,7 +55,7 @@
     const language=/[ሀ-ፚ]/.test(message)?'am':lang;
     const refresh=()=>{
       if(!source)return;
-      source.textContent=window.NewaySpeech?.ready&&language==='en'?voices.get(choice):'Device voice';
+      source.textContent=window.NewayQwen?.ready&&language==='en'?'Qwen3-TTS · '+window.NewayQwen.voice:window.NewaySpeech?.ready&&language==='en'?voices.get(choice):'Device voice';
     };
     refresh();
     function read(){
@@ -72,7 +72,7 @@
       window.NewaySpeech.speak(message,{
         lang:language,voice:choice,speed:Number(document.getElementById('orbit-speed')?.value)||1,
         onstart(){if(active===job){feedback.textContent='';setState('playing')}},
-        onfallback(){if(active===job&&source)source.textContent='Device voice'},
+        onfallback(reason){if(active===job){refresh();if(reason?.includes('Qwen')){feedback.textContent=reason;panel?.sync?.();}else if(source)source.textContent='Device voice'}},
         onend(){job.finish()},onerror(){job.finish(true)}
       }).catch(()=>job.finish(true));
     }
@@ -103,7 +103,7 @@
       const line=node('div',wrap,'nl-controls');
       const go=button(line,'nl-download',download,load);
       go.prepend(svg(['M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],17));actions.push(go);
-      const percent=node('span',line,'nl-size',kind==='voice'?'≈ 92 MB':engine?.size||'≈ 1.5 GB');
+      const percent=node('span',line,'nl-size',kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.2 GB');
       const bar=node('progress',wrap,'nl-progress');bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label',download);
       const status=node('p',wrap,'nl-status',idle);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
       const unsupported=!engine||(kind==='ai'&&!engine.supported);
@@ -112,7 +112,7 @@
         status.textContent=kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The built-in helper is still available.':'Use the device reader in this browser.';
       }
       const release=kind==='ai'?button(line,'nl-unload','Unload',()=>{
-        engine.stop();go.hidden=false;percent.textContent=engine.size;release.hidden=true;bar.hidden=true;status.textContent='Local AI is off. Your browser may keep a cached copy.';go.lastChild.textContent='Load backup';
+        engine.stop();go.hidden=false;percent.textContent=engine.size;release.hidden=true;bar.hidden=true;status.textContent='Local AI is off. Your browser may keep a cached copy.';go.lastChild.textContent='Load Phi-4-mini';
       }):null;
       if(release)release.hidden=true;
       statusCards.push(()=>{
@@ -140,11 +140,11 @@
           });
           if(!engine.ready)throw Error();
         }catch(err){
-          go.lastChild.textContent='Try again';percent.textContent=kind==='voice'?'≈ 92 MB':engine?.size||'≈ 1.5 GB';
+          go.lastChild.textContent='Try again';percent.textContent=kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.2 GB';
           status.textContent=kind==='ai'?
             (err?.name==='AbortError'?'Download stopped. The built-in helper is still available.':
               err?.message?.endsWith('The built-in study helper is still available.')?err.message:
-              'Gemma could not load. Check WebGPU, memory and your connection. Built-in answers are still on.'):
+              'Phi-4-mini could not load. Check WebGPU, memory and your connection. Built-in answers are still on.'):
             'Couldn’t load the voices. Check your connection or use the device reader.';
         }finally{
           if(release){release.textContent='Unload';release.hidden=!engine.ready}
@@ -153,7 +153,43 @@
         }
       }
     }
-    const v=card('Read aloud',wave(),'Choose one of six English voices. The device reader handles other languages and works without the pack when available.');
+    const g=card(window.NewayPhi?.label||'Phi-4-mini (3.8B)',ai(),'Optional 4-bit helper for unanswered questions. Needs WebGPU with 16-bit support. Estimated GPU memory is 3.4 GB with a 4,096-token limit. Check answers against your book.');
+    control(g,window.NewayPhi,'ai','Load Phi-4-mini','Use Wi-Fi for this large download.');
+    const qwen=window.NewayQwen;
+    let onQwen=()=>{};
+    if(qwen){
+      const q=card('Qwen3-TTS',wave(),'Read English answers aloud with a voice running on this computer. Start the local reader before connecting.');
+      const options=node('div',q,'nl-options');
+      const speaker=node('select',options,'nl-select');
+      speaker.setAttribute('aria-label','Qwen3-TTS voice');
+      for(const name of qwen.voices)node('option',speaker,'',name).value=name;
+      speaker.value=qwen.voice;
+      const preview=reader(options,'At Neway, every question starts a new adventure.','en',false);
+      const toolbar=node('div',q,'nl-controls');
+      let connected=false;
+      const action=button(toolbar,'nl-download','Connect',async()=>{
+        stop();
+        if(qwen.ready){qwen.disconnect();sync();return}
+        action.disabled=true;status.textContent='Checking this computer…';
+        try{await qwen.connect();sync()}
+        catch{sync();status.textContent='Couldn’t reach the reader. Start voice/reader.py from your extracted ZIP, then connect in the window it opens.'}
+        finally{action.disabled=false}
+      });
+      const guide=node('a',toolbar,'nl-status','Setup instructions ↗');
+      guide.href=(location.pathname.includes('/pages/')?'../':'')+'voice/Setup.txt';
+      guide.target='_blank';guide.rel='noopener noreferrer';
+      const status=node('p',q,'nl-status');status.setAttribute('role','status');
+      function sync(){
+        connected=qwen.ready;onQwen();
+        action.textContent=connected?'Disconnect':'Connect';
+        preview.play.disabled=!connected;
+        status.textContent=connected?'English replies use Qwen3-TTS · '+qwen.voice+'.':'Off · Uses the optional local voice service. No API key needed.';
+        refreshReaders();
+      }
+      speaker.onchange=()=>{stop();qwen.select(speaker.value);sync()};
+      statusCards.push(sync);sync();
+    }
+    const v=card('Other voices',wave(),'Choose one of six lighter English voices when Qwen3-TTS is off. The device reader handles other languages and works without the pack when available.');
     const group=node('div',v,'nl-options');
     const select=node('select',group,'nl-select');select.setAttribute('aria-label','English reading voice');
     for(const [label,prefix] of [['Female','af'],['Male','am']]){
@@ -161,16 +197,15 @@
       for(const [id,name] of voices)if(id.startsWith(prefix)){const item=node('option',o,'',name);item.value=id}
     }
     select.value=choice;
-    reader(group,'Welcome to Neway. Let’s explore a lesson together.','en',false);
+    const light=reader(group,'Welcome to Neway. Let’s explore a lesson together.','en',false);
+    onQwen=()=>{light.play.disabled=select.disabled=!!qwen?.ready};statusCards.push(onQwen);
     select.onchange=()=>{
       stop();choice=select.value;
       try{localStorage.setItem('neway.voice.id',choice)}catch{}
       refreshReaders();statusCards.forEach(fn=>fn());
     };
-    control(v,window.NewaySpeech,'voice','Download voices','Preview uses your device until Kokoro is ready.');
-    const g=card(window.NewayGemma?.label||'Gemma 2 2B',ai(),'Optional 4-bit helper for unanswered questions. Needs WebGPU. Estimated GPU memory is 2.5 GB with a 4,096-token limit. Check answers against your book.');
-    control(g,window.NewayGemma,'ai','Download backup AI','Use Wi-Fi for this large download.');
-    node('p',body,'nl-foot','Downloads come from jsDelivr, Hugging Face and the WebLLM project. Models run on this device. Reopen a model on each new page to use its cached files when available.');
+    control(v,window.NewaySpeech,'voice','Download voices','Use the device voice or load the smaller Kokoro pack.');
+    node('p',body,'nl-foot','Browser downloads come from jsDelivr, Hugging Face and WebLLM. Models run on this device. Reopen a model on each new page to use its cached files when available.');
     d.addEventListener('close',stop);
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
     d.sync=()=>{select.value=choice;statusCards.forEach(fn=>fn())};
@@ -182,14 +217,14 @@
     panel.sync();if(!panel.open)panel.showModal();
   }
   async function backup(question,context,signal){
-    const engine=window.NewayGemma;
+    const engine=window.NewayPhi;
     if(!engine?.ready||signal?.aborted||typeof question!=='string'||!question.trim())return null;
     let timer;
     const cancel=()=>engine.stop();
     try{
       signal?.addEventListener('abort',cancel,{once:true});
       const result=await Promise.race([engine.ask(question.slice(0,480),String(context).slice(0,900)),
-        new Promise(resolve=>{timer=setTimeout(()=>{cancel();resolve('')},30000)})]);
+        new Promise(resolve=>{timer=setTimeout(()=>{cancel();resolve('')},90000)})]);
       return !signal?.aborted&&typeof result==='string'&&result.trim()?result.trim().slice(0,2800):null;
     }catch{return null}
     finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}

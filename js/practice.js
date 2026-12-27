@@ -149,7 +149,7 @@
     fillBooks();
     renderPicker();
   };
-  function renderPicker() {
+  function renderPicker(keepNotes = false) {
     show("picker");
     const book = catalog.find((b) => b.id === $("practice-book").value),
       list = units.filter((u) => u.bookId === book.id).sort((a, b) => a.number - b.number),
@@ -157,16 +157,21 @@
     $("practice-title").textContent = `${book.subject} · Grade ${book.grade}`;
     $("coverage").textContent = `${count} ready ${count === 1 ? "unit" : "units"}`;
     $("coverage-note").textContent = count
-      ? "Choice → Blanks → Short answers → Matching → Workouts. Only applicable sections appear."
+      ? "Pick 10–40 questions. Longer rounds include labeled review from other units of this subject. Personal sets use your own cards only."
       : "Add notes from your assigned book below to practise this subject.";
-    $("notes-form").reset();
-    $("notes-status").textContent = "";
+    if (keepNotes !== true) {
+      $("notes-form").reset();
+      $("notes-status").textContent = "";
+    }
     const grid = $("unit-grid");
     grid.replaceChildren();
-    $("notes-panel").open = !count || location.hash === "#notes-panel";
+    if (keepNotes !== true) $("notes-panel").open = !count || location.hash === "#notes-panel";
+    const limit = Number($("limit").value) || 20;
     for (const unit of list) {
       const available = unit.questions.length > 0,
-        button = el("button", undefined, "unit-card");
+        button = el("button", undefined, "unit-card"),
+        localCount = Math.min(unit.questions.length,limit),
+        size = unit.local ? localCount : limit;
       button.type = "button";
       button.disabled = !available;
       button.append(
@@ -176,7 +181,7 @@
         el(
           "p",
           available
-            ? `${unit.questions.length} questions · ${unit.local ? "My notes" : unit.coverage === "Supplementary practice" ? "Supplementary practice" : unit.variants ? "Includes repeat drills" : unit.coverage === "Text recall" ? "Reading recall" : "Unit practice"}${unit.pages ? " · Book pp. " + unit.pages : ""}`
+            ? `${size} questions · ${size>localCount ? localCount+" here + "+(size-localCount)+" review" : unit.local ? "My notes" : unit.supplement ? "Supplementary practice" : unit.coverage === "Text recall" ? "Reading recall" : "Unit practice"}${unit.pages ? " · Book pp. " + unit.pages : ""}`
             : "A checked question set is still needed.",
         ),
         el("span", available ? "Start this unit →" : "Not ready yet", "unit-go"),
@@ -251,7 +256,7 @@
       ready.some((u) => u.id === s.unitId) &&
       Array.isArray(s.deck) &&
       s.deck.length > 0 &&
-      s.deck.length <= 30 &&
+      s.deck.length <= 40 &&
       Number.isInteger(s.index) &&
       s.index >= 0 &&
       s.index < s.deck.length &&
@@ -290,7 +295,7 @@
     renderQuestion();
   }
   function showHintLabel() {
-    const am = currentUnit().language === "Amharic";
+    const am = (state.deck[state.index].sourceLanguage || currentUnit().language) === "Amharic";
     $("show-hint").textContent = $("hint-text").hidden
       ? am
         ? "ፍንጭ ይፈልጋሉ?"
@@ -300,12 +305,13 @@
         : "Hide hint";
   }
   function renderQuestion() {
-    const am = currentUnit().language === "Amharic";
     const item = state.deck[state.index],
+      lang = item.sourceLanguage || currentUnit().language,
+      am = lang === "Amharic",
       record = state.records[state.index];
     selected = record?.answer || "";
     $("session-label").textContent =
-      `${currentUnit().title} · ${state.level || "practice"}${state.review ? " · Mistake review" : ""}`;
+      `${item.reviewUnit ? "Review · "+item.reviewUnit : currentUnit().title} · ${state.level || "practice"}${state.review ? " · Mistake review" : ""}`;
     $("question-count").textContent = `Question ${state.index + 1} of ${state.deck.length}`;
     $("score-count").textContent = `${score()} correct`;
     const bar = document.querySelector(".quiz-progress");
@@ -330,7 +336,7 @@
     $("question-title").lang =
       $("hint-text").lang =
       $("answer-options").lang =
-        am ? "am" : "";
+        am ? "am" : lang === "Afaan Oromoo" ? "om" : "";
     $("question-title").textContent = item.display;
     const options = $("answer-options");
     options.className = item.type === "tf" ? "answer-options tf-options" : "answer-options";
@@ -453,6 +459,7 @@
       `Correct answer: ${item.type === "match" ? item.pairs.map((p) => p.answer).join(" · ") : item.accepted[0]}`;
     $("explanation").textContent = item.explanation;
     const b = currentBook();
+    $("read-book").hidden = !!b.reflection;
     $("read-book").textContent = b.referenceCopy?.partial
       ? "Open textbook excerpt ↗"
       : "Revisit your textbook ↗";
@@ -559,6 +566,7 @@
   });
   $("back-to-units").addEventListener("click", renderPicker);
   $("practice-book").addEventListener("change", renderPicker);
+  $("limit").addEventListener("change", () => renderPicker(true));
   $("resume-quiz").addEventListener("click", () => {
     const saved = savedQuiz();
     if (validSaved(saved)) {
@@ -633,13 +641,13 @@
     const status = $("notes-status");
     if (
       !title ||
-      pairs.length < 4 ||
-      pairs.length > 30 ||
+      pairs.length < 10 ||
+      pairs.length > 40 ||
       pairs.some((p) => p.length !== 2 || !p[0] || !p[1]) ||
       new Set(pairs.map((p) => Q.normalize(p[0]))).size !== pairs.length ||
       new Set(pairs.map((p) => Q.normalize(p[1]))).size !== pairs.length
     ) {
-      status.textContent = "Use 4–30 unique term | clue pairs, one per line.";
+      status.textContent = "Use 10–40 unique term | clue pairs, one per line.";
       return;
     }
     const id = "notes-" + bookId + "-" + Date.now();

@@ -2,19 +2,19 @@
 (() => {
   'use strict';
 
-  // One pinned 4-bit model. WebLLM estimates 2508.75 MB at 4096 tokens.
+  // One pinned 4-bit model. WebLLM estimates 3437.58 MB at 4096 tokens.
   // This leaves headroom for the loader and browser. Browsers expose no
   // reliable app-wide meter or hard limit on RAM consumed by the GPU driver.
-  const MODEL = 'gemma-2-2b-it-q4f32_1-MLC';
-  const LABEL = 'Gemma 2 2B';
+  const MODEL = 'Phi-4-mini-instruct-q4f16_1-MLC';
+  const LABEL = 'Phi-4-mini (3.8B)';
   const SOURCE = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
   const MODEL_URL = 'https://huggingface.co/mlc-ai/' + MODEL;
-  const BUFFER_BYTES = 294912000; // Largest quantized embedding, 256000 × 2304 × 4 bits.
-  const DOWNLOAD_BYTES = 1700000000; // Includes storage margin for tokenizer and runtime.
-  const MODEL_LIMIT_MB = 3000;
+  const BUFFER_BYTES = 307298304; // Conservative allowance for the quantized 200064 × 3072 embedding.
+  const DOWNLOAD_BYTES = 2500000000; // Includes storage margin for tokenizer and runtime.
+  const MODEL_LIMIT_MB = 3900;
   const MAX_CONTEXT = 4096;
   const MAX_REPLY = 280;
-  const MODEL_LIB = 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/gemma-2-2b-it-q4f32_1_cs1k-webgpu.wasm';
+  const MODEL_LIB = 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/Phi-4-mini-instruct-q4f16_1_cs1k-webgpu.wasm';
   let loading = null, current = null, answering = false;
 
   const tutor = [
@@ -32,7 +32,7 @@
   function unavailable() {
     if (window.isSecureContext === false || typeof navigator.gpu?.requestAdapter !== 'function' ||
         typeof WebAssembly !== 'object' || typeof AbortController !== 'function')
-      return 'Gemma needs WebGPU in a secure browser.';
+      return 'Phi-4-mini needs WebGPU in a secure browser.';
     // deviceMemory is an approximate total, not a reading of available VRAM.
     if (navigator.deviceMemory != null && navigator.deviceMemory <= 4)
       return 'This device reports too little memory for a local model.';
@@ -44,7 +44,7 @@
     if (!navigator.locks?.request) return;
     return new Promise((resolve, reject) => {
       navigator.locks.request('neway-local-tutor', {ifAvailable:true}, lock => {
-        if (!lock) return reject(failure('Unload Gemma in your other school tab first.'));
+        if (!lock) return reject(failure('Unload Phi-4-mini in your other school tab first.'));
         if (session.released) return reject(new DOMException('Cancelled','AbortError'));
         return new Promise(unlock => { session.unlock = unlock; resolve(); });
       }).catch(() => reject(failure('The browser cannot reserve a local model session.')));
@@ -61,8 +61,8 @@
     if (/out.of.memory|memory|allocation|device.lost|buffer.size|GPUDevice/i.test(msg))
       return failure('There is not enough available graphics memory. Close other tabs and try again.');
     if (/QuotaExceeded|storage|quota/i.test(msg) || error?.name === 'QuotaExceededError')
-      return failure('Make more space in browser storage before loading Gemma.');
-    return failure('Gemma is unavailable. Check your internet connection and WebGPU support.');
+      return failure('Make more space in browser storage before loading Phi-4-mini.');
+    return failure('Phi-4-mini is unavailable. Check your internet connection and WebGPU support.');
   }
 
   function release(session) {
@@ -122,6 +122,8 @@
     check();
     if (!adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter)
       throw failure('No compatible hardware WebGPU adapter was found.');
+    if (!adapter.features?.has('shader-f16'))
+      throw failure('Phi-4-mini requires 16-bit WebGPU support on this device.');
     const limits = adapter.limits;
     if (!limits || !(limits.maxStorageBufferBindingSize >= BUFFER_BYTES) || !(limits.maxBufferSize >= BUFFER_BYTES))
       throw failure('This graphics adapter cannot fit the model buffers.');
@@ -131,7 +133,7 @@
     check();
     const record = webllm.prebuiltAppConfig?.model_list?.find(item => item.model_id === MODEL);
     if (!record || record.model !== MODEL_URL || record.model_lib !== MODEL_LIB)
-      throw failure('The expected Gemma model was not found in this version of WebLLM.');
+      throw failure('The expected Phi-4-mini model was not found in this version of WebLLM.');
 
     if (!Number.isFinite(record.vram_required_MB) || record.vram_required_MB <= 0 ||
         record.vram_required_MB > MODEL_LIMIT_MB || record.overrides?.context_window_size !== MAX_CONTEXT)
@@ -153,7 +155,7 @@
         'Browser storage lookup took too long.').catch(() => null);
       check();
       if (estimate?.quota > 0 && estimate.quota - (estimate.usage || 0) < DOWNLOAD_BYTES)
-        throw failure('Allow 1.7 GB of free browser storage before downloading Gemma.');
+        throw failure('Allow 2.5 GB of free browser storage before downloading Phi-4-mini.');
     }
     report(0.02, cached ? 'Loading saved model…' : 'Preparing download…');
     check();
@@ -162,7 +164,7 @@
       initProgressCallback: ({progress: ratio}) => {
         if (session.released || current === session || !Number.isFinite(ratio)) return;
         const share = Math.max(0, Math.min(1, ratio));
-        report(0.02 + 0.97 * share, share >= 0.99 ? 'Starting Gemma…' :
+        report(0.02 + 0.97 * share, share >= 0.99 ? 'Starting Phi-4-mini…' :
           (cached ? 'Loading saved model…' : 'Loading model files…'));
       }
     });
@@ -199,13 +201,13 @@
   function clean(value, limit) {
     return String(value || '').slice(0,limit)
       .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, ' ')
-      .replace(/<\|?\/?(?:turn|start_of_turn|end_of_turn|think|channel|tool_call|bos|eos)\|?>/gi,' ')
+      .replace(/<\|?\/?(?:system|user|assistant|end|endoftext|turn|start_of_turn|end_of_turn|think|channel|tool_call|bos|eos)\|?>/gi,' ')
       .trim();
   }
 
   async function ask(question, contextString = '') {
     const session = current;
-    if (!session) throw failure('Gemma has not been loaded.');
+    if (!session) throw failure('Phi-4-mini has not been loaded.');
     if (answering) throw failure('Another explanation is still being prepared.');
     const q = clean(question, 800), context = clean(contextString, 1100);
     if (!q) throw failure('Type a study question first.');
@@ -217,13 +219,13 @@
           {role:'user', content:JSON.stringify({lesson:context,question:q})}
         ],
         temperature:0.25, max_tokens:MAX_REPLY, stream:false
-      }), 90000, 'Gemma took too long to answer.');
+      }), 90000, 'Phi-4-mini took too long to answer.');
       if (session !== current) throw new DOMException('Cancelled','AbortError');
       const content = reply?.choices?.[0]?.message?.content;
       const answer = typeof content === 'string' ? clean(content
         .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'')
         .replace(/<\|channel>thought[\s\S]*?(?:<channel\|>|$)/gi,''), 2400) : '';
-      if (!answer) throw failure('Gemma returned an empty reply.');
+      if (!answer) throw failure('Phi-4-mini returned an empty reply.');
       return answer;
     } catch (error) {
       if (current !== session) throw new DOMException('Cancelled', 'AbortError');
@@ -235,11 +237,11 @@
   }
 
   window.addEventListener('pagehide', stop);
-  window.NewayGemma = Object.freeze({
+  window.NewayPhi = Object.freeze({
     load, ask, stop,
     get ready() { return current !== null; },
     get label() { return LABEL; },
-    get size() { return '≈ 1.5 GB'; },
+    get size() { return '≈ 2.2 GB'; },
     get unavailable() { return unavailable(); },
     get supported() { return !unavailable(); }
   });

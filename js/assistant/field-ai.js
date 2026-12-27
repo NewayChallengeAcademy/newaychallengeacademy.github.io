@@ -478,12 +478,12 @@
         active=picked;
         if(kind==="question"&&!picked&&!excerpt&&typeof window.fieldWebSearch==="function"&&window.newayAutomaticSearch===true)await online(el);
         else if(kind==="lookup")lookup(el);
-        else if(kind==="question"&&!picked&&!excerpt&&window.NewayGemma?.ready&&!ctx.bookOnly) {
+        else if(kind==="question"&&!picked&&!excerpt&&window.NewayPhi?.ready&&!ctx.bookOnly) {
           const detail=await window.NewayExtras.backup(query,
             "Grade "+grade+", "+publicTopic+". Use "+({en:"English",am:"Amharic",om:"Afaan Oromoo"})[lang]+".",pageAbort.signal);
           if(!dialog.open)return;
           if(detail) {
-            note(el,window.NewayGemma.label+" · Check with your book",detail);
+            note(el,window.NewayPhi.label+" · Check with your book",detail);
             lookup(el);
           } else present(el,picked,kind,excerpt);
         }

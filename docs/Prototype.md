@@ -43,7 +43,9 @@ Moral Education uses supplemental readings. Available senior language books appe
 
 **Coordinate point plotter** · Mathematics, Grades 7–12. Drag the dot or enter coordinates. Enter `y = 2x + 1` and place the point at (2, 5). Change the equation to `y = x² − 4` and find both places where the curve crosses the horizontal axis.
 
-### Existing interactive labs
+### Interactive labs
+
+See [the current catalogue](Labs.md) for all 20 subjects. This page describes the first prototype.
 
 The hub also indexes the following earlier activities. The grade filter changes which labs appear. A shared lab can appear in more than one subject.
 
@@ -64,7 +66,7 @@ The hub also indexes the following earlier activities. The grade filter changes 
 
 Existing lesson activities include rebuilding words in **The bookbinder**, filling fruit orders in early Mathematics, reading a map in Environmental Science and growing new shoots from rhizomes in Biology.
 
-### Next batch · awaiting approval
+### Earlier proposals
 
 | Subject | Proposed activities |
 |---|---|

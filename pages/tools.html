@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:8765/status http://127.0.0.1:8765/speak blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="../css/photos.css">
   <link rel="stylesheet" href="../css/dictation.css">
@@ -13,9 +13,10 @@
   <script defer src="../js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Try interactive study tools including a circle calculator, gravity experiments and maths activities.">
     <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/tools.html">
-    <script defer src="../js/local/gemma.js?v=multimodal1"></script>
-    <script defer src="../js/local/speech.js"></script>
-    <script defer src="../js/local/controls.js?v=multimodal1"></script>
+    <script defer src="../js/local/phi.js?v=plus1"></script>
+    <script defer src="../js/local/speech.js?v=plus1"></script>
+    <script defer src="../js/local/qwen.js"></script>
+    <script defer src="../js/local/controls.js?v=plus1"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="../js/theme.js"></script>
@@ -44,7 +45,7 @@
     <script src="../js/assistant/orbit-lab.js" defer></script>
     <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
-    <script src="../js/assistant/orbit.js?v=multimodal1" defer></script>
+    <script src="../js/assistant/orbit.js?v=plus1" defer></script>
     <script src="../js/tools.js" defer></script>
     <script src="../js/simulations/gravity.js" defer></script>
     <link rel="stylesheet" href="../css/home.css" />

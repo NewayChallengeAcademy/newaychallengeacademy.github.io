@@ -45,8 +45,41 @@
       choices: q.choices ? shuffle(q.choices, random) : [],
     }));
   }
+  function select(unit, limit, random = Math.random) {
+    const requested = Math.max(10, Math.min(40, Math.floor(Number(limit)) || 20));
+    const selected = [], seen = new Set(), used = new Set();
+    const add = (q,u) => {
+      const key = normalize(q.prompt);
+      if (!key || seen.has(key) || selected.length >= requested) return;
+      seen.add(key);
+      selected.push(u===unit ? q : {...q, reviewUnit: u.title, sourceUnit: u.id, sourceLanguage: u.language});
+    };
+    const mix = u => {
+      const more = [];
+      for (const q of shuffle(u.questions,random)) {
+        if (q.group && used.has(q.group)) more.push(q);
+        else {add(q,u); if (q.group) used.add(q.group);}
+      }
+      more.forEach(q=>add(q,u));
+    };
+    mix(unit);
+    // Only expand with questions from this same book. Personal cards stay private.
+    if (!unit.local && selected.length < requested) {
+      const others = (root.NEWAY_UNITS || []).filter(u=>u.id!==unit.id && !u.local && u.bookId===unit.bookId);
+      const review = shuffle(others, random).map(u=>[u,shuffle(u.questions,random)]);
+      while (review.length && selected.length < requested) {
+        for (let i=review.length-1;i>=0;i--) {
+          const [u,rows] = review[i];
+          if (rows.length) add(rows.pop(),u);
+          else review.splice(i,1);
+        }
+      }
+    }
+    return selected;
+  }
   function build(unit, attempt = 0, random = Math.random, level = "medium", limit = 20) {
-    const items = unit.questions.map((item, index) => {
+    const picked = select(unit,limit,random);
+    const items = picked.map((item, index) => {
       const calculation =
         item.calculation ||
         ((unit.bookId.includes("physics") || unit.bookId.includes("mathematics")) &&
@@ -101,7 +134,9 @@
         choices: shuffle([...new Set([item.answer, ...item.distractors])], random),
       };
     });
-    if (!unit.bookId.includes("mathematics")) {
+    // Add matching only when all three clues can be reserved for that card.
+    // This avoids accidentally giving away answers earlier in the same round.
+    if (!unit.bookId.includes("mathematics") && unit.questions.length >= picked.length+2) {
       const candidates = shuffle(
         unit.questions.filter(
           (q) =>
@@ -116,9 +151,12 @@
         (q, i) =>
           candidates.findIndex((t) => normalize(t.answer) === normalize(q.answer)) === i,
       );
-      if (distinct.length >= 3) {
+      const extras = distinct.filter(q=>!picked.some(t=>t.id===q.id));
+      const primary = distinct.find(q=>picked.some(t=>t.id===q.id));
+      if (primary && extras.length >= 2) {
         const am = unit.language === "Amharic";
-        const pairs = distinct.slice(0, 3).map((q) => ({ clue: q.prompt, answer: q.answer }));
+        const pairs = [primary,...extras.slice(0,2)].map((q) => ({ clue: q.prompt, answer: q.answer }));
+        items.splice(items.findIndex(item=>item.id===primary.id),1);
         items.push({
           id: unit.id + "-match",
           type: "match",
@@ -139,13 +177,7 @@
         });
       }
     }
-    const pool = shuffle(
-      items.filter((q) => q.type !== "match"),
-      random,
-    );
-    const match = items.find((q) => q.type === "match");
-    const deck = pool.slice(0, Math.min(30, limit) - (match ? 1 : 0));
-    if (match) deck.push(match);
+    const deck = items;
     const workout = deck.find((q) => q.calculation && Number.isFinite(numeric(q.answer)));
     if (workout && !deck.some((q) => q.type === "work")) {
       const index = deck.findIndex((q) => q.id === workout.id);
@@ -204,6 +236,7 @@
     matches,
     shuffle,
     build,
+    select,
     grouped,
     reshuffle,
     grade,

@@ -211,6 +211,16 @@
   {id:'point-plotter',title:'Coordinate point plotter',subject:'Mathematics',description:'Move a point on a grid and draw your own line or quadratic curve.',draw:()=>grid()+curve(x=>x*x/4-4)+marker(4,0),run:plot,keywords:'algebra equations graphs plotter coordinates linear quadratic geometry Cartesian'}
  ]
  const signs={'Mathematics':['π','#ffe08f','math maths ሒሳብ ሂሳብ'],'Physics':['λ','#a0ddfb','ፊዚክስ'],'Chemistry':['Fe','#8adfcb','ኬሚስትሪ'],'Biology':['✿','#aee3a5','ባዮሎጂ'],'Environmental Science':['☀','#ffdca2','አካባቢ ሳይንስ'],'General Science':['⚗','#bcaef8','ሳይንስ'],'Geography':['◎','#8ce3cb','maps ጂኦግራፊ'],'Economics':['↗','#fbc1d7','ኢኮኖሚክስ'],'Agriculture':['♧','#bce7a8','farm'],'Social Studies':['⌖','#ffbd9f','social science'],'Citizenship Education':['⚖','#a7dfed','civics citizenship'],'Performing and Visual Arts':['♫','#f5bfda','pva art music']}
+ Object.assign(signs,{
+  'Health and Physical Education':['♥','#fec9d7','hpe sports fitness'],
+  'Moral Education':['♡','#ffe08f','morals manners kindness'],
+  'Information Technology':['01','#8adfcb','it ict digital'],
+  'Career and Technical Education':['✎','#fbd4a4','cte tools'],
+  'English':['Aa','#c1dbfb','language grammar reading'],
+  'Amharic':['ሀ','#ffe08f','አማርኛ language grammar'],
+  'Afaan Oromoo':['Q','#bce7a8','afan oromo afaan oromo language grammar'],
+  'History':['⌛','#fbd4a4','history ታሪክ events timeline']
+ })
  const heading=s=>s==='Mathematics'?'Math':s
  const lower=s=>String(s).trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim()
  const topics={
@@ -229,7 +239,7 @@
  const searchTokens=value=>lower(value).split(/\s+/).filter(k=>k&&!/^(simulations?|labs?|and|the|for|of)$/.test(k))
  function catalog(grade){
   const table=new Map()
-  for(const book of window.NEWAY_BOOKS){
+  for(const book of (window.NewayPaths?.catalog(window.NEWAY_BOOKS) || window.NEWAY_BOOKS)){
    if(grade&&Number(book.grade)!==grade)continue
    const subject=book.subject
    const extras=custom.filter(m=>m.subject===subject&&(subject!=='Mathematics'||Number(book.grade)>=7))
@@ -329,7 +339,10 @@
   function render(){
    close();showLab(false)
    const tokens=searchTokens(query.value)
-   const found=items.filter(e=>(!chosen||e.book.subject===chosen)&&matches(e,tokens))
+   const subjectAliases={math:'Mathematics',maths:'Mathematics',pva:'Performing and Visual Arts',hpe:'Health and Physical Education',cte:'Career and Technical Education',it:'Information Technology',ict:'Information Technology','afan oromo':'Afaan Oromoo','afaan oromo':'Afaan Oromoo',citizenship:'Citizenship Education',moral:'Moral Education'}
+   const term=tokens.join(' ')
+   const exact=chosen||groups().find(s=>searchTokens(s).join(' ')===term)||(Object.hasOwn(subjectAliases,term)?subjectAliases[term]:'')
+   const found=items.filter(e=>exact?e.book.subject===exact:matches(e,tokens))
    const subjects=[...new Set(found.map(e=>e.book.subject))]
    const subject=chosen||(subjects.length===1?subjects[0]:'')
    const home=!chosen&&!tokens.length

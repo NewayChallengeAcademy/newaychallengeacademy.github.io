@@ -14,7 +14,13 @@ The site includes printed English and numeral recognition. Separate, clearly wri
 
 Dictation first checks for on-device browser speech. English, Amharic and Afaan Oromoo are selectable. Actual language support depends on the browser and operating system. The browser-managed option requires a separate choice for each phrase and may process audio online. The app does not retain recordings. You can always type. Use HTTPS for microphone and camera access.
 
-The optional WebLLM connector uses [Gemma 2 2B, 4-bit](https://huggingface.co/mlc-ai/gemma-2-2b-it-q4f32_1-MLC) with a context cap of 4,096 tokens. It checks reported hardware and storage limits before starting the download. The weights are approximately 1.5 GB. Model graphics memory is estimated at 2.5 GB. A browser cannot enforce a strict 4–5 GB ceiling on total process and driver memory. Keep local AI off on memory-limited devices. Browser permissions and storage policies can prevent a model from loading.
+The optional WebLLM connector uses [Phi-4-mini 3.8B, 4-bit](https://huggingface.co/mlc-ai/Phi-4-mini-instruct-q4f16_1-MLC) with a context cap of 4,096 tokens. It checks reported hardware and storage limits before starting the download. The weights are approximately 2.2 GB. Model graphics memory is estimated at 3.4 GB. A browser cannot enforce a strict 4–5 GB ceiling on total process and driver memory. Keep local AI off on memory-limited devices. Browser permissions and storage policies can prevent a model from loading.
+
+The [Qwen3-TTS reader](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) is optional. It runs locally as a CPU service and uses preset voices for English. See [setup](../voice/Setup.txt) for requirements. The model downloads separately. Other languages use the device reader when a matching voice is installed.
+
+## Practice and simulations
+
+Select any round length from 10 to 40. Practice prioritizes the chosen unit and labels any questions drawn from other units in the same grade and subject. The extra material is for practice and does not claim to reproduce official exam papers. The [simulation catalogue](Labs.md) lists the full set. The history workshops draw on the [Grade 10 history textbook](https://anrseb.gov.et/wp-content/uploads/New_Text_Books/Grade10/G10-History-STB-2023-ANRSEB.pdf) and the [African Union overview](https://au.int/en/overview).
 
 ## Source and illustration policy
 
@@ -30,7 +36,14 @@ All original JPEGs are retained. The copies in `images/clear` use full-frame lum
 
 The two `data-sponsor-slot` values are `library-end` and `lab-directory`. They use normal page flow below the listings. The latter disappears when a simulation opens. No advertising network, cookies, click trackers or third-party ad scripts are included. The school can insert a static sponsor image or message inside these containers. Live ad networks require separate publisher setup and a review of site security and student privacy.
 
-## Verification
+## Expanded practice, simulation and audio checks
+
+- The grade and subject catalogue contains 119 combinations. The question bank has 14,561 cards, including 2,316 additions and replacements. The selector delivered every whole-number length from 10 to 40 across all 618 sets. The short and long browser practice flows use the same scoring rules.
+- Each grade and subject has 10 simulations on its own shelf. The combined hub counts 223 distinct activity IDs after sharing some labs between subjects. The desktop and phone layouts use the existing buttons and responsive grid. Larger shelves wrap into more rows.
+- The Phi-4-mini loader and Qwen3-TTS client used test responses. The local HTTP server served the extracted site, returned a sample audio clip, rejected unknown origins and checked input length. The full models, voice quality and Windows installation were not tested on physical hardware.
+- The homepage body, stylesheets, fonts and image files match the previous release. The page security policy now allows only the two designated reader requests on the local loopback port in addition to its existing sources.
+
+## Previous release checks
 
 | Area | Check and outcome |
 |---|---|

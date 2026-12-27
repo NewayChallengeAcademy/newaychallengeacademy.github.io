@@ -9,6 +9,24 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
+Practice and simulations
+Go to pages/practice.html, choose a grade and subject, and set Questions
+to any whole number from 10 through 40. Then start a unit. Shorter units
+draw the remaining review from the same subject in the same grade.
+The 119 grade and subject combinations include six supplemental Moral
+Education sets. The extra exercises are original practice, not exam papers.
+Choose Play stories, then Simulations. Every grade and subject offered
+has 10 activities or more. See docs/Labs.md for the complete list.
+
+AI and voice
+From the menu, open AI & voice. Load Phi-4-mini for questions the built-in
+helper cannot answer. The model is optional and downloads separately.
+For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,
+run voice/Start-reader.cmd with Python 3.12 installed. Choose Connect in
+the window it opens. The website alone cannot run this Python service.
+Each optional engine may use several GB of RAM. Start one at a time on
+devices with limited memory.
+
 New study tools
 Open Orbit Live and ask "What are the parts of the lungs?" The diagram
 opens at full size. Or choose Grade 10, Biology, Unit 5, Topic 5.1,
@@ -19,7 +37,7 @@ Start with the prototype
 Choose Play stories, then Birthday surprise. Use the photo age and the
 number of birthdays since the photo to put candles on the cake.
 The Grade 4 Mathematics Unit 2 topic list also opens this bonus story.
-Choose Simulations to search all 72 labs. Try Gravity & free fall or the
+Choose Simulations to search all 223 lab entries. Try Gravity & free fall or the
 Coordinate point plotter. Search for circle to find the circle calculator.
 Upload an image or take a photo in Book AI or Notes. Scan printed English
 or digits, check the text and save the photo with a note if you wish.
@@ -63,9 +81,9 @@ The school helper and Google search link work without extra models.
 Online books, external links and Google need a connection.
 Kokoro uses a roughly 92 MB model plus its engine and six English voice
 files. Without it, the browser tries its own reader. Browser and OS voice
-availability vary by language. Optional Gemma 2 2B requires WebGPU and about
-1.5 GB to download. Its 4,096-token context profile is estimated to use
-2.5 GB of graphics memory. Browser RAM use varies. Its replies are
+availability vary by language. Optional Phi-4-mini (3.8B) requires 16-bit WebGPU and about
+2.2 GB to download. Its 4,096-token context profile is estimated to use
+3.4 GB of graphics memory. Browser RAM use varies. Its replies are
 generated locally and may be wrong. Confirm answers with your textbook.
 These extras need a compatible browser and an internet connection to load.
 HTTPS hosting is recommended. On a local file, browser restrictions can

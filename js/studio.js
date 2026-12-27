@@ -113,7 +113,7 @@ Why might a stream keep flowing for weeks after the last rain? Add one arrow to 
       const options = shuffle([...new Set([q.answer, ...(q.distractors || [])])]);
       const hasChoices = options.length > 1;
       key.push(number((hasChoices ? letter(options.indexOf(q.answer)) : "") + answer(q), i));
-      return [number(q.prompt, i), ...(hasChoices ? options.map((opt, j) => letter(j) + opt) : ["_______________"])].join("\n");
+      return [number((q.reviewUnit ? "Review · "+q.reviewUnit+" — " : "")+q.prompt, i), ...(hasChoices ? options.map((opt, j) => letter(j) + opt) : ["_______________"])].join("\n");
     });
     return {
       body: ["## Practice quiz", "Choose or write one answer for each question.", ...prompts].join("\n\n"),
@@ -138,7 +138,7 @@ Why might a stream keep flowing for weeks after the last rain? Add one arrow to 
         warm ? answer(warm) + "\nCompare this with your first answer. Write out the missing step or explain why you were right." :
           "Find an example in your book. Cover the explanation and try to work it out. Compare each step with the original.",
         "## Practise · " + (time - start - read - check) + " min",
-        exercises.length ? exercises.map((q, i) => number(q.prompt, i)).join("\n\n") :
+        exercises.length ? exercises.map((q, i) => number((q.reviewUnit ? "Review · "+q.reviewUnit+" — " : "")+q.prompt, i)).join("\n\n") :
           "Choose a related question from the end of your lesson. Work it out on a fresh page, then check it against your book.",
         "## Teach it back · " + check + " min",
         "Check your work. Close your notes and teach the idea to a friend in three sentences. Write one question to revisit tomorrow."
@@ -307,16 +307,16 @@ Why might a stream keep flowing for weeks after the last rain? Add one arrow to 
       function update() {
         const own = fields.source?.value === "own";
         if (isQuiz) {
-          const max = own ? 20 : Math.min(pool.length, 20);
+          const max = own || current ? 40 : Math.min(pool.length, 40);
           fields.count.replaceChildren();
-          for (let i = 1; i <= max; i++) fields.count.add(new Option(i, i, false, i === Math.min(5, max)));
+          for (let i = Math.min(10,max); i <= max; i++) fields.count.add(new Option(i, i, false, i === Math.min(10, max)));
         } else if (!isPlan) fields.example.parentElement.hidden = own;
         form.querySelector("button").textContent = own ? "Open template" :
           isPlan ? "Make study plan" : isQuiz ? "Build quiz" : "Explain example";
         form.querySelector("p").textContent = !pool.length ?
           "No questions for this subject yet. Use the editable template or choose another subject." :
           own ? "Fill in your own material and answer key." :
-          (isQuiz ? "Questions come from " : "Examples come from ") + (unit || subject) + ".";
+          (isQuiz ? "Questions come from " : "Examples come from ") + (unit || subject) + (isQuiz && current ? ". Longer quizzes include review from this subject." : ".");
       }
       update();
       form.onsubmit = e => {
@@ -327,7 +327,7 @@ Why might a stream keep flowing for weeks after the last rain? Add one arrow to 
         const count = Number(fields.count?.value);
         const text = own ? blankTemplate(kind, count) :
           isPlan ? buildPlan(pool, Number(fields.time.value), title) :
-          isQuiz ? buildQuiz(pool, count) : explain(pool, Number(fields.example.value));
+          isQuiz ? buildQuiz(current ? window.NewayQuiz.select(current,count) : pool, count) : explain(pool, Number(fields.example.value));
         const item = { kind, title, grade, subject, unit, ...text };
         drafts.unshift(item);
         open(item, own, own);

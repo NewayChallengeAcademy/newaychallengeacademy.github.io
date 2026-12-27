@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:8765/status http://127.0.0.1:8765/speak blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="../css/photos.css">
   <link rel="stylesheet" href="../css/dictation.css">
@@ -13,9 +13,10 @@
   <script defer src="../js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Choose a grade and a textbook to practise school subjects with explanations.">
     <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/practice.html">
-    <script defer src="../js/local/gemma.js?v=multimodal1"></script>
-    <script defer src="../js/local/speech.js"></script>
-    <script defer src="../js/local/controls.js?v=multimodal1"></script>
+    <script defer src="../js/local/phi.js?v=plus1"></script>
+    <script defer src="../js/local/speech.js?v=plus1"></script>
+    <script defer src="../js/local/qwen.js"></script>
+    <script defer src="../js/local/controls.js?v=plus1"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="../js/theme.js"></script>
@@ -45,7 +46,7 @@
     <script src="../js/assistant/orbit-lab.js" defer></script>
     <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
-    <script src="../js/assistant/orbit.js?v=multimodal1" defer></script>
+    <script src="../js/assistant/orbit.js?v=plus1" defer></script>
     <script src="../data/catalog.js" defer></script>
     <script src="../js/edition-policy.js" defer></script>
     <script defer src="../data/practice/grade-1.js"></script>
@@ -63,8 +64,9 @@
     <script src="../js/quiz/workshops.js" defer></script>
     <script src="../js/quiz/language-sets.js" defer></script>
     <script src="../js/quiz/subject-sets.js" defer></script>
-    <script src="../js/quiz/engine.js" defer></script>
-    <script src="../js/practice.js" defer></script>
+    <script defer src="../js/quiz/extension.js"></script>
+    <script src="../js/quiz/engine.js?v=plus1" defer></script>
+    <script src="../js/practice.js?v=plus1" defer></script>
   <link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=multimodal1"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
@@ -135,7 +137,7 @@
                 maxlength="100"
                 placeholder="Unit 3 · Cells" /></label
             ><label
-              >Term | clue (4–30 lines)<textarea
+              >Term | clue (10–40 lines)<textarea
                 id="notes-lines"
                 rows="6"
                 required
@@ -172,9 +174,37 @@
             </select></label
           ><label
             >Questions<select id="limit">
-              <option>20</option>
-              <option value="25">Up to 25</option>
-              <option value="30">Up to 30</option>
+              <option value="10">10</option>
+              <option value="11">11</option>
+              <option value="12">12</option>
+              <option value="13">13</option>
+              <option value="14">14</option>
+              <option value="15">15</option>
+              <option value="16">16</option>
+              <option value="17">17</option>
+              <option value="18">18</option>
+              <option value="19">19</option>
+              <option value="20" selected>20</option>
+              <option value="21">21</option>
+              <option value="22">22</option>
+              <option value="23">23</option>
+              <option value="24">24</option>
+              <option value="25">25</option>
+              <option value="26">26</option>
+              <option value="27">27</option>
+              <option value="28">28</option>
+              <option value="29">29</option>
+              <option value="30">30</option>
+              <option value="31">31</option>
+              <option value="32">32</option>
+              <option value="33">33</option>
+              <option value="34">34</option>
+              <option value="35">35</option>
+              <option value="36">36</option>
+              <option value="37">37</option>
+              <option value="38">38</option>
+              <option value="39">39</option>
+              <option value="40">40</option>
             </select></label
           ><span>1 point per question · Hints are free</span>
         </div>

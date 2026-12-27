@@ -209,6 +209,7 @@
     await new Promise((resolve,reject) => {
       const player = context.createBufferSource();
       player.buffer = sound;
+      if(clip.speed && player.playbackRate)player.playbackRate.value=clip.speed;
       player.connect(context.destination);
       function done() {
         player.onended = null;
@@ -228,11 +229,31 @@
     const speed = Math.max(.65,Math.min(1.5,Number(options.speed) || 1));
     const job = {options,speed,playing:false};
     active = job;
+    const qwen=window.NewayQwen;
+    let useQwen=qwen?.ready && /^en(?:-|_|$)/i.test(options.lang || 'en');
     let usePack = ready && ids.has(options.voice) && /^en(?:-|_|$)/i.test(options.lang || 'en');
     try {
       for (const chunk of chunks) {
         if (active !== job) return;
         const lang = language(chunk, options.lang);
+        if (useQwen && /^en(?:-|_|$)/i.test(lang)) {
+          try {
+            if (!context || context.state === 'closed') context = new AudioEngine();
+            job.cancel=()=>qwen.cancel();
+            if(context.state!=='running')await bounded(context.resume(),3500,'Audio suspended');
+            if(active!==job)return;
+            const clip=await qwen.generate(chunk,context,speed);
+            if(active!==job)return;
+            await play(job,clip);
+            continue;
+          } catch {
+            if(active!==job)return;
+            qwen.disconnect();
+            job.cancel=null;
+            useQwen=false;
+            say(options.onfallback, 'Qwen3-TTS unavailable. Switching reader.');
+          }
+        }
         if (usePack && /^en(?:-|_|$)/i.test(lang)) {
           try {
             if (!context || context.state === 'closed') context = new AudioEngine();
