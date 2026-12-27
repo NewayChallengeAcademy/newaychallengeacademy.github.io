@@ -1,4 +1,4 @@
-// No notebook contents or scans are sent to a server.
+// Notes stay local. The photo editor and dictation request permission for optional online processing.
 (() => {
   "use strict";
   const sameCourse = (a, b) => a.grade === b.grade && a.subject === b.subject && (a.unit || "") === (b.unit || "");
@@ -73,11 +73,14 @@
       if (!items.length) list.textContent = q ? "No notes found." : "Your notes and drafts will appear here.";
     }
     const refreshPhotos=window.NewayPhoto?.notebook(get("photos"),body,()=>current,edited,()=>busy||disposed)
+    const mic=window.NewayMic?.attach(get("photos").querySelector(".nx-photoTools")||get("photos"),body,()=>current||course,{blocked:()=>busy||disposed})
     function open(note) {
       if (busy || unsaved) return;
+      mic?.cancel();
       revision++;
       savedCopy = note || undefined;
       current = note ? {...note} : {...course, id: crypto.randomUUID()};
+      mic?.label();
       title.value = current.title || "";
       body.value = current.body || "";
       get("course").textContent = label(current);
@@ -144,6 +147,7 @@
       panel.scrollIntoView({block: "nearest"});
     };
     return () => {
+      mic?.cancel();
       disposed = true;
       removeEventListener("neway-notes-refresh", refreshFromDrawer);
       title.value = body.value = get("search").value = "";

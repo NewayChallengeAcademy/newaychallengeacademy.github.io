@@ -5,13 +5,17 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="../css/photos.css">
+  <link rel="stylesheet" href="../css/dictation.css">
+  <link rel="stylesheet" href="../css/additions.css">
+  <script defer src="../js/dictation.js"></script>
+  <script defer src="../js/assistant/plates.js"></script>
   <script defer src="../js/ocr/reader.js"></script>
-  <script defer src="../js/photos.js"></script>
+  <script defer src="../js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Visit the campuses and explore school life at Neway Challenge Academy in Addis Ababa, Ethiopia.">
     <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/school.html">
-    <script defer src="../js/local/gemma.js"></script>
+    <script defer src="../js/local/gemma.js?v=multimodal1"></script>
     <script defer src="../js/local/speech.js"></script>
-    <script defer src="../js/local/controls.js"></script>
+    <script defer src="../js/local/controls.js?v=multimodal1"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="../js/theme.js"></script>
@@ -23,7 +27,7 @@
     <link rel="stylesheet" href="../css/school.css" />
     <link rel="stylesheet" href="../css/orbit.css" />
     <script src="../js/site.js" defer></script>
-    <script src="../js/assistant/voice.js" defer></script>
+    <script src="../js/assistant/voice.js?v=multimodal1" defer></script>
     <script src="../data/school-data.js" defer></script>
     <script src="../js/assistant/answers.js" defer></script>
     <script src="../js/assistant/orbit-math.js" defer></script>
@@ -39,8 +43,8 @@
     <script src="../js/assistant/orbit-lab.js" defer></script>
     <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
-    <script src="../js/assistant/orbit.js" defer></script>
-  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=photo3"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+    <script src="../js/assistant/orbit.js?v=multimodal1" defer></script>
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=multimodal1"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
     <link rel="stylesheet" href="../css/theme-panels.css">
@@ -149,16 +153,16 @@
           <p>Little moments. Shared discoveries.<br />Memories that stay with you.</p>
         </div>
         <div class="gallery">
-          <button data-photo="../images/life-1.jpg" data-caption="Students sharing a science activity">
+          <button data-photo="../images/clear/life-1.webp" data-caption="Students sharing a science activity">
             <img
-              src="../images/life-1.jpg"
+              src="../images/life-1.jpg" srcset="../images/clear/life-1-small.webp 1x, ../images/clear/life-1.webp 2x" data-full="../images/clear/life-1.webp"
               alt="Neway students presenting a classroom science activity"
               loading="lazy"
             /><span>Ideas come to life. ↗</span>
           </button>
-          <button data-photo="../images/life-2.jpg" data-caption="Celebrating Ethiopian culture">
+          <button data-photo="../images/clear/life-2.webp" data-caption="Celebrating Ethiopian culture">
             <img
-              src="../images/life-2.jpg"
+              src="../images/life-2.jpg" srcset="../images/clear/life-2-small.webp 1x, ../images/clear/life-2.webp 2x" data-full="../images/clear/life-2.webp"
               alt="Young pupils wearing Ethiopian cultural clothing"
               loading="lazy"
             /><span>A little colour. A lot of pride. ↗</span>
@@ -171,31 +175,31 @@
             /><span>Your place to grow. ↗</span>
           </button>
           <button
-            data-photo="../images/news/telegram-3912-1.jpg"
+            data-photo="../images/clear/telegram-3912-1.webp"
             data-caption="School flag celebration · Published by Neway, 12 October 2026"
           >
             <img
-              src="../images/news/telegram-3912-1.jpg"
+              src="../images/news/telegram-3912-1.jpg" srcset="../images/clear/telegram-3912-1-small.webp 1x, ../images/clear/telegram-3912-1.webp 2x" data-full="../images/clear/telegram-3912-1.webp"
               alt="Neway pupils celebrating with Ethiopian flags"
               loading="lazy"
             /><span>Little flags. Big smiles. ↗</span>
           </button>
           <button
-            data-photo="../images/news/event-1198-2.jpg"
+            data-photo="../images/clear/event-1198-2.webp"
             data-caption="High-school graduation · Class of 2022/23 · Album published 2 September 2023"
           >
             <img
-              src="../images/news/event-1198-2.jpg"
+              src="../images/news/event-1198-2.jpg" srcset="../images/clear/event-1198-2-small.webp 1x, ../images/clear/event-1198-2.webp 2x" data-full="../images/clear/event-1198-2.webp"
               alt="Neway graduates in burgundy gowns"
               loading="lazy"
             /><span>On to the next chapter. ↗</span>
           </button>
           <button
-            data-photo="../images/news/telegram-3921-1.jpg"
+            data-photo="../images/clear/telegram-3921-1.webp"
             data-caption="Campus flag celebration · Published by Neway, 12 October 2026"
           >
             <img
-              src="../images/news/telegram-3921-1.jpg"
+              src="../images/news/telegram-3921-1.jpg" srcset="../images/clear/telegram-3921-1-small.webp 1x, ../images/clear/telegram-3921-1.webp 2x" data-full="../images/clear/telegram-3921-1.webp"
               alt="Students gathered for a school flag celebration"
               loading="lazy"
             /><span>Celebrating together. ↗</span>

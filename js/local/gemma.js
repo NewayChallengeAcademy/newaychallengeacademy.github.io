@@ -2,15 +2,19 @@
 (() => {
   'use strict';
 
-  // WebLLM 0.2.89 lists the E2B version of Gemma 4, not a 4B build.
-  // The q4f32 variant works without WebGPU's optional shader-f16 extension.
-  const MODEL = 'gemma-4-E2B-it-q4f32_1-MLC';
-  const LABEL = 'Gemma 4 E2B';
+  // One pinned 4-bit model. WebLLM estimates 2508.75 MB at 4096 tokens.
+  // This leaves headroom for the loader and browser. Browsers expose no
+  // reliable app-wide meter or hard limit on RAM consumed by the GPU driver.
+  const MODEL = 'gemma-2-2b-it-q4f32_1-MLC';
+  const LABEL = 'Gemma 2 2B';
   const SOURCE = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/lib/index.js';
   const MODEL_URL = 'https://huggingface.co/mlc-ai/' + MODEL;
-  const BUFFER_BYTES = 201326592;
-  const DOWNLOAD_BYTES = 2900000000;
-  const MODEL_LIB = 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/gemma-4-E2B-it-q4f32_1_cs512-webgpu.wasm';
+  const BUFFER_BYTES = 294912000; // Largest quantized embedding, 256000 × 2304 × 4 bits.
+  const DOWNLOAD_BYTES = 1700000000; // Includes storage margin for tokenizer and runtime.
+  const MODEL_LIMIT_MB = 3000;
+  const MAX_CONTEXT = 4096;
+  const MAX_REPLY = 280;
+  const MODEL_LIB = 'https://raw.githubusercontent.com/mlc-ai/binary-mlc-llm-libs/main/web-llm-models/v0_2_87/base/gemma-2-2b-it-q4f32_1_cs1k-webgpu.wasm';
   let loading = null, current = null, answering = false;
 
   const tutor = [
@@ -25,10 +29,26 @@
     'Do not give dangerous instructions. Refer personal safety concerns to a trusted adult.'
   ].join(' ');
 
-  function supported() {
-    return window.isSecureContext !== false &&
-      typeof navigator.gpu?.requestAdapter === 'function' &&
-      typeof WebAssembly === 'object' && typeof AbortController === 'function';
+  function unavailable() {
+    if (window.isSecureContext === false || typeof navigator.gpu?.requestAdapter !== 'function' ||
+        typeof WebAssembly !== 'object' || typeof AbortController !== 'function')
+      return 'Gemma needs WebGPU in a secure browser.';
+    // deviceMemory is an approximate total, not a reading of available VRAM.
+    if (navigator.deviceMemory != null && navigator.deviceMemory <= 4)
+      return 'This device reports too little memory for a local model.';
+    return '';
+  }
+
+  // On browsers with Web Locks, reserve one session across school tabs.
+  function reserve(session) {
+    if (!navigator.locks?.request) return;
+    return new Promise((resolve, reject) => {
+      navigator.locks.request('neway-local-tutor', {ifAvailable:true}, lock => {
+        if (!lock) return reject(failure('Unload Gemma in your other school tab first.'));
+        if (session.released) return reject(new DOMException('Cancelled','AbortError'));
+        return new Promise(unlock => { session.unlock = unlock; resolve(); });
+      }).catch(() => reject(failure('The browser cannot reserve a local model session.')));
+    });
   }
 
   function failure(reason) {
@@ -50,10 +70,11 @@
     session.released = true;
     session.cancel.abort();
     const engine = session.engine;
-    if (!engine) return;
+    if (!engine) { session.unlock?.(); return; }
     try { Promise.resolve(engine.interruptGenerate()).catch(() => {}); } catch {}
     // unload() also cancels WebLLM's pending weight requests. Keep the reusable cache.
-    try { Promise.resolve(engine.unload()).catch(() => {}); } catch {}
+    try { Promise.resolve(engine.unload()).then(session.unlock,session.unlock).catch(() => {}); }
+    catch { session.unlock?.(); }
   }
 
   function stop() {
@@ -91,15 +112,16 @@
       if (Number.isFinite(value)) highest = Math.max(highest, Math.min(value, 1));
       try { progress(highest, message); } catch {}
     }
-    if (!supported()) throw failure('Gemma needs WebGPU in a secure browser.');
+    if (unavailable()) throw failure(unavailable());
     report(0, 'Checking graphics support…');
     check();
-    if (navigator.deviceMemory && navigator.deviceMemory < 4)
-      throw failure('This device has too little memory for Gemma.');
+    await guarded(session,reserve(session),5000,'The browser took too long to reserve the model.');
+    check();
     const adapter = await guarded(session, navigator.gpu.requestAdapter({powerPreference:'high-performance'}),
       15000, 'The graphics check timed out.');
     check();
-    if (!adapter) throw failure('No compatible WebGPU adapter was found.');
+    if (!adapter || adapter.isFallbackAdapter || adapter.info?.isFallbackAdapter)
+      throw failure('No compatible hardware WebGPU adapter was found.');
     const limits = adapter.limits;
     if (!limits || !(limits.maxStorageBufferBindingSize >= BUFFER_BYTES) || !(limits.maxBufferSize >= BUFFER_BYTES))
       throw failure('This graphics adapter cannot fit the model buffers.');
@@ -111,7 +133,11 @@
     if (!record || record.model !== MODEL_URL || record.model_lib !== MODEL_LIB)
       throw failure('The expected Gemma model was not found in this version of WebLLM.');
 
-    const appConfig = { model_list: [record], cacheBackend: 'cache' };
+    if (!Number.isFinite(record.vram_required_MB) || record.vram_required_MB <= 0 ||
+        record.vram_required_MB > MODEL_LIMIT_MB || record.overrides?.context_window_size !== MAX_CONTEXT)
+      throw failure('This model does not match the memory and context limits.');
+    const capped = {...record,overrides:{...record.overrides,context_window_size:MAX_CONTEXT}};
+    const appConfig = { model_list: [capped], cacheBackend: 'cache' };
     try {
       if (!window.caches && window.indexedDB) appConfig.cacheBackend = 'indexeddb';
     } catch { appConfig.cacheBackend = 'indexeddb'; }
@@ -127,7 +153,7 @@
         'Browser storage lookup took too long.').catch(() => null);
       check();
       if (estimate?.quota > 0 && estimate.quota - (estimate.usage || 0) < DOWNLOAD_BYTES)
-        throw failure('Allow about 3 GB of free browser storage before downloading Gemma.');
+        throw failure('Allow 1.7 GB of free browser storage before downloading Gemma.');
     }
     report(0.02, cached ? 'Loading saved model…' : 'Preparing download…');
     check();
@@ -140,7 +166,7 @@
           (cached ? 'Loading saved model…' : 'Loading model files…'));
       }
     });
-    await guarded(session, session.engine.reload(MODEL), 45 * 60 * 1000,
+    await guarded(session, session.engine.reload(MODEL,{context_window_size:MAX_CONTEXT}), 45 * 60 * 1000,
       'Loading took too long. Try again on a faster network.');
     check();
     current = session;
@@ -153,7 +179,7 @@
       return Promise.resolve();
     }
     if (loading) return loading.pending;
-    if (!supported()) return Promise.reject(failure('Gemma needs WebGPU in a secure browser.'));
+    if (unavailable()) return Promise.reject(failure(unavailable()));
     const session = { cancel: new AbortController(), released: false, engine: null };
     loading = session;
     session.pending = Promise.resolve().then(() => {
@@ -190,7 +216,7 @@
           {role:'system', content:tutor},
           {role:'user', content:JSON.stringify({lesson:context,question:q})}
         ],
-        temperature:0.25, max_tokens:280, stream:false
+        temperature:0.25, max_tokens:MAX_REPLY, stream:false
       }), 90000, 'Gemma took too long to answer.');
       if (session !== current) throw new DOMException('Cancelled','AbortError');
       const content = reply?.choices?.[0]?.message?.content;
@@ -213,7 +239,8 @@
     load, ask, stop,
     get ready() { return current !== null; },
     get label() { return LABEL; },
-    get size() { return '≈ 2.9 GB'; },
-    get supported() { return supported(); }
+    get size() { return '≈ 1.5 GB'; },
+    get unavailable() { return unavailable(); },
+    get supported() { return !unavailable(); }
   });
 })();

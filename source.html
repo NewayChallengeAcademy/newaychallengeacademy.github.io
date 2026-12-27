@@ -5,13 +5,17 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="css/photos.css">
+  <link rel="stylesheet" href="css/dictation.css">
+  <link rel="stylesheet" href="css/additions.css">
+  <script defer src="js/dictation.js"></script>
+  <script defer src="js/assistant/plates.js"></script>
   <script defer src="js/ocr/reader.js"></script>
-  <script defer src="js/photos.js"></script>
+  <script defer src="js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Explore the files behind the Neway school website.">
     <meta name="robots" content="noindex,follow">
-    <script defer src="js/local/gemma.js"></script>
+    <script defer src="js/local/gemma.js?v=multimodal1"></script>
     <script defer src="js/local/speech.js"></script>
-    <script defer src="js/local/controls.js"></script>
+    <script defer src="js/local/controls.js?v=multimodal1"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="js/theme.js"></script>
@@ -22,7 +26,7 @@
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="stylesheet" href="css/orbit.css" />
     <script src="js/site.js?v=48r1" defer></script>
-    <script src="js/assistant/voice.js" defer></script>
+    <script src="js/assistant/voice.js?v=multimodal1" defer></script>
     <script src="data/school-data.js" defer></script>
     <script src="js/assistant/answers.js" defer></script>
     <script src="js/assistant/orbit-math.js" defer></script>
@@ -38,8 +42,8 @@
     <script src="js/assistant/orbit-lab.js" defer></script>
     <script src="js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="js/assistant/orbit-bulletin.js" defer></script>
-    <script src="js/assistant/orbit.js?v=48r1" defer></script>
-  <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js?v=photo3"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
+    <script src="js/assistant/orbit.js?v=multimodal1" defer></script>
+  <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js?v=multimodal1"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/theme-school.css">
     <link rel="stylesheet" href="css/theme-panels.css">
@@ -89,7 +93,7 @@
       </div>
       <div class="wrap file-list">
       <section><h2>Appearance</h2><div><a href="js/theme.js" target="_blank" rel="noopener noreferrer">js/theme.js</a><a href="css/theme.css" target="_blank" rel="noopener noreferrer">css/theme.css</a><a href="css/theme-lab.css" target="_blank" rel="noopener noreferrer">css/theme-lab.css</a><a href="css/theme-school.css" target="_blank" rel="noopener noreferrer">css/theme-school.css</a><a href="css/theme-panels.css" target="_blank" rel="noopener noreferrer">css/theme-panels.css</a></div></section>
-      <section><h2>Device AI and voice</h2><div><a href="js/local/controls.js" target="_blank" rel="noopener noreferrer">js/local/controls.js</a><a href="js/local/speech.js" target="_blank" rel="noopener noreferrer">js/local/speech.js</a><a href="js/local/gemma.js" target="_blank" rel="noopener noreferrer">js/local/gemma.js</a><a href="css/device.css" target="_blank" rel="noopener noreferrer">css/device.css</a></div></section>
+      <section><h2>Device AI and voice</h2><div><a href="js/local/controls.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/local/controls.js</a><a href="js/local/speech.js" target="_blank" rel="noopener noreferrer">js/local/speech.js</a><a href="js/local/gemma.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/local/gemma.js</a><a href="css/device.css" target="_blank" rel="noopener noreferrer">css/device.css</a></div></section>
       <section><h2>Start page</h2><div>
         <a href="docs/code/games.txt" target="_blank" rel="noopener noreferrer">games.html ↗</a>
         <a href="docs/code/index.txt" target="_blank" rel="noopener noreferrer">index.html ↗</a>
@@ -150,12 +154,17 @@
         <a href="docs/Prototype.md" target="_blank" rel="noopener noreferrer">docs/Prototype.md ↗</a>
         <a href="docs/Photo-guide.md" target="_blank" rel="noopener noreferrer">docs/Photo-guide.md ↗</a>
         <a href="js/games/birthday.js" target="_blank" rel="noopener noreferrer">js/games/birthday.js ↗</a>
+        <a href="js/dictation.js" target="_blank" rel="noopener noreferrer">js/dictation.js ↗</a>
+        <a href="js/assistant/plates.js" target="_blank" rel="noopener noreferrer">js/assistant/plates.js ↗</a>
+        <a href="css/additions.css" target="_blank" rel="noopener noreferrer">css/additions.css ↗</a>
+        <a href="css/dictation.css" target="_blank" rel="noopener noreferrer">css/dictation.css ↗</a>
+        <a href="docs/Upgrade.md" target="_blank" rel="noopener noreferrer">docs/Upgrade.md ↗</a>
         <a href="js/games/paths.js" target="_blank" rel="noopener noreferrer">js/games/paths.js ↗</a>
-        <a href="js/simulations/hub.js" target="_blank" rel="noopener noreferrer">js/simulations/hub.js ↗</a>
+        <a href="js/simulations/hub.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/simulations/hub.js ↗</a>
         <a href="css/games/hub.css" target="_blank" rel="noopener noreferrer">css/games/hub.css ↗</a>
         <a href="css/games/birthday.css" target="_blank" rel="noopener noreferrer">css/games/birthday.css ↗</a>
         <a href="css/games/paths.css" target="_blank" rel="noopener noreferrer">css/games/paths.css ↗</a>
-        <a href="js/photos.js" target="_blank" rel="noopener noreferrer">js/photos.js ↗</a>
+        <a href="js/photos.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/photos.js ↗</a>
         <a href="css/photos.css" target="_blank" rel="noopener noreferrer">css/photos.css ↗</a>
         <a href="js/ocr/reader.js" target="_blank" rel="noopener noreferrer">js/ocr/reader.js ↗</a>
         <a href="js/ocr/LICENSE.txt" target="_blank" rel="noopener noreferrer">js/ocr/LICENSE.txt ↗</a>
@@ -170,7 +179,7 @@
       </div></section>
       <section><h2>Study assistant</h2><div>
         <a href="js/assistant/answers.js" target="_blank" rel="noopener noreferrer">js/assistant/answers.js ↗</a>
-        <a href="js/assistant/field-ai.js" target="_blank" rel="noopener noreferrer">js/assistant/field-ai.js ↗</a>
+        <a href="js/assistant/field-ai.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/assistant/field-ai.js ↗</a>
         <a href="js/assistant/orbit-books.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-books.js ↗</a>
         <a href="js/assistant/orbit-bulletin.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-bulletin.js ↗</a>
         <a href="js/assistant/orbit-english.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-english.js ↗</a>
@@ -182,17 +191,17 @@
         <a href="js/assistant/orbit-photo.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-photo.js ↗</a>
         <a href="js/assistant/orbit-study.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-study.js ↗</a>
         <a href="js/assistant/orbit-visuals.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit-visuals.js ↗</a>
-        <a href="js/assistant/orbit.js" target="_blank" rel="noopener noreferrer">js/assistant/orbit.js ↗</a>
-        <a href="js/assistant/voice.js" target="_blank" rel="noopener noreferrer">js/assistant/voice.js ↗</a>
+        <a href="js/assistant/orbit.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/assistant/orbit.js ↗</a>
+        <a href="js/assistant/voice.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/assistant/voice.js ↗</a>
       </div></section>
       <section><h2>Notes</h2><div>
         <a href="js/note-ink/reader.js" target="_blank" rel="noopener noreferrer">js/note-ink/reader.js ↗</a>
         <a href="js/note-ink/weights.js" target="_blank" rel="noopener noreferrer">js/note-ink/weights.js ↗</a>
         <a href="js/note-ink/words.js" target="_blank" rel="noopener noreferrer">js/note-ink/words.js ↗</a>
         <a href="js/note-ink/worker.js" target="_blank" rel="noopener noreferrer">js/note-ink/worker.js ↗</a>
-        <a href="js/notes/field-notes.js" target="_blank" rel="noopener noreferrer">js/notes/field-notes.js ↗</a>
+        <a href="js/notes/field-notes.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/notes/field-notes.js ↗</a>
         <a href="js/notes/notebook-lock.js" target="_blank" rel="noopener noreferrer">js/notes/notebook-lock.js ↗</a>
-        <a href="js/notes/notes.js" target="_blank" rel="noopener noreferrer">js/notes/notes.js ↗</a>
+        <a href="js/notes/notes.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/notes/notes.js ↗</a>
       </div></section>
       <section><h2>Site scripts</h2><div>
         <a href="js/alerts.js" target="_blank" rel="noopener noreferrer">js/alerts.js ↗</a>
@@ -205,7 +214,7 @@
         <a href="js/library.js" target="_blank" rel="noopener noreferrer">js/library.js ↗</a>
         <a href="js/live-news.js" target="_blank" rel="noopener noreferrer">js/live-news.js ↗</a>
         <a href="js/math.js" target="_blank" rel="noopener noreferrer">js/math.js ↗</a>
-        <a href="js/news.js" target="_blank" rel="noopener noreferrer">js/news.js ↗</a>
+        <a href="js/news.js?v=multimodal1" target="_blank" rel="noopener noreferrer">js/news.js ↗</a>
         <a href="js/offline.js" target="_blank" rel="noopener noreferrer">js/offline.js ↗</a>
         <a href="js/practice-bank.js" target="_blank" rel="noopener noreferrer">js/practice-bank.js ↗</a>
         <a href="js/practice.js" target="_blank" rel="noopener noreferrer">js/practice.js ↗</a>

@@ -9,6 +9,12 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
+New study tools
+Open Orbit Live and ask "What are the parts of the lungs?" The diagram
+opens at full size. Or choose Grade 10, Biology, Unit 5, Topic 5.1,
+then Book AI. Use Dictate in Book AI or Notes to enter editable text.
+Read docs/Upgrade.md for details, testing and limitations.
+
 Start with the prototype
 Choose Play stories, then Birthday surprise. Use the photo age and the
 number of birthdays since the photo to put candles on the cake.
@@ -57,8 +63,9 @@ The school helper and Google search link work without extra models.
 Online books, external links and Google need a connection.
 Kokoro uses a roughly 92 MB model plus its engine and six English voice
 files. Without it, the browser tries its own reader. Browser and OS voice
-availability vary by language. Gemma 4 E2B needs a large download (about
-2.9 GB), WebGPU and about 4 GB of available GPU memory. Its replies are
+availability vary by language. Optional Gemma 2 2B requires WebGPU and about
+1.5 GB to download. Its 4,096-token context profile is estimated to use
+2.5 GB of graphics memory. Browser RAM use varies. Its replies are
 generated locally and may be wrong. Confirm answers with your textbook.
 These extras need a compatible browser and an internet connection to load.
 HTTPS hosting is recommended. On a local file, browser restrictions can

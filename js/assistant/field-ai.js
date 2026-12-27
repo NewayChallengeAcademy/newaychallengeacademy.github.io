@@ -275,6 +275,8 @@
       return "https://www.youtube.com/results?search_query="+encodeURIComponent(lookup.join(" "));
     };
     const visualSubject=/math|science|physics|chemistry|biology|geography|agriculture|health|physical education|technology|art|economics|ሒሳብ|ሂሳብ|ሳይንስ/i.test(subject);
+    const plates=window.NewayPlates;
+    let currentPlate=null;
     const reading=unitText(ctx,lang);
     let active=lessons[0], busy=false, controller;
     const dialog=element(document.body,"dialog",null,"box");
@@ -302,13 +304,16 @@
     const form=element(panel,"form",null,"form");
     const input=element(form,"input");input.enterKeyHint="send";input.maxLength=400;input.placeholder=t.placeholder;input.setAttribute("aria-label",t.placeholder);input.autocomplete="off";
     const send=element(form,"button",t.send,"send");send.type="submit";
+    window.NewayMic?.attach(photoUI,input,()=>({...ctx,lang}),{blocked:()=>busy});
     const scroll=()=>{log.scrollTop=log.scrollHeight};
     function note(el,title,body) {
       if(!text(body))return;
       element(el,"strong",title,"label");element(el,"p",text(body));
     }
     function illustrate(el,l) {
-      if(!visualSubject)return false;
+      if(!visualSubject||plates?.language(subject))return false;
+      const figureKey=l?.plate||plates?.topic(l?.question,ctx);
+      if(figureKey&&plates?.show(el,figureKey,{...ctx,lang},l))return true;
       const first=l===lessons[0],exact=linkURL(l.diagram || (first?ctx.diagram:null));
       const original=exact?null:figureSource(ctx,l);
       let svg=text(l.visual)||(first?text(ctx.visual):"");
@@ -340,14 +345,14 @@
       element(el,"small",t.external,"privacy");
       const links=element(el,"div",null,"links");
       if(typeof window.fieldWebSearch==="function")button(links,t.web,()=>respond("web",t.web));
-      link(links,t.google,google);
+      link(links,t.google,currentPlate?"https://www.google.com/search?safe=active&q="+encodeURIComponent(plates.title(currentPlate)+" Grade "+grade):google);
     }
     async function online(el) {
       const abort=new AbortController();controller=abort;
       let timer;
       try{
         const result=await Promise.race([
-          window.fieldWebSearch({topic:publicName,subject:publicSubject,grade,lang,signal:abort.signal}),
+          window.fieldWebSearch({topic:plates?.title(currentPlate)||publicName,subject:publicSubject,grade,lang,signal:abort.signal}),
           new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error("timeout"))},8500)})
         ]);
         const url=linkURL(result?.url);
@@ -368,7 +373,7 @@
     function present(el,l,kind,excerpt) {
       if(kind==="more"){
         let url;
-        try{url=lessonClip(ctx,l)||linkURL(window.fieldVideo?.(publicSubject,publicName))}catch{}
+        try{url=plates?.clip(l?.plate||currentPlate||plates.topic(l?.question,ctx))||lessonClip(ctx,l)||linkURL(window.fieldVideo?.(publicSubject,publicName))}catch{}
         link(el,url?t.video:t.youtube,url||youtube(l));
         element(el,"p",t.videoTip);
       }
@@ -434,7 +439,9 @@
         if(kind==="question"){
           const direct=exact(query,lessons,lang);
           const phrase=normalized(query).replace(/^please /,"").replace(/[, ]+please$/,"");
-          const applied=!direct&&ctx.applyLesson?.(query);
+          const plate=plates?.topic(query,ctx);
+          if(!confusion.test(phrase)&&!commands.some(([,test])=>test.test(phrase)))currentPlate=plate;
+          const applied=!direct&&(ctx.applyLesson?.(query)||plates?.matched(plate,ctx));
           if(direct)picked=direct;
           else if(applied)picked=applied;
           else if(confusion.test(phrase))kind="more";
@@ -446,9 +453,11 @@
               const best=matching(searchQuery,lessons);
               picked=best?.lesson || null;
               if(best?.related)kind="related";
+              if(plate&&plates?.topic(picked?.question,ctx)!==plate){kind="question";picked=null}
             }
           }
         }
+        if(kind==="back"||kind==="example")currentPlate=null;
         if(kind==="back")picked=lessons[0];
         if(kind==="example"){
           // Some decks wrap the same problem in two extra instructions.
@@ -465,6 +474,7 @@
           const closer=chooseText(rows,null,searchQuery);
           if(closer){excerpt=closer;picked=null;kind="question"}
         }
+        if(picked?.plate)excerpt=null;
         active=picked;
         if(kind==="question"&&!picked&&!excerpt&&typeof window.fieldWebSearch==="function"&&window.newayAutomaticSearch===true)await online(el);
         else if(kind==="lookup")lookup(el);
@@ -478,6 +488,11 @@
           } else present(el,picked,kind,excerpt);
         }
         else if(kind!=="web")present(el,picked,kind,excerpt);
+        // Unmatched topics stay separate from answers attributed to the chosen unit.
+        if(currentPlate&&!picked&&kind!=="lookup"&&kind!=="web"){
+          if(!excerpt)element(el,"strong",lang==="am"?"ተዛማጅ ሥዕል":"Related study illustration","label");
+          plates.show(el,currentPlate,{...ctx,lang},null);
+        }
       } catch {
         el.replaceChildren();
         element(el,"p",t.no);lookup(el);

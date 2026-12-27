@@ -16,7 +16,7 @@
   function display(index) {
     current = (index + photos.length) % photos.length;
     const photo = photos[current];
-    image.src = photo.src;
+    image.src = photo.dataset?.full || photo.src;
     image.alt = photo.alt;
     caption.textContent = photo.alt + " · " + (current + 1) + " of " + photos.length;
   }

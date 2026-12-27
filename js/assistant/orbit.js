@@ -216,6 +216,7 @@
   const adultConfirmed = false;
   const welcome = byId("welcome");
   const photo = window.orbitPhoto(byId, resize, () => voice.stop());
+  window.NewayMic?.attach(byId("media"),field,()=>context,{button:byId("talk"),blocked:()=>!!request,before:()=>voice.stop()});
   const audience = "child";
   function schoolAllowed(){return false;}
   function prepareAccess() {
@@ -621,7 +622,7 @@
       tag.textContent = reply.tool;
       bubble.prepend(tag);
     }
-    const guide = reply.guide && window.orbitVisuals?.(reply.guide.topic,reply.guide.grade);
+    const guide = reply.guide && (window.NewayPlates?.orbit(reply.guide.topic,reply.guide.grade)||window.orbitVisuals?.(reply.guide.topic,reply.guide.grade));
     if (guide) bubble.append(guide.element);
     if (reply.atom) {
       const figure=window.orbitAtomCard(reply.atom);
@@ -719,22 +720,39 @@
 
     const history = (active?.messages || []).filter(m => !m.tool).slice(-8)
       .map(m => ({ role:m.role, text:m.text.slice(0,900) }));
-    const lab = image ? null : window.orbitLabMatch?.(question,studyGrade);
+    const plates=window.NewayPlates;
+    const wordsOnly=plates?.language(context.subject)||plates?.avoid(question);
+    const lab = image || wordsOnly ? null : window.orbitLabMatch?.(question,studyGrade);
     let visual;
     async function generate() {
       const audienceRestricted = audience !== "adult";
       if (audienceRestricted && /\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(question))
         throw Object.assign(Error("Please ask a safe school question. A trusted adult can help with sensitive topics."), {code:"SCHOOL_SAFETY"});
       if (!image) {
+        const needHelp=/still.{0,12}(?:confused|don.t|do not|unclear)|don.t understand|do not understand|explain again|(?:show|watch).{0,15}video|^video[.!? ]*$|አልገባኝ|አልተረዳሁ|hin hubanne|hin galle/i.test(question);
+        const last=active?.messages?.filter(m=>m.role==="model").at(-1);
+        if(needHelp){
+          const key=plates?.topic(question,context);
+          const topic=plates?.title(key)||last?.guide?.topic;
+          const more=topic&&!wordsOnly&&(plates?.orbit(topic,studyGrade,context)||window.orbitVisuals?.(topic,studyGrade));
+          const lesson=more?.sources.find(s=>/^https:\/\/www\.youtube\.com\/watch/.test(s.url));
+          const subject=context.subject||"school lessons";
+          const target=[subject,context.unit||topic,"Grade "+studyGrade,"Ethiopia"].filter(Boolean).join(" ");
+          const am=/Amharic|Environmental Science/i.test(subject)||/[ሀ-ፚ]/.test(question);
+          const om=/af[ao]+n\s*orom/i.test(subject);
+          if(last||topic||context.subject)return {tool:am?"ተጨማሪ ማብራሪያ":om?"Ibsa dabalataa":"More help",
+            answer:am?"ቪዲዮውን ካዩ በኋላ ዋናውን ሐሳብ በራስዎ ቃላት ይግለጹ።":om?"Viidiyoo erga ilaaltee booda yaada ijoo jechoota keetiin ibsi.":more?"Follow the labels as you watch. Then close the video and explain the first step in your own words.":"Look for a lesson on this topic, then try explaining one example in your own words.",
+            sources:[lesson||{title:am?"የትምህርት ቪዲዮ ይፈልጉ":om?"Viidiyoo barbaadi":"Find a lesson video",url:"https://www.youtube.com/results?search_query="+encodeURIComponent(target)}]};
+        }
         const clock = window.orbitClock(question);
         if (clock) return clock;
         const everyday = window.orbitEveryday?.(question, studyGrade, useTools, active?.messages || []);
         if (everyday) return everyday;
         const bulletin = await window.orbitBulletin(question, signal);
         if (bulletin) return bulletin;
-        if (!/^(?:check grammar|correct|proofread|translate)\b/i.test(question) &&
+        if (!wordsOnly && !/^(?:check grammar|correct|proofread|translate)\b/i.test(question) &&
             !(useTools && window.orbitCalculate?.(question)))
-          visual = window.orbitVisuals?.(question, studyGrade);
+          visual = plates?.orbit(question,studyGrade,context)||window.orbitVisuals?.(question, studyGrade);
         // The general diagram depicts helium-4. A named element has its own model.
         if (lab?.atom && visual?.topic === "Inside an atom of helium-4") visual = null;
       }
@@ -744,7 +762,7 @@
         const element = window.orbitElement?.(question, studyGrade, lab?.atom);
         if (element) return element;
         if (visual) {
-          const localized = window.orbitLanguage?.(question, visual.topic, studyGrade);
+          const localized = window.orbitLanguage?.((/Environmental Science/i.test(context.subject)?"በአማርኛ ":"")+question, visual.topic, studyGrade);
           const material = await window.orbitBooks(question,context).catch(() => []);
           signal.throwIfAborted();
           return { tool: "Illustrated guide · Grade " + studyGrade, answer: localized?.explanation || visual.explanation,

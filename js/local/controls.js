@@ -103,16 +103,16 @@
       const line=node('div',wrap,'nl-controls');
       const go=button(line,'nl-download',download,load);
       go.prepend(svg(['M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],17));actions.push(go);
-      const percent=node('span',line,'nl-size',kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.9 GB');
+      const percent=node('span',line,'nl-size',kind==='voice'?'≈ 92 MB':engine?.size||'≈ 1.5 GB');
       const bar=node('progress',wrap,'nl-progress');bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label',download);
       const status=node('p',wrap,'nl-status',idle);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
       const unsupported=!engine||(kind==='ai'&&!engine.supported);
       if(unsupported){
         go.disabled=true;go.dataset.off='yes';
-        status.textContent=kind==='ai'?'WebGPU is unavailable here. The built-in helper and Google search still work.':'Use the device reader in this browser.';
+        status.textContent=kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The built-in helper is still available.':'Use the device reader in this browser.';
       }
       const release=kind==='ai'?button(line,'nl-unload','Unload',()=>{
-        engine.stop();go.hidden=false;percent.textContent=engine.size;release.hidden=true;bar.hidden=true;status.textContent='Memory released. Your browser may keep a cached copy.';go.lastChild.textContent='Load backup';
+        engine.stop();go.hidden=false;percent.textContent=engine.size;release.hidden=true;bar.hidden=true;status.textContent='Local AI is off. Your browser may keep a cached copy.';go.lastChild.textContent='Load backup';
       }):null;
       if(release)release.hidden=true;
       statusCards.push(()=>{
@@ -129,6 +129,7 @@
       async function load(){
         if(unsupported||running)return;
         stop();running=true;actions.forEach(b=>b.disabled=true);
+        if(release){release.textContent='Cancel';release.hidden=false}
         bar.value=0;bar.hidden=false;status.textContent='Starting…';
         let stamp=0;
         try{
@@ -139,9 +140,14 @@
           });
           if(!engine.ready)throw Error();
         }catch(err){
-          go.lastChild.textContent='Try again';percent.textContent=kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.9 GB';
-          status.textContent=kind==='ai'?'The model could not load. Check WebGPU, free memory and your connection. Built-in answers are still on.':'Couldn’t load the voices. Check your connection or use the device reader.';
+          go.lastChild.textContent='Try again';percent.textContent=kind==='voice'?'≈ 92 MB':engine?.size||'≈ 1.5 GB';
+          status.textContent=kind==='ai'?
+            (err?.name==='AbortError'?'Download stopped. The built-in helper is still available.':
+              err?.message?.endsWith('The built-in study helper is still available.')?err.message:
+              'Gemma could not load. Check WebGPU, memory and your connection. Built-in answers are still on.'):
+            'Couldn’t load the voices. Check your connection or use the device reader.';
         }finally{
+          if(release){release.textContent='Unload';release.hidden=!engine.ready}
           bar.hidden=true;running=false;actions.forEach(b=>b.disabled=!!b.dataset.off);
           statusCards.forEach(fn=>fn());refreshReaders();
         }
@@ -162,7 +168,7 @@
       refreshReaders();statusCards.forEach(fn=>fn());
     };
     control(v,window.NewaySpeech,'voice','Download voices','Preview uses your device until Kokoro is ready.');
-    const g=card(window.NewayGemma?.label||'Gemma 4 E2B',ai(),'Optional backup for unanswered questions. It needs WebGPU and about 4 GB of available GPU memory. Check its answers against your book.');
+    const g=card(window.NewayGemma?.label||'Gemma 2 2B',ai(),'Optional 4-bit helper for unanswered questions. Needs WebGPU. Estimated GPU memory is 2.5 GB with a 4,096-token limit. Check answers against your book.');
     control(g,window.NewayGemma,'ai','Download backup AI','Use Wi-Fi for this large download.');
     node('p',body,'nl-foot','Downloads come from jsDelivr, Hugging Face and the WebLLM project. Models run on this device. Reopen a model on each new page to use its cached files when available.');
     d.addEventListener('close',stop);

@@ -1,0 +1,15 @@
+/* Only the new button and dialog. Existing controls retain their own rules. */
+.nx-photoTools button.nm-trigger,.nx-photo button.nm-trigger,#field-notes-drawer button.nm-trigger{
+  display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding-inline:9px;
+}
+.nm-trigger svg{display:block;pointer-events:none}
+dialog.nx-photo.nm-voice{width:min(450px,95vw)}
+.nm-voice select{
+  display:block;width:100%;border-radius:12px;min-height:44px;border:1px solid #719392a1;
+  color:var(--nx-fg);background:var(--nx-in);font:inherit;margin:7px 0 12px;padding:6px 9px
+}
+.nm-voice .nx-State:empty{display:none}
+.nm-voice .nx-content label{font-size:14px;font-weight:800}
+.nm-voice .nx-row{margin-bottom:0}
+.nm-voice select:focus-visible{outline:3px solid #f49737;outline-offset:2px}
+

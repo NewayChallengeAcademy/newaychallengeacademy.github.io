@@ -5,13 +5,17 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="../css/photos.css">
+  <link rel="stylesheet" href="../css/dictation.css">
+  <link rel="stylesheet" href="../css/additions.css">
+  <script defer src="../js/dictation.js"></script>
+  <script defer src="../js/assistant/plates.js"></script>
   <script defer src="../js/ocr/reader.js"></script>
-  <script defer src="../js/photos.js"></script>
+  <script defer src="../js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Read school announcements and find the latest news from Neway Challenge Academy.">
     <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/pages/news.html">
-    <script defer src="../js/local/gemma.js"></script>
+    <script defer src="../js/local/gemma.js?v=multimodal1"></script>
     <script defer src="../js/local/speech.js"></script>
-    <script defer src="../js/local/controls.js"></script>
+    <script defer src="../js/local/controls.js?v=multimodal1"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="../js/theme.js"></script>
@@ -23,7 +27,7 @@
     <link rel="stylesheet" href="../css/learning-news.css" />
     <link rel="stylesheet" href="../css/orbit.css" />
     <script src="../js/site.js" defer></script>
-    <script src="../js/assistant/voice.js" defer></script>
+    <script src="../js/assistant/voice.js?v=multimodal1" defer></script>
     <script src="../data/school-data.js" defer></script>
     <script src="../js/assistant/answers.js" defer></script>
     <script src="../js/assistant/orbit-math.js" defer></script>
@@ -39,13 +43,13 @@
     <script src="../js/assistant/orbit-lab.js" defer></script>
     <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
-    <script src="../js/assistant/orbit.js" defer></script>
-    <script src="../js/news.js" defer></script>
+    <script src="../js/assistant/orbit.js?v=multimodal1" defer></script>
+    <script src="../js/news.js?v=multimodal1" defer></script>
 
     <link rel="stylesheet" href="../css/bulletin.css" />
     <script src="../js/live-news.js" defer></script>
     <script src="../js/alerts.js" defer></script>
-  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=photo3"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=multimodal1"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
     <link rel="stylesheet" href="../css/theme-panels.css">
@@ -99,7 +103,7 @@
         </div>
         <img
           class="hero-news-image"
-          src="../images/news/telegram-3912-1.jpg"
+          src="../images/news/telegram-3912-1.jpg" srcset="../images/clear/telegram-3912-1-small.webp 1x, ../images/clear/telegram-3912-1.webp 2x" data-full="../images/clear/telegram-3912-1.webp"
           width="800"
           height="450"
           alt="Neway pupils waving Ethiopian flags during a school celebration"
@@ -182,7 +186,7 @@
               target="_blank"
               rel="noopener noreferrer"
               ><img
-                src="../images/news/math-olympiad.jpg"
+                src="../images/news/math-olympiad.jpg" srcset="../images/clear/math-olympiad-small.webp 1x, ../images/clear/math-olympiad.webp 2x" data-full="../images/clear/math-olympiad.webp"
                 width="1280"
                 height="960"
                 loading="lazy"
@@ -212,7 +216,7 @@
               target="_blank"
               rel="noopener noreferrer"
               ><img
-                src="../images/news/science-fair.jpg"
+                src="../images/news/science-fair.jpg" srcset="../images/clear/science-fair-small.webp 1x, ../images/clear/science-fair.webp 2x" data-full="../images/clear/science-fair.webp"
                 width="856"
                 height="831"
                 loading="lazy"
@@ -239,7 +243,7 @@
           <article class="news-card">
             <a href="https://t.me/newaychallenge/1198" target="_blank" rel="noopener noreferrer"
               ><img
-                src="../images/news/event-1198-2.jpg"
+                src="../images/news/event-1198-2.jpg" srcset="../images/clear/event-1198-2-small.webp 1x, ../images/clear/event-1198-2.webp 2x" data-full="../images/clear/event-1198-2.webp"
                 width="800"
                 height="533"
                 loading="lazy"
@@ -276,7 +280,7 @@
               aria-label="Enlarge: Pupils waving Ethiopian flags at a school celebration"
             >
               <img
-                src="../images/news/telegram-3912-1.jpg"
+                src="../images/news/telegram-3912-1.jpg" srcset="../images/clear/telegram-3912-1-small.webp 1x, ../images/clear/telegram-3912-1.webp 2x" data-full="../images/clear/telegram-3912-1.webp"
                 width="800"
                 height="600"
                 alt="Pupils waving Ethiopian flags at a school celebration"
@@ -300,7 +304,7 @@
               aria-label="Enlarge: Students gathered for a campus flag celebration"
             >
               <img
-                src="../images/news/telegram-3921-1.jpg"
+                src="../images/news/telegram-3921-1.jpg" srcset="../images/clear/telegram-3921-1-small.webp 1x, ../images/clear/telegram-3921-1.webp 2x" data-full="../images/clear/telegram-3921-1.webp"
                 width="800"
                 height="600"
                 alt="Students gathered for a campus flag celebration"
@@ -324,7 +328,7 @@
               aria-label="Enlarge: Students taking part in a school flag celebration"
             >
               <img
-                src="../images/news/telegram-3902-1.jpg"
+                src="../images/news/telegram-3902-1.jpg" srcset="../images/clear/telegram-3902-1-small.webp 1x, ../images/clear/telegram-3902-1.webp 2x" data-full="../images/clear/telegram-3902-1.webp"
                 width="800"
                 height="600"
                 alt="Students taking part in a school flag celebration"
@@ -348,7 +352,7 @@
               aria-label="Enlarge: Graduates in burgundy gowns at the Class of 2022/23 celebration"
             >
               <img
-                src="../images/news/event-1198-2.jpg"
+                src="../images/news/event-1198-2.jpg" srcset="../images/clear/event-1198-2-small.webp 1x, ../images/clear/event-1198-2.webp 2x" data-full="../images/clear/event-1198-2.webp"
                 width="800"
                 height="600"
                 alt="Graduates in burgundy gowns at the Class of 2022/23 celebration"
@@ -372,7 +376,7 @@
               aria-label="Enlarge: Neway graduates holding flowers during their graduation celebration"
             >
               <img
-                src="../images/news/event-1198-3.jpg"
+                src="../images/news/event-1198-3.jpg" srcset="../images/clear/event-1198-3-small.webp 1x, ../images/clear/event-1198-3.webp 2x" data-full="../images/clear/event-1198-3.webp"
                 width="800"
                 height="600"
                 alt="Neway graduates holding flowers during their graduation celebration"
@@ -420,7 +424,7 @@
               aria-label="Enlarge: Students and adults posing with certificates at an award presentation"
             >
               <img
-                src="../images/news/math-olympiad.jpg"
+                src="../images/news/math-olympiad.jpg" srcset="../images/clear/math-olympiad-small.webp 1x, ../images/clear/math-olympiad.webp 2x" data-full="../images/clear/math-olympiad.webp"
                 width="800"
                 height="600"
                 alt="Students and adults posing with certificates at an award presentation"
@@ -444,7 +448,7 @@
               aria-label="Enlarge: An award presentation pictured in the school’s National Science Fair report"
             >
               <img
-                src="../images/news/science-fair.jpg"
+                src="../images/news/science-fair.jpg" srcset="../images/clear/science-fair-small.webp 1x, ../images/clear/science-fair.webp 2x" data-full="../images/clear/science-fair.webp"
                 width="800"
                 height="600"
                 alt="An award presentation pictured in the school’s National Science Fair report"

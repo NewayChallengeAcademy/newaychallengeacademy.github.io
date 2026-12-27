@@ -279,6 +279,7 @@
     <button type="button" class="soft" data-part="clear" hidden>Clear filters</button>
    </div>
    <div data-part="cards"></div>
+   <aside class="ny-sponsor" data-sponsor-slot="lab-directory" aria-label="School sponsor space"><small>School sponsor</small><span>Space available</span></aside>
    <div data-part="detail" hidden>
     <button type="button" class="soft hub-return" data-part="back">← Back to simulations</button>
     <div data-part="lab"></div>

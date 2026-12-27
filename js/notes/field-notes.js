@@ -9,6 +9,7 @@
     return {
       grade: Number(clean(source.grade).match(/\d+/)?.[0]) || "",
       subject: clean(source.subject),
+      lang: source.practiceEnglish ? "en" : clean(source.lang),
       unit, topic: prefix.length > 3 && topic.startsWith(prefix) ? topic.slice(prefix.length) : topic
     };
   }
@@ -86,8 +87,11 @@
       if (!list.childElementCount) list.textContent = q ? "No matching notes." : "Your notes and drafts will appear here.";
     }
     const refreshPhotos = window.NewayPhoto?.notebook(el("photos"),body,()=>current,edited,()=>saving||disposed)
+    const mic=window.NewayMic?.attach(el("photos").querySelector(".nx-photoTools")||el("photos"),body,()=>current||context,{blocked:()=>saving||disposed})
     function show(note, userAction = true) {
+      mic?.cancel();
       current = note ? {...note} : {...context, id: crypto.randomUUID()};
+      mic?.label();
       title.value = current.title || "";
       body.value = current.body || "";
       refreshPhotos?.();
@@ -164,6 +168,7 @@
     root.addEventListener("keydown", hotkey);
     show(vault.drafts.find(n => locationText(n) === locationText(context)), false);
     return () => {
+      mic?.cancel();
       disposed = true;
       host.leave = null;
       title.value = body.value = search.value = "";

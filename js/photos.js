@@ -100,10 +100,10 @@
         d.close()
       }catch(e){say(e.message)}
     },'nx-accent')
-    let stream,base,rect,start,scan,version=0,cameraVersion=0
+    let camTimer,stream,base,rect,start,scan,version=0,cameraVersion=0
     const say=value=>{status.textContent=value}
     function stopCamera(){
-      cameraVersion++;stream?.getTracks().forEach(track=>track.stop());stream=null
+      clearTimeout(camTimer);cameraVersion++;stream?.getTracks().forEach(track=>track.stop());stream=null
       video.srcObject=null;video.hidden=true;take.hidden=true
     }
     function wait(value){
@@ -140,7 +140,14 @@
       try{
         const feed=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920}},audio:false})
         if(!d.open||token!==cameraVersion){feed.getTracks().forEach(t=>t.stop());return}
-        stream=feed;video.srcObject=feed;video.hidden=false;await video.play()
+        stream=feed;video.srcObject=feed;video.hidden=false
+        const noFeed=()=>{if(token===cameraVersion){stopCamera();say('No video received. Use the camera app or choose a saved image.')}}
+        camTimer=setTimeout(noFeed,10000)
+        feed.getVideoTracks?.()[0]?.addEventListener('ended',noFeed,{once:true})
+        say('Starting camera…')
+        await video.play()
+        if(!video.videoWidth||!video.videoHeight)return noFeed()
+        clearTimeout(camTimer)
         if(token!==cameraVersion)return
         take.hidden=false;say('Centre your page and hold the camera still.')
       }catch{
@@ -222,6 +229,7 @@
     if(remote&&!note)btn(reading,'Online explanation',()=>{
       if(confirm('Send the current photo and lesson details to the school’s vision service for a worked explanation? Crop out any private details first.'))read('solve')
     })
+    window.NewayMic?.attach(reading,copy,()=>options.noteContext?.()||{...context,lang},{blocked:()=>!!scan})
     const stop=btn(panel,'Stop reading',()=>{version++;scan?.abort();scan=null;wait(false);say('Reading stopped. Your photo is still here.')})
     const sync=()=>{stop.hidden=!status.classList.contains('nx-busy')}
     const observer=new MutationObserver(sync);observer.observe(status,{attributes:true});sync()
@@ -257,7 +265,7 @@
       else if(image)photos.push(image)
       body.value=next;note.photos=photos;refresh();change()
     }
-    const opt={limit:body.maxLength,note:true}
+    const opt={limit:body.maxLength,note:true,noteContext:getCurrent}
     buttons(host,{...opt,accept:accept(null)})
     function refresh(){
       images.replaceChildren()

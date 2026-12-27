@@ -216,7 +216,7 @@ window.orbitVoice = function (get, resize, reportError) {
   }
   function hint() {
     if (pendingReply) return "\u00a0";
-    if (!adultConfirmed) return canDictate() ? "Voice input stays on this device." : localUnavailable;
+    if (!adultConfirmed) return window.NewayMic && Recognition ? "Dictate checks for on-device speech first. Live Voice stays on this device." : (canDictate() ? "Voice input stays on this device." : localUnavailable);
     if (!Recognition) return "Type or use the mic on your keyboard.";
     return "Your browser may process speech online.";
   }

@@ -1,0 +1,15 @@
+/* Only added components, inheriting the school type and theme. */
+.ny-plate{display:block;min-width:0;margin:10px 0 0;font-family:inherit;white-space:normal;overflow-wrap:anywhere}
+.ny-plate a,.ny-plate figcaption{font-size:.84em;line-height:1.4;font-weight:700}
+.ny-plate a{color:inherit;display:block;padding:5px 0}
+.ny-plate figcaption{padding:5px 3px 9px}
+#orbit .ny-plate figcaption{padding:4px 12px 9px}
+.ny-plate .ny-zoom,#orbit .orbit-message .orbit-guide .ny-zoom{padding:0;cursor:zoom-in;overflow:hidden;display:block;border-radius:13px}
+.ny-plate .ny-zoom img{display:block;width:100%;height:auto;max-height:none;max-width:100%;margin:0}
+.ny-sponsor{font:inherit;position:static;display:flex;justify-content:center;align-items:center;gap:6px 14px;flex-wrap:wrap;min-width:0;box-sizing:border-box;width:min(100%,728px);min-height:86px;margin:28px auto 0;padding:12px 20px;border-radius:16px;color:inherit;background:color-mix(in srgb,currentColor 3%,transparent);border:1px dashed color-mix(in srgb,currentColor 23%,transparent);text-align:center;overflow-wrap:anywhere}
+.ny-sponsor small{font-size:.72em;letter-spacing:.08em;text-transform:uppercase;font-weight:800}
+.ny-sponsor span{font-size:.9em;font-weight:700}
+.ny-sponsor img{max-width:100%;height:auto}
+.neway-hub [data-part="cards"][hidden]+.ny-sponsor,body.playing .ny-sponsor{display:none!important}
+@media(max-width:540px){.ny-sponsor{min-height:68px;margin-top:18px;padding:10px 14px;gap:4px}}
+
