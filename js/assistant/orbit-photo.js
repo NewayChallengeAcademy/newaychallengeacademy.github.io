@@ -77,8 +77,33 @@ window.orbitPhoto = function(get, resize, interrupt) {
       if (id === generation) { processing = false; resize(); }
     }
   }
-  get("camera").onclick = () => get("camera-file").click();
-  get("upload").onclick = () => get("image-file").click();
+  function editor(camera) {
+    if(locked)return;
+    if(!window.NewayPhoto)return get(camera?"camera-file":"image-file").click();
+    interrupt();
+    window.NewayPhoto.choose({camera,allowAttachment:eligible,owner:field,limit:field.maxLength>0?field.maxLength:2000,
+      accept({text,image}){
+        const next=[field.value.trim(),text].filter(Boolean).join("\n");
+        if(field.maxLength>0&&next.length>field.maxLength)return "Please select a shorter question.";
+        reset()
+        if(image&&eligible){
+          const preview = new Image(), id = generation;
+          processing=true;frame.hidden=false;
+          notice.textContent='Preparing photo…';
+          preview.onload=()=>{
+            if(id!==generation)return;
+            canvas.width=preview.naturalWidth;canvas.height=preview.naturalHeight;
+            canvas.getContext("2d").drawImage(preview,0,0);
+            jpeg=image;processing=false;resize()
+          };
+          preview.onerror=()=>{if(id===generation){reset();resize()}};
+          preview.src=image;
+        }
+        field.value=next;resize();field.focus();
+      }});
+  }
+  get("camera").onclick = () => editor(true);
+  get("upload").onclick = () => editor(false);
   for (const id of ["camera-file","image-file"]) get(id).onchange = e => prepare(e.target);
   get("remove-photo").onclick = () => { reset(); resize(); field.focus(); };
   consent.onchange = resize;

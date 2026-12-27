@@ -1,0 +1,11 @@
+.stream-choice{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 1.4rem}
+.stream-choice [aria-pressed=true]{background:#156353!important;color:white!important;border-color:#156353!important}
+.path-progress{display:block;accent-color:#158969;width:100%;height:9px;margin:.55rem 0 0}
+.path-done{font-size:.8rem;color:#168061;display:inline-block}
+[data-theme=dark] .path-done{color:#7edbb8}
+.path-read{max-width:44rem;line-height:1.7}
+.path-read summary{font-weight:700;cursor:pointer}
+.path-read button,.path-hub{margin:1rem .5rem 0 0}
+.ns-entry{flex-wrap:wrap}
+@media(max-width:600px){.stream-choice button{font-size:.85rem;padding:.6rem .8rem}}
+

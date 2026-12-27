@@ -9,8 +9,21 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
-Try a story
-Choose Play stories. The menu includes three shortcuts. You can also
+Start with the prototype
+Choose Play stories, then Birthday surprise. Use the photo age and the
+number of birthdays since the photo to put candles on the cake.
+The Grade 4 Mathematics Unit 2 topic list also opens this bonus story.
+Choose Simulations to search all 72 labs. Try Gravity & free fall or the
+Coordinate point plotter. Search for circle to find the circle calculator.
+Upload an image or take a photo in Book AI or Notes. Scan printed English
+or digits, check the text and save the photo with a note if you wish.
+For the subject matrix and catalog, open docs/Prototype.md.
+For OCR limits and optional server routes, open docs/Photo-guide.md.
+Keep the js/ocr folder together. The bundled reader works offline.
+The website does not require age registration.
+
+Try an earlier story
+Choose Play stories. You can also
 choose Grade 7, Mathematics, Unit 1, then topic 1.1. Give pupils who do
 both activities one badge in the overlap. Fill the other groups and open
 the gates. Use Book AI to see a hint, the lesson or an explanation video.
@@ -89,7 +102,7 @@ How the learning files fit together
   js/field-links.js lists subject resources by title, URL and description.
   They open in new tabs. School simulations work in the page itself.
   A profile name unlocks the on-device notebook with its password.
-  A note has an ID, a title, editable text, the lesson context and a date.
+  A note has an ID, a title, editable text, optional photos, the lesson context and a date.
   Local storage keeps the notebook encrypted. Clearing site data can
   remove it. Save a copy of important work before changing browsers.
   Book AI checks the selected lesson and matching reading passages.

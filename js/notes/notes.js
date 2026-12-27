@@ -2,27 +2,6 @@
 (() => {
   "use strict";
   const sameCourse = (a, b) => a.grade === b.grade && a.subject === b.subject && (a.unit || "") === (b.unit || "");
-  function mask(canvas) {
-    const {width:w,height:h}=canvas, data=canvas.getContext("2d").getImageData(0,0,w,h).data;
-    const gray=new Uint8Array(w*h), sum=new Uint32Array((w+1)*(h+1)), pitch=w+1;
-    for(let y=0;y<h;y++){
-      let total=0;
-      for(let x=0;x<w;x++){
-        const i=y*w+x;
-        gray[i]=(data[4*i]+2*data[4*i+1]+data[4*i+2])/4;
-        total+=gray[i];
-        sum[(y+1)*pitch+x+1]=sum[y*pitch+x+1]+total;
-      }
-    }
-    const radius=Math.max(16,Math.floor(w/40));
-    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-      const a=Math.max(0,x-radius),b=Math.min(w,x+radius+1),c=Math.max(0,y-radius),d=Math.min(h,y+radius+1);
-      const mean=(sum[d*pitch+b]-sum[d*pitch+a]-sum[c*pitch+b]+sum[c*pitch+a])/((b-a)*(d-c));
-      gray[y*w+x]=gray[y*w+x]<mean*.81?1:0;
-    }
-    return gray;
-  }
-
   window.mountNotes = (root, course) => window.NewayVault.mount(root, vault => edit(root, course, vault));
 
   function edit(root, course, vault) {
@@ -34,21 +13,7 @@
         <section class="nt-paper">
           <div class="nt-row"><strong id="nt-course"></strong><button id="nt-new">New note</button></div>
           <input autocomplete="off" spellcheck="false" id="nt-title" aria-label="Note title" maxlength="100" placeholder="Untitled note">
-          <div class="nt-row nt-start">
-            <button id="nt-camera"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h5l2-3h4l2 3h5v14H3Z"/><circle cx="12" cy="13" r="4"/></svg>Take photo</button>
-            <button id="nt-pick">Choose image</button>
-          </div>
-          <input type="file" id="nt-file" accept="image/*" hidden>
-          <p class="nt-tip">Use a straight, close photo of clear, separated English letters or numbers. Avoid cursive and personal details.</p>
-          <div id="nt-scan" hidden>
-            <canvas id="nt-photo" aria-label="Photo to transcribe"></canvas>
-            <p class="nt-tip">Your photo is read here on this device. Check the text before adding it.</p>
-            <div class="nt-row nt-start"><button id="nt-read">Read handwriting</button><button id="nt-rotate">Rotate</button><button id="nt-clear">Remove</button></div>
-            <div id="nt-result" hidden>
-              <label>Review the scan · ? means uncertain<textarea autocomplete="off" spellcheck="false" id="nt-copy" rows="4" maxlength="10000"></textarea></label>
-              <button id="nt-append">Add to note</button>
-            </div>
-          </div>
+          <div id="nt-photos"></div>
           <textarea autocomplete="off" spellcheck="false" id="nt-body" aria-label="Note text" placeholder="Type here or add a scan…" maxlength="20000" rows="7"></textarea>
           <div class="nt-row nt-start"><button id="nt-save">Save note</button><button id="nt-explain">Explain my notes</button><button id="nt-delete" hidden>Delete</button></div>
           <p id="nt-status" role="status"></p>
@@ -60,10 +25,10 @@
           <div id="nt-list"></div>
         </section>
       </div>`;
-    const get=id=>root.querySelector("#nt-"+id),body=get("body"),title=get("title"),file=get("file"),photo=get("photo");
+    const get=id=>root.querySelector("#nt-"+id),body=get("body"),title=get("title");
     const status=get("status"),message=t=>status.textContent=t;
 
-    let current, seq = 0, request, revision = 0, busy = false, disposed = false, unsaved = false;
+    let current, revision = 0, busy = false, disposed = false, unsaved = false;
     let pending = null, switching = 0, savedCopy;
     const label = note => [note.grade && "Grade " + note.grade, note.subject, note.unit, note.topic].filter(Boolean).join(" · ") || "General notes";
     const draftFor = id => vault.drafts.find(d => d.id === id);
@@ -107,16 +72,7 @@
       }
       if (!items.length) list.textContent = q ? "No notes found." : "Your notes and drafts will appear here.";
     }
-    function clean() {
-      seq++;
-      request?.abort();
-      file.value = "";
-      photo.width = photo.height = 0;
-      get("read").textContent = "Read handwriting";
-      get("scan").hidden = get("result").hidden = true;
-      get("copy").value = "";
-      get("read").disabled = false;
-    }
+    const refreshPhotos=window.NewayPhoto?.notebook(get("photos"),body,()=>current,edited,()=>busy||disposed)
     function open(note) {
       if (busy || unsaved) return;
       revision++;
@@ -128,7 +84,7 @@
       get("help").hidden = true;
       get("help").replaceChildren();
       get("delete").hidden = !note;
-      clean();
+      refreshPhotos?.();
       render();
       message(draftFor(current.id) ? "Encrypted draft restored." : "");
     }
@@ -150,7 +106,7 @@
     }
     async function commit(remove) {
       if (busy) return;
-      if (!remove && !body.value.trim()) {
+      if (!remove && !body.value.trim() && !current.photos?.length) {
         message("Add some text first.");
         body.focus();
         return;
@@ -158,12 +114,12 @@
       if (remove && !confirm("Delete this note and its draft from this notebook?")) return;
       revision++;
       const note = draft();
-      busy = title.readOnly = body.readOnly = get("append").disabled = true;
+      busy = title.readOnly = body.readOnly = get("save").disabled = true;
       pending = vault.write({notes: remove ? otherNotes() : [note, ...otherNotes()], drafts: otherDrafts()});
       const ok = await pending;
       if (disposed) return;
       pending = null;
-      busy = title.readOnly = body.readOnly = get("append").disabled = false;
+      busy = title.readOnly = body.readOnly = get("save").disabled = false;
       if (!ok) { unsaved = true; message(saveError); return; }
       unsaved = false;
       if (remove) { open(); return; }
@@ -180,45 +136,6 @@
     get("order").onchange = get("search").oninput = render;
     get("save").onclick = () => commit(false);
     get("delete").onclick = () => commit(true);
-    get("camera").onclick=()=>{file.setAttribute("capture","environment");file.click()};
-    get("pick").onclick=()=>{file.removeAttribute("capture");file.click()};
-    get("clear").onclick=clean;
-    file.onchange=async()=>{
-      const f=file.files[0]; if(!f)return;clean();const id=seq;
-      try{
-        if(!f.type.startsWith("image/")||f.size>20*1024*1024)throw Error();
-        const im=await createImageBitmap(f);
-        if(id!==seq){im.close();return}
-        const scale=Math.min(1,1470/Math.max(im.width,im.height));
-        photo.width=Math.round(im.width*scale);photo.height=Math.round(im.height*scale);
-        const c=photo.getContext("2d",{willReadFrequently:true});c.fillStyle="white";c.fillRect(0,0,photo.width,photo.height);
-        c.drawImage(im,0,0,photo.width,photo.height);im.close();get("scan").hidden=false;message("");
-      }catch{message("Choose a readable photo under 20 MB.")}
-    };
-    get("rotate").onclick=()=>{
-      const tmp=document.createElement("canvas");tmp.width=photo.width;tmp.height=photo.height;
-      tmp.getContext("2d").drawImage(photo,0,0);
-      photo.width=tmp.height;photo.height=tmp.width;
-      const c=photo.getContext("2d");c.translate(photo.width,0);c.rotate(Math.PI/2);c.drawImage(tmp,0,0);c.resetTransform();
-    };
-    get("read").onclick=async()=>{
-      const id=seq;
-      const btn=get("read");btn.disabled=true;btn.textContent="Reading…";request=new AbortController();
-      try{
-        const text = await window.readNewayInk(mask(photo), photo.width, photo.height, request.signal);
-        if (id !== seq) return;
-        get("copy").value=text;get("result").hidden=false;
-        message(text?"Check spelling and numbers against the photo.":"No clear writing found. Try a closer crop or type below.");
-      }catch{if(id===seq){message("Scan unavailable. Try a smaller section or type from the photo.");get("result").hidden=false}}
-      finally{if(id===seq){btn.disabled=false;btn.textContent="Read handwriting"}}
-    };
-    get("append").onclick=()=>{
-      const value=[body.value,get("copy").value].filter(Boolean).join("\n");
-      if(value.length>body.maxLength)return message("This note is full. Save the scan in another note.");
-      body.value=value;edited();clean();body.focus()
-    };
-
-
     get("explain").onclick = () => {
       if (!body.value.trim()) { message("Add some notes first."); return; }
       const panel = get("help");
@@ -229,7 +146,6 @@
     return () => {
       disposed = true;
       removeEventListener("neway-notes-refresh", refreshFromDrawer);
-      clean();
       title.value = body.value = get("search").value = "";
       root.replaceChildren();
     };

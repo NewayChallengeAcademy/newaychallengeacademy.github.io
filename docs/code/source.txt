@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="../css/photos.css">
+  <script defer src="../js/ocr/reader.js"></script>
+  <script defer src="../js/photos.js"></script>
     <meta name="description" content="Explore the files behind the Neway school website.">
     <meta name="robots" content="noindex,follow">
     <script defer src="../js/local/gemma.js"></script>
@@ -33,10 +36,10 @@
     <script src="../js/assistant/orbit-languages.js" defer></script>
     <script src="../js/note-ink/reader.js" defer></script>
     <script src="../js/assistant/orbit-lab.js" defer></script>
-    <script src="../js/assistant/orbit-photo.js" defer></script>
+    <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
     <script src="../js/assistant/orbit.js" defer></script>
-  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
+  <link rel="stylesheet" href="../css/notebook-lock.css"><script defer src="../js/notes/notebook-lock.js"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=photo3"></script><link rel="stylesheet" href="../css/navigation.css">    <link rel="stylesheet" href="../css/device.css">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
     <link rel="stylesheet" href="../css/theme-panels.css">
@@ -144,6 +147,18 @@
         <a href="../js/games/arcade.js" target="_blank" rel="noopener noreferrer">js/games/arcade.js ↗</a>
         <a href="../js/games/art.js" target="_blank" rel="noopener noreferrer">js/games/art.js ↗</a>
         <a href="../js/games/market.js" target="_blank" rel="noopener noreferrer">js/games/market.js ↗</a>
+        <a href="../docs/Prototype.md" target="_blank" rel="noopener noreferrer">docs/Prototype.md ↗</a>
+        <a href="../docs/Photo-guide.md" target="_blank" rel="noopener noreferrer">docs/Photo-guide.md ↗</a>
+        <a href="../js/games/birthday.js" target="_blank" rel="noopener noreferrer">js/games/birthday.js ↗</a>
+        <a href="../js/games/paths.js" target="_blank" rel="noopener noreferrer">js/games/paths.js ↗</a>
+        <a href="../js/simulations/hub.js" target="_blank" rel="noopener noreferrer">js/simulations/hub.js ↗</a>
+        <a href="../css/games/hub.css" target="_blank" rel="noopener noreferrer">css/games/hub.css ↗</a>
+        <a href="../css/games/birthday.css" target="_blank" rel="noopener noreferrer">css/games/birthday.css ↗</a>
+        <a href="../css/games/paths.css" target="_blank" rel="noopener noreferrer">css/games/paths.css ↗</a>
+        <a href="../js/photos.js" target="_blank" rel="noopener noreferrer">js/photos.js ↗</a>
+        <a href="../css/photos.css" target="_blank" rel="noopener noreferrer">css/photos.css ↗</a>
+        <a href="../js/ocr/reader.js" target="_blank" rel="noopener noreferrer">js/ocr/reader.js ↗</a>
+        <a href="../js/ocr/LICENSE.txt" target="_blank" rel="noopener noreferrer">js/ocr/LICENSE.txt ↗</a>
         <a href="../js/games/letters.js" target="_blank" rel="noopener noreferrer">js/games/letters.js ↗</a>
         <a href="../js/games/workshop.js" target="_blank" rel="noopener noreferrer">js/games/workshop.js ↗</a>
         <a href="../js/games/count.js" target="_blank" rel="noopener noreferrer">js/games/count.js ↗</a>

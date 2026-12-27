@@ -27,6 +27,7 @@
       <div class="fn-paper">
         <input type="text" data-fn="title" placeholder="Note title" aria-label="Note title" maxlength="100" autocomplete="off" spellcheck="false">
         <textarea data-fn="body" placeholder="What did you notice? Write it in your own words…" aria-label="Note text" maxlength="20000" rows="6" autocomplete="off" spellcheck="false"></textarea>
+        <div data-fn="photos"></div>
         <div class="fn-actions">
           <button type="button" data-fn="save">Save note</button>
           <button type="button" data-fn="delete" hidden>Delete</button>
@@ -74,7 +75,7 @@
         if (![note.title, note.body, label].join(" ").toLowerCase().includes(q)) continue;
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = note.title || note.body?.slice(0, 60) || "Untitled";
+        b.textContent = note.title || note.body?.slice(0, 60) || (note.photos?.length?"Photo note":"Untitled");
         const meta = document.createElement("small");
         meta.textContent = (draft(note.id) ? "Draft · " : "") + label + " · " + new Date(note.date).toLocaleDateString();
         b.append(meta);
@@ -84,10 +85,12 @@
       }
       if (!list.childElementCount) list.textContent = q ? "No matching notes." : "Your notes and drafts will appear here.";
     }
+    const refreshPhotos = window.NewayPhoto?.notebook(el("photos"),body,()=>current,edited,()=>saving||disposed)
     function show(note, userAction = true) {
       current = note ? {...note} : {...context, id: crypto.randomUUID()};
       title.value = current.title || "";
       body.value = current.body || "";
+      refreshPhotos?.();
       el("topic").textContent = locationText(current);
       remove.hidden = !note;
       say(draft(current.id) ? "Restored your draft." : note ? "Saved on this device." : "Your draft saves as you write.");
@@ -117,7 +120,7 @@
     }
     async function commit(deleting) {
       if (saving || disposed) return;
-      if (!deleting && !body.value.trim()) {
+      if (!deleting && !body.value.trim() && !current.photos?.length) {
         say("Write something in the note first.", true);
         body.focus();
         return;

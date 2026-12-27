@@ -1,0 +1,36 @@
+/* Shared camera and local image reader. All rules are isolated to these tools. */
+.nx-photoTools,.nx-strip,.nx-photo .nx-row,.nx-photo .nx-end,.nx-photo .nx-head,.nx-photo .nx-check{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.nx-photoTools{margin:8px 0}
+.nx-photoTools button,.nx-photo button,.nx-thumb button{border:1px solid #90aba944;background:#dff3ef;color:#075c52;font:800 14px/1.25 Nunito,system-ui,sans-serif;padding:10px 13px;border-radius:13px;cursor:pointer;min-height:40px;letter-spacing:normal}
+.nx-photoTools button:hover,.nx-photo button:hover{filter:brightness(.94)}
+.nx-photoTools button:focus-visible,.nx-photo button:focus-visible,.nx-photo textarea:focus-visible{outline:3px solid #f49737;outline-offset:2px}
+.nx-strip:not(:empty){margin:9px 0}
+.nx-thumb{position:relative;width:98px}
+.nx-thumb button:first-child,#field-notes-drawer .nx-thumb button:first-child{padding:0;width:100%;border-radius:12px;overflow:hidden;display:block}
+.nx-thumb img{width:100%;height:83px;object-fit:cover;display:block}
+.nx-thumb button:last-child,#field-notes-drawer .nx-thumb button:last-child{position:absolute;right:-3px;top:-3px;color:white;background:#173153;border:1.5px solid white;border-radius:50%;padding:0;height:29px;min-height:0;width:29px;font-size:20px;line-height:1}
+dialog.nx-photo{--nx-bg:#fffdf7;--nx-fg:#132755;--nx-sub:#486579;--nx-in:#ffffff;--nx-accent:#0f7164;--nx-text:#fff;position:fixed;inset:0;box-sizing:border-box;margin:auto;background:var(--nx-bg);color:var(--nx-fg);width:min(590px,96vw);max-width:96vw;max-height:94vh;max-height:94dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 18px 70px #05173355;border:1px solid #73969266;border-radius:23px;padding:0;letter-spacing:normal;font:650 16px/1.46 Nunito,Arial,sans-serif;text-align:left}
+:root[data-theme=dark] dialog.nx-photo{--nx-bg:#122338;--nx-fg:#f6fafb;--nx-in:#0c1b2b;--nx-accent:#7ee4c5;--nx-text:#062f28;--nx-sub:#c1d9e7}
+:root[data-theme=dark] :is(.nx-photoTools,.nx-photo) button:not(.nx-accent){background:#224557;color:#bdf5e6}
+.nx-photo [hidden]{display:none!important}
+.nx-photo::backdrop{background:#081731b5;backdrop-filter:blur(4px)}
+.nx-photo .nx-head{position:sticky;top:0;background:inherit;z-index:2;justify-content:space-between;padding:12px 18px;border-bottom:1px solid #9bbab455;font-size:19px}
+.nx-photo .nx-head button{padding:0;width:40px;font-size:23px}
+.nx-photo .nx-content{padding:12px 18px 18px}
+.nx-photo p{margin:0 0 9px;font-size:14px;color:var(--nx-sub)}
+.nx-photo .nx-State{font-weight:800;color:var(--nx-fg);min-height:20px}
+.nx-photo .nx-busy:before{display:inline-block;content:"";width:14px;height:14px;border-radius:50%;border:3px solid #69baa9aa;border-top-color:var(--nx-accent);vertical-align:middle;animation:nx-spin 1s linear infinite;margin-right:7px}
+@keyframes nx-spin{to{transform:rotate(360deg)}}
+.nx-photo .nx-row{margin:10px 0}
+.nx-photo .nx-end{justify-content:space-between}
+.nx-photo .nx-accent{color:var(--nx-text);background:var(--nx-accent)}
+.nx-photo button:disabled{opacity:.54;cursor:wait}
+.nx-photo .nx-scene{position:relative;background:#70938c24;border-radius:13px;overflow:hidden}
+.nx-photo .nx-selection{box-sizing:border-box;pointer-events:none;position:absolute;border:2px solid #13c6a5;box-shadow:0 0 0 3000px #08173177}
+.nx-photo video,.nx-photo canvas{display:block;width:auto;height:auto;max-width:100%;max-height:34vh;max-height:34dvh;margin:auto;touch-action:none;cursor:crosshair}
+.nx-photo .nx-caption{display:block;font-size:14px;font-weight:800;margin:9px 0}
+.nx-photo textarea{box-sizing:border-box;background:var(--nx-in);color:inherit;border:1px solid #719392a1;border-radius:12px;padding:9px;width:100%;font:600 16px/1.45 Nunito,system-ui,sans-serif;display:block;resize:vertical;margin-top:6px}
+.nx-photo .nx-check{font-size:14px}
+.nx-photo .nx-check input{width:19px;height:19px;accent-color:var(--nx-accent)}
+@media(max-height:600px){.fai-box .fai-panel{max-height:44dvh;overflow:auto}.nx-photo .nx-head{position:static}}
+@media(prefers-reduced-motion:reduce){.nx-photo .nx-busy:before{animation:none}}

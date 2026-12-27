@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
     <meta name="referrer" content="no-referrer">
+  <link rel="stylesheet" href="css/photos.css">
+  <script defer src="js/ocr/reader.js"></script>
+  <script defer src="js/photos.js"></script>
     <title>Neway Challenge Academy | Addis Ababa, Ethiopia</title>
     <meta name="description" content="Explore Neway Challenge Academy in Addis Ababa. Find school news, campus contacts, Ethiopian curriculum textbooks and interactive lessons for Grades 1–12.">
     <link rel="canonical" href="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/">
@@ -41,14 +44,14 @@
     <script src="js/assistant/orbit-languages.js" defer></script>
     <script src="js/note-ink/reader.js" defer></script>
     <script src="js/assistant/orbit-lab.js" defer></script>
-    <script src="js/assistant/orbit-photo.js" defer></script>
+    <script src="js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="js/assistant/orbit-bulletin.js" defer></script>
     <script src="js/assistant/orbit.js?v=48r1" defer></script>
     <script defer src="js/tools.js"></script>
     <link rel="stylesheet" href="css/bulletin.css" />
     <script src="js/live-news.js" defer></script>
     <script src="js/alerts.js" defer></script>
-  <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
+  <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js?v=photo3"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/theme-school.css">
     <link rel="stylesheet" href="css/theme-panels.css">

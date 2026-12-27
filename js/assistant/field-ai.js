@@ -189,6 +189,7 @@
   function lessonClip(ctx,l) {
     const key=ctx.bookId+":"+Number(ctx.unitNumber), concept=text(l?.answer);
     let id=l && lessonClips[key];
+    if(ctx.videoId&&/^[A-Za-z0-9_-]{11}$/.test(ctx.videoId))id=ctx.videoId;
     if(l && /^(A walk is .*east.*north|Right triangle legs|Opposite = .*adjacent = |Find magnitude of )/.test(l.question))id="GyYH2LMs4bk";
     if(key==="g9-biology:1" && /variable|hypothesis|control group/i.test(concept))id="x6ESiSrWvv8";
     if(key==="g9-physics:5" && /inclined plane/i.test(concept))id="XDZ24_KXVEE";
@@ -255,7 +256,7 @@
     current?.close();
     const subject=text(ctx.subject), topic=text(ctx.topic)||text(ctx.unit)||subject;
     const bookLanguage=window.NEWAY_BOOKS?.find(b=>b.id===ctx.bookId)?.language;
-    const lang=/amharic|አማርኛ/i.test(subject)?"am":/afaan|oromo/i.test(subject)?"om":
+    const lang=ctx.practiceEnglish?"en":/amharic|አማርኛ/i.test(subject)?"am":/afaan|oromo/i.test(subject)?"om":
       /[\u1200-\u137f]/.test([ctx.lesson?.question,ctx.lesson?.explanation,ctx.unit].join(" "))||/amharic/i.test(bookLanguage)||/^(?:am|amharic)$/i.test(ctx.lang)?"am":(Object.hasOwn(locale,ctx.lang)?ctx.lang:"en");
     const t=locale[lang], grade=Number(ctx.grade)||1;
     const lessons=[ctx.lesson,...(ctx.unitLessons||[])].filter((v,i,a)=>v?.question && a.findIndex(k=>k?.question===v.question)===i);
@@ -291,6 +292,13 @@
     const log=element(shell,"div",null,"log");log.setAttribute("role","log");log.setAttribute("aria-live","polite");
     const panel=element(shell,"div",null,"panel");
     const actions=element(panel,"div",null,"actions");
+    const photoUI=window.NewayPhoto?.buttons(panel,{lang,context:ctx,limit:400,
+      accept({text:value}){
+        const next=[input.value.trim(),value.trim()].filter(Boolean).join(" ").replace(/\s+/g," ");
+        if(next.length>input.maxLength)return "Crop to one short question, or shorten the text.";
+        input.value=next;
+        input.focus();
+      }});
     const form=element(panel,"form",null,"form");
     const input=element(form,"input");input.enterKeyHint="send";input.maxLength=400;input.placeholder=t.placeholder;input.setAttribute("aria-label",t.placeholder);input.autocomplete="off";
     const send=element(form,"button",t.send,"send");send.type="submit";
@@ -303,7 +311,7 @@
       if(!visualSubject)return false;
       const first=l===lessons[0],exact=linkURL(l.diagram || (first?ctx.diagram:null));
       const original=exact?null:figureSource(ctx,l);
-      let svg=first?text(ctx.visual):"";
+      let svg=text(l.visual)||(first?text(ctx.visual):"");
       if(!svg && typeof window.conceptIllustration==="function"){
         try{svg=text(window.conceptIllustration({id:ctx.bookId,grade,subject},{number:Number(ctx.unitNumber)},l))}catch{}
       }
@@ -327,6 +335,7 @@
       return true;
     }
     function lookup(el) {
+      if(ctx.unit)element(el,"small",t.grade+" "+grade+" · "+subject+" · "+ctx.unit,"privacy");
       note(el,t.search,searchTerms);
       element(el,"small",t.external,"privacy");
       const links=element(el,"div",null,"links");
@@ -369,6 +378,7 @@
         return;
       }
       const prompt=promptFor(l,lang);
+      if(l.applied)element(el,"strong",l.applied,"label");
       if(kind==="example")element(el,"p",t.retry);
       note(el,kind==="related"?t.related:t.book,prompt);
       if(kind==="example" || kind==="related")return;
@@ -424,7 +434,9 @@
         if(kind==="question"){
           const direct=exact(query,lessons,lang);
           const phrase=normalized(query).replace(/^please /,"").replace(/[, ]+please$/,"");
+          const applied=!direct&&ctx.applyLesson?.(query);
           if(direct)picked=direct;
+          else if(applied)picked=applied;
           else if(confusion.test(phrase))kind="more";
           else{
             const command=commands.find(([,test])=>test.test(phrase));
@@ -454,8 +466,9 @@
           if(closer){excerpt=closer;picked=null;kind="question"}
         }
         active=picked;
-        if(kind==="lookup")lookup(el);
-        else if(kind==="question"&&!picked&&!excerpt&&window.NewayGemma?.ready) {
+        if(kind==="question"&&!picked&&!excerpt&&typeof window.fieldWebSearch==="function"&&window.newayAutomaticSearch===true)await online(el);
+        else if(kind==="lookup")lookup(el);
+        else if(kind==="question"&&!picked&&!excerpt&&window.NewayGemma?.ready&&!ctx.bookOnly) {
           const detail=await window.NewayExtras.backup(query,
             "Grade "+grade+", "+publicTopic+". Use "+({en:"English",am:"Amharic",om:"Afaan Oromoo"})[lang]+".",pageAbort.signal);
           if(!dialog.open)return;
@@ -482,6 +495,6 @@
       }
     }
     form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(!q||busy)return;input.value="";respond("question",q)};
-    dialog.showModal();respond("explain");
+    dialog.showModal();respond(ctx.practiceEnglish?"hint":"explain");
   };
 })();

@@ -1,6 +1,6 @@
 (()=>{
 'use strict';
-const $=id=>document.getElementById(id),app=$('app'),art=window.storyArt,books=window.NEWAY_BOOKS,
+const $=id=>document.getElementById(id),app=$('app'),art=window.storyArt,paths=window.NewayPaths,books=paths?.catalog(window.NEWAY_BOOKS)||window.NEWAY_BOOKS,
 esc=x=>String(x??'').replace(/[&<>"']/g,y=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[y])),
 icons={notes:'M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16',user:'M16 8A4 4 0 1 1 8 8A4 4 0 1 1 16 8M4 21Q4 15 12 15T20 21',arrow:'M4 12H20M14 5L21 12L14 19',star:'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',ai:'M10 3Q10 12 2 13Q10 13 10 21Q11 13 19 13Q11 12 10 3M19 2V8M16 5H22',ext:'M9 5H4V20H19V15M13 4H20V11M20 4L10 14',find:'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',back:'M20 12H4M11 5L4 12L11 19',home:'M2 11L12 3L22 11M5 9V21H19V9M10 21V15H14V21',book:'M12 6Q7 2 2 4V19Q7 17 12 21Q17 17 22 19V4Q17 2 12 6V21',check:'M3 12L9 18L21 5',sound:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q25 12 19 19',mute:'M3 9H7L12 5V19L7 15H3ZM16 9L22 15M16 15L22 9',grid:'M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z'},
 ico=(n,cl='')=>`<svg class="sicon ${cl}" viewBox="0 0 24 24" aria-hidden="true"><path d="${icons[n]}"/></svg>`,
@@ -15,7 +15,7 @@ supplement=(book)=>{
  [['የትናንት ተቃራኒ በጊዜ አቅጣጫ ___ ነው።','ነገ','ከዛሬ በኋላ የሚመጣውን ቀን አስቡ።','ትናንት ያለፈው ቀን ሲሆን ነገ የሚመጣው ቀን ነው።'],['የብርሃን ተቃራኒ ___ ነው።','ጨለማ','መብራት ሲጠፋ ምን እንደሚሆን አስቡ።','ጨለማ የብርሃን እጥረት ነው።'],['የቀኝ ተቃራኒ ___ ነው።','ግራ','ሁለቱን እጆች አስቡ።','ግራና ቀኝ ተቃራኒ አቅጣጫዎች ናቸው።']]
  return {id:book.id+'-supplement',number:1,title:oromo?'Hima guutuu':'ተቃራኒ ቃላት',extra:true,questions:rows.map(([question,answer,hint,explanation])=>({question,answer,hint,explanation,wrong:rows.map(r=>r[1]).filter(a=>a!==answer)}))}
 }
-const unitsFor=b=>{let us=(window.NewayLessons[b.grade]||[]).filter(u=>u.bookId===b.id).sort((a,b)=>a.number-b.number);return us.length?us:[supplement(b)]}
+const unitsFor=b=>{if(b.reflection)return [paths.unit(b)];let us=(window.NewayLessons[b.grade]||[]).filter(u=>u.bookId===b.id).sort((a,b)=>a.number-b.number);return us.length?us:[supplement(b)]}
 function special(b,u,q){
  if(window.wordBindery?.isCopy(b,u,q))return 'spelling'
  if(window.marketStory?.matches(b,u,q))return 'market'
@@ -55,11 +55,18 @@ const keyAt=(u,i)=>u.id+'-topic-'+i
 const nav=(name,...args)=>{const hash=[name,...args].map(encodeURIComponent).join('/');if(location.hash==='#'+hash)route();else location.hash=hash}
 const chip=(label,hash)=>`<button data-jump="${esc(hash)}">${esc(label)}</button>`
 function heading(stage){
- let list=[chip('Grades','grades')];if(stage>1)list.push(chip('Grade '+grade,'grade/'+grade));if(stage>2)list.push(chip(book.subject,'subject/'+book.id))
+ let suffix=''
+ if(stage>1&&grade>=11&&paths&&book){
+  let track='natural'
+  try{track=paths.stream(sessionStorage.getItem('neway-track-'+grade))}catch{}
+  suffix='/'+(paths.includes(book,track)?track:paths.includes(book,'social')?'social':paths.includes(book,'natural')?'natural':'languages')
+ }
+ let list=[chip('Grades','grades')];if(stage>1)list.push(chip('Grade '+grade,'grade/'+grade+suffix));if(stage>2)list.push(chip(book.subject,'subject/'+book.id))
  return '<div class="crumbs">'+list.join('<span>›</span>')+'</div>'
 }
 function ext(url,label){return /^https?:\/\//i.test(url)?`<a class="soft line" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${ico('book')}${esc(label)} ${ico('ext')}</a>`:''}
 const topicIds=new Set(books.flatMap(b=>unitsFor(b).flatMap(u=>u.questions.map((_,i)=>keyAt(u,i)))))
+topicIds.add('birthday-v1')
 function readScores(){
  const saved=sessionScores.get(scoreKey)||{}
  try{
@@ -93,10 +100,10 @@ $('vista').innerHTML=art.landscape()
 $('notes').innerHTML=ico('notes')+'<span>Notes</span>'
 $('notes').onclick=$('profile').onclick=notes
 $('askTop').innerHTML=ico('ai')+'<span>Book AI</span>'
-$('askTop').onclick=()=>{if(curr)window.fieldAI(curr)}
+$('askTop').onclick=()=>{if(curr||labContext)window.fieldAI(curr||labContext)}
 $('brand').onclick=()=>nav('grades')
 $('navOpen').onclick=()=>{
- $('navlinks').innerHTML=`<button data-jump="grades">${ico('grid')} Choose grade</button><button id="profileLink">${ico('user')} ${window.NewayVault.isOpen()?'My profile':'Sign up / Log in'}</button><button id="noteLink">${ico('notes')} My notes</button>
+ $('navlinks').innerHTML=`<button data-jump="grades">${ico('grid')} Choose grade</button><button data-jump="birthday">${ico('star')} Birthday surprise</button><button data-jump="hub">${ico('grid')} Simulations hub</button><button id="profileLink">${ico('user')} ${window.NewayVault.isOpen()?'My profile':'Sign up / Log in'}</button><button id="noteLink">${ico('notes')} My notes</button>
  <button data-jump="play/g2-mathematics/2/0">${ico('star')} የፍራፍሬ ገበያ · Grade 2</button>
  <button data-jump="play/g7-mathematics/1/0">${ico('star')} Festival badges · Grade 7</button>
  <button data-jump="play/g10-physics/4/0">${ico('star')} Lantern parade · Grade 10</button>
@@ -116,34 +123,38 @@ function home(){
  app.innerHTML=`<section class="home"><div class="choose"><div class="overline">Neway Challenge Academy</div><h1>Choose your <em>grade</em></h1>
  <p class="intro">Pick a subject to play a story or try a simulation.</p>
  <div class="grades">${Array.from({length:12},(_,i)=>`<button class="pick" aria-label="Grade ${i+1}" style="--tint:${colors[i]}" data-jump="grade/${i+1}"><span>Grade</span><b>${i+1}</b></button>`).join('')}</div>
- <div class="ns-entry"><button class="feature" data-jump="play/g5-mathematics/1/0">${ico('star','gold')} Try the school garden · Grade 5 ${ico('arrow')}</button><button class="ns-fast" data-jump="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h9"/><circle cx="12" cy="12" r="1"/></svg>Circle lab</button><button type="button" class="nl-home" data-neway-settings><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>AI &amp; voice</button></div></div>${art.balloon()}</section>`
+ <div class="ns-entry"><button class="feature" data-jump="birthday">${ico('star','gold')} Birthday surprise ${ico('arrow')}</button><button class="ns-fast" data-jump="hub">${ico('grid')} Simulations</button><button class="ns-fast" data-jump="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h9"/><circle cx="12" cy="12" r="1"/></svg>Circle lab</button><button type="button" class="nl-home" data-neway-settings><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>AI &amp; voice</button></div></div>${art.balloon()}</section>`
 }
 function chooseSubject(){
- const booksHere=books.filter(b=>b.grade===grade)
+ const stream=paths?.stream(location.hash.split('/')[2])||'natural'
+ const booksHere=books.filter(b=>b.grade===grade&&(!paths||paths.includes(b,stream)))
+ const tabs=grade<11?'':`<div class="stream-choice" role="group" aria-label="Choose stream">${[['natural','Natural sciences'],['social','Social sciences'],['languages','More language books']].map(([key,name])=>`<button class="soft" data-jump="grade/${grade}/${key}" aria-pressed="${key===stream}">${name}</button>`).join('')}</div>`
+ if(grade>=11)try{sessionStorage.setItem('neway-track-'+grade,stream)}catch{}
  app.innerHTML=`<section class="board">${heading(1)}<div class="sectionHead"><div><div class="overline">Grade ${grade}</div><h1>Choose a subject</h1></div><span class="muted" id="subcount" role="status"></span></div>
- <label class="search">${ico('find')}<input type="search" id="search" aria-label="Search subjects" placeholder="Search subjects…" autocomplete="off"></label><div class="subjects" id="subjects"></div></section>`
+ <label class="search">${ico('find')}<input type="search" id="search" aria-label="Search subjects" placeholder="Search subjects…" autocomplete="off"></label>${tabs}<div class="subjects" id="subjects"></div></section>`
  function filter(){
  const term=$('search').value.toLowerCase().trim()
- filters.set(grade,$('search').value)
- const aliases={'Afaan Oromoo':'afan oromo afaan oromo oromoo', 'General Science':'science ሳይንስ', 'Performing and Visual Arts':'arts music pva', 'Career and Technical Education':'cte', 'Health and Physical Education':'hpe pe', 'English':'እንግሊዝኛ', 'Social Studies':'social science', 'Citizenship Education':'civics', 'Environmental Science':'environment አካባቢ ሳይንስ'}
+ filters.set(grade+"/"+stream,$('search').value)
+ const aliases={'Afaan Oromoo':'afan oromo afaan oromo oromoo', 'General Science':'science ሳይንስ', 'Performing and Visual Arts':'arts music pva', 'Career and Technical Education':'cte', 'Health and Physical Education':'hpe pe', 'English':'እንግሊዝኛ', 'Social Studies':'social science', 'Citizenship Education':'civics', 'Moral Education':'moral citizenship ethics', 'Environmental Science':'environment አካባቢ ሳይንስ'}
  const matches=booksHere.filter(b=>['it','ict'].includes(term)?b.subject==='Information Technology':(b.subject+' '+(aliases[b.subject]||'')+' '+(b.subject==='Mathematics'?'maths ሒሳብ ሂሳብ':b.subject==='Amharic'?'አማርኛ':b.subject==='Environmental Science'?'አካባቢ ሳይንስ':b.subject==='Information Technology'?'ict it':'')).toLowerCase().includes(term))
  $('subcount').textContent=(term?matches.length+' of ':'')+booksHere.length+' subjects'
- $('subjects').innerHTML=matches.map(b=>{let i=subjects.indexOf(b.subject),n=unitsFor(b).length,labs=window.newayLabUI?.models(b.subject,b.grade).length||0;return `<button class="subject" data-jump="subject/${b.id}"><span class="badge" style="--tint:${colors[i%12]}">${keys[i]}</span><span><strong>${esc(b.subject)}</strong><small>${n} ${n===1?'level':'levels'}${labs?' · '+labs+' simulations':''}</small></span><span class="push"></span>${ico('arrow')}</button>`}).join('')||'<p>No matches. Try another subject name.</p>'
+ $('subjects').innerHTML=matches.map(b=>{let i=subjects.indexOf(b.subject),n=unitsFor(b).length,labs=window.newayLabUI?.models(b.subject,b.grade).length||0;return `<button class="subject" data-jump="subject/${b.id}"><span class="badge" style="--tint:${colors[i%12]}">${keys[i]||"♡"}</span><span><strong>${esc(b.subject)}</strong><small>${n} ${n===1?'level':'levels'}${labs?' · '+labs+' simulations':''}</small></span><span class="push"></span>${ico('arrow')}</button>`}).join('')||'<p>No matches. Try another subject name.</p>'
  }
- $('search').value=filters.get(grade)||'';$('search').oninput=filter;filter()
+ $('search').value=filters.get(grade+"/"+stream)||'';$('search').oninput=filter;filter()
 }
 function chooseUnit(){
- const us=unitsFor(book),links=fieldLinks(book.subject,grade),gallery=window.newayLabUI?.previews(book)||''
+ const us=unitsFor(book),links=fieldLinks(book.reflection?'Citizenship Education':book.subject,grade),gallery=window.newayLabUI?.previews(book)||''
  app.innerHTML=`<section class="board">${heading(2)}<div class="sectionHead"><div><div class="overline">Grade ${grade} · Choose a unit${gallery?" or simulation":""}</div><h1>${esc(book.subject)}</h1></div>${ext(book.pdfUrl||book.sourceUrl,book.pdfUrl?'Textbook':'Book source')}</div>
- ${gallery}${gallery?'<h2 class="ns-lesson-title">Units</h2>':''}
- <div class="unitGrid">${us.map(u=>{let n=u.questions.filter((_,i)=>points[keyAt(u,i)]).length;return `<button class="unit" data-jump="unit/${book.id}/${u.number}"><span class="badge" style="--tint:${colors[(u.number-1)%12]}">${u.number}</span><span><strong>${esc(u.title)}</strong><small>Unit ${u.number} · Level ${u.number} · ${n}/${u.questions.length} complete${u.extra?' · Supplemental':''}</small></span><div class="push"></div>${ico('arrow')}</button>`}).join('')}</div>
- <h2>Extra Study Tools${gallery?" &amp; Simulations":""}</h2><p class="muted">${esc(book.subject)} study sites · Each opens in a new tab.</p>
+ ${gallery}${(['Mathematics','Physics'].includes(book.subject)&&grade>=(book.subject==='Mathematics'?7:9))?`<button class="soft path-hub" data-jump="hub/${book.subject==='Mathematics'?'point-plotter':'gravity-drop'}/${book.id}">${ico('grid')} ${book.subject==='Mathematics'?'Coordinate point plotter':'Gravity &amp; free fall'} ${ico('arrow')}</button>`:''}${gallery?'<h2 class="ns-lesson-title">Units</h2>':''}
+ <div class="unitGrid">${us.map(u=>{let n=u.questions.filter((_,i)=>points[keyAt(u,i)]).length;return `<button class="unit" data-jump="unit/${book.id}/${u.number}"><span class="badge" style="--tint:${colors[(u.number-1)%12]}">${u.number}</span><span><strong>${esc(u.title)}</strong><small>Unit ${u.number} · Level ${u.number} · ${n}/${u.questions.length} complete${u.extra?' · Supplemental':''}</small><progress class="path-progress" aria-label="Unit ${u.number} progress" value="${n}" max="${u.questions.length}"></progress></span><div class="push"></div>${ico('arrow')}</button>`}).join('')}</div>
+ <h2>Extra Study Tools &amp; Simulations</h2><p class="muted">${esc(book.subject)} study sites · Each opens in a new tab.</p>
  <div class="resources">${links.map(l=>`<a class="repo" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><strong>${esc(l.title)}</strong><small>${esc(l.description)}</small></span><div class="push"></div>${ico('ext')}</a>`).join('')}</div></section>`
 }
 function chooseTopic(){
  app.innerHTML=`<section class="board">${heading(3)}<div class="overline">Unit ${unit.number} · Level ${unit.number}</div><h1>${esc(unit.title)}</h1>
  <p class="muted">Choose a topic. The smaller steps are practice activities grouped for this level.${unit.extra?' This lesson supplements the textbook.':''}</p>
- ${unit.questions.map((q,i)=>{let done=!!points[keyAt(unit,i)];return `<button class="topic ${i%3?'sub':''} ${done?'won':''}" data-jump="play/${book.id}/${unit.number}/${i}"><span class="badge">${codeFor(unit,i)}</span><strong>${esc(titleFor(book,unit,i))}</strong><span class="push"></span>${ico(done?'check':'arrow')}</button>`}).join('')}</section>`
+ ${book.id==='g4-mathematics'&&unit.number===2?`<button class="topic ${points['birthday-v1']?'won':''}" data-jump="birthday"><span class="badge">★</span><strong>Birthday surprise · Bonus story${points['birthday-v1']?' · Complete':''}</strong><span class="push"></span>${ico(points['birthday-v1']?'check':'arrow')}</button>`:''}
+ ${unit.questions.map((q,i)=>{let done=!!points[keyAt(unit,i)];return `<button class="topic ${i%3?'sub':''} ${done?'won':''}" data-jump="play/${book.id}/${unit.number}/${i}"><span class="badge">${codeFor(unit,i)}</span><strong>${esc(book.reflection?unit.title:titleFor(book,unit,i))}${done?'<span class="path-done"> ✓ Complete</span>':''}</strong><span class="push"></span>${ico(done?'check':'arrow')}</button>`}).join('')}</section>`
 }
 function lab(id){
  const selected=window.newayLabUI?.models(book.subject,grade).find(m=>m.id===id)
@@ -151,6 +162,40 @@ function lab(id){
  labContext={grade,subject:book.subject,topic:selected.title,unit:'Simulations'}
  app.innerHTML=`<section class="board ns-board">${heading(3)}<div id="labHost"></div></section>`
  labCleanup=window.newayLabUI.mount($('labHost'),book,id,next=>nav('sim',book.id,next))
+}
+function birthday(){
+ grade=4;book=books.find(b=>b.id==='g4-mathematics');unit=unitsFor(book).find(u=>u.number===2)
+ const lesson=window.birthdayStory.make()
+ curr={id:'birthday-v1',grade,bookId:book.id,subject:book.subject,lang:'en',unitNumber:2,unit:'Unit 2 · Addition and subtraction',topic:'Birthday surprise · Age word problems',lesson,unitLessons:[lesson],extra:true,practiceEnglish:true,bookOnly:true,visual:paths.numberLine(lesson.then,lesson.years),applyLesson:paths.age,videoId:'EQrCdEF3vNE'}
+ document.body.classList.add('playing');$('askTop').hidden=false
+ labCleanup=window.birthdayStory.mount(app,lesson,{
+  back:()=>nav('unit',book.id,'2'),replay:()=>nav('birthday'),
+  sound,total,streak:()=>streak,
+  toggleSound(){sound=!sound;try{localStorage.setItem('neway-story-sound',sound?'on':'off')}catch{}chime(true);return sound},
+  report(ok){
+   chime(ok)
+   let awarded=false
+   if(!ok)streak=0
+   else{
+    burst();points=readScores()
+    ++streak
+    if(!points['birthday-v1']){
+     awarded=true;points['birthday-v1']=1
+     try{localStorage.setItem(scoreKey,JSON.stringify(points))}catch{}
+    }
+   }
+   return {total:total(),streak,awarded}
+  }
+ })
+ updateScore=()=>{const el=app.querySelector('[data-bd="score"]');if(el)el.textContent=total()+' pts · '+streak+' streak'}
+}
+function reading(){
+ const lesson=unit.questions[0],id=keyAt(unit,0)
+ curr={grade,subject:book.subject,unit:unit.title,unitNumber:1,bookId:book.id,id,topic:unit.title,lesson,extra:true,bookOnly:true}
+ $('askTop').hidden=false
+ app.innerHTML=`<section class="board">${heading(3)}<div class="overline">Grade ${grade} · Supplemental reading</div><h1>${esc(unit.title)}</h1><div class="path-read"><h2>${esc(lesson.question)}</h2><p>${esc(lesson.hint)}</p><details><summary>One way to help</summary><p>${esc(lesson.answer)} ${esc(lesson.explanation)}</p></details><button id="reflect" class="soft">Write a reflection</button><button id="finished" class="mainBtn">Mark as read</button></div></section>`
+ $('reflect').onclick=notes
+ $('finished').onclick=()=>{points=readScores();points[id]=1;try{localStorage.setItem(scoreKey,JSON.stringify(points))}catch{}nav('unit',book.id,'1')}
 }
 function route(){
  labCleanup?.();labCleanup=null;labContext=null
@@ -162,6 +207,15 @@ function route(){
  updateScore=null
  document.body.classList.remove('playing');$('askTop').hidden=true;curr=null;book=null;unit=null;grade=0
  window.scrollTo(0,0)
+ if(state==='birthday'&&window.birthdayStory)return birthday()
+ if(state==='hub'&&window.newayHub){
+  const ref=books.find(b=>b.id===num)
+  labCleanup=window.newayHub.mount(app,{lab:id,grade:ref?.grade,book:ref,openStory:()=>nav('birthday'),context:info=>{
+   labContext=paths.assist(info)
+   $('askTop').hidden=!labContext
+  }})
+  return
+ }
  if(state==='circle'&&window.newayCircle){
  labContext={subject:'Mathematics',topic:'Circle lab',unit:'Simulations'}
  app.innerHTML=`<section class="board ns-board"><div class="crumbs">${chip('Grades','grades')}<span>›</span>Mathematics</div><div id="labHost"></div></section>`
@@ -172,6 +226,7 @@ function route(){
  if(!['subject','unit','play','sim'].includes(state)||!(book=books.find(b=>b.id===id)))return home()
  grade=book.grade;if(state==='sim')return lab(num);if(state==='subject'||!(unit=unitsFor(book).find(u=>u.number===Number(num))))return chooseUnit()
  if(state!=='play'||!/^\d+$/.test(item)||!unit.questions[+item])return chooseTopic()
+ if(book.reflection)return reading()
  play(+item)
 }
 function chime(positive){
