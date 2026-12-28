@@ -3,7 +3,7 @@
   'use strict';
   const root = document.documentElement;
   const key = 'neway.appearance.v1';
-  const positionKey = 'neway.appearance.position';
+  const positionKey = 'neway.appearance.position.right';
   const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
   const tint = document.querySelector('meta[name="theme-color"]');
   const daylight = tint?.content || '#fffdf6';
@@ -105,20 +105,18 @@
     };
     apply();
 
-    // Allow a swipe along the bottom. Reserve the corners used by Notes and Orbit.
+    // Group appearance beside Notes and Orbit. Keep manual positioning to the left free.
     const clamp = (x,min,max) => Math.max(min,Math.min(x,max));
     const saved = parseFloat(read(positionKey,''));
     let fraction = Number.isFinite(saved) ? clamp(saved,0,1) : null;
     function bounds() {
       const pad = 12;
       const width = root.clientWidth;
-      const left = document.querySelector('#field-shortcut, #study-launch')?.getBoundingClientRect();
-      const right = document.getElementById('orbit-button')?.getBoundingClientRect();
-      const min = left?.width ? left.right+10 : pad;
-      const max = (right?.width ? right.left-10 : width-pad) - trigger.offsetWidth;
-      const centre = (width-trigger.offsetWidth)/2;
-      if (min>=max) return {min:centre,max:centre,home:centre};
-      return {min,max,home:left?.width && !document.getElementById("study-launch") ? (width<600 ? clamp(centre,min,max) : min) : max};
+      const notes = document.getElementById("field-shortcut")?.getBoundingClientRect();
+      const orbit = document.getElementById("orbit-button")?.getBoundingClientRect();
+      const bound = notes?.width ? notes.left - 9 : orbit?.width ? orbit.left - 9 : width - pad;
+      const max = Math.max(2, bound - trigger.offsetWidth);
+      return {min:Math.min(pad,max), max, home:max};
     }
     function place() {
       const {min,max,home} = bounds();

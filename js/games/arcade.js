@@ -103,12 +103,7 @@ $('askTop').innerHTML=ico('ai')+'<span>Book AI</span>'
 $('askTop').onclick=()=>{if(curr||labContext)window.fieldAI(curr||labContext)}
 $('brand').onclick=()=>nav('grades')
 $('navOpen').onclick=()=>{
- $('navlinks').innerHTML=`<button data-jump="grades">${ico('grid')} Choose grade</button><button data-jump="birthday">${ico('star')} Birthday surprise</button><button data-jump="hub">${ico('grid')} Simulations hub</button><button id="profileLink">${ico('user')} ${window.NewayVault.isOpen()?'My profile':'Sign up / Log in'}</button><button id="noteLink">${ico('notes')} My notes</button>
- <button data-jump="play/g2-mathematics/2/0">${ico('star')} የፍራፍሬ ገበያ · Grade 2</button>
- <button data-jump="play/g7-mathematics/1/0">${ico('star')} Festival badges · Grade 7</button>
- <button data-jump="play/g10-physics/4/0">${ico('star')} Lantern parade · Grade 10</button>
- <a href="index.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
- $('profileLink').onclick=$('noteLink').onclick=()=>{$('side').close();notes()}
+ $('navlinks').innerHTML=`<a href="index.html">${ico('home')} Home</a><a href="pages/school.html">${ico('user')} Our school</a><a href="pages/news.html">${ico('arrow')} School life</a><a href="pages/library.html">${ico('book')} Library</a><a href="pages/study.html">${ico('star')} Study tools</a><button data-jump="grades" aria-current="page">${ico('grid')} Story Lab</button><button data-jump="hub">${ico('grid')} Simulations</button>`
  $('side').showModal()
 }
 $('sideClose').onclick=()=>$('side').close()

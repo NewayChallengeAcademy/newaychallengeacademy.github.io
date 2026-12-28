@@ -86,6 +86,21 @@
   pair("subject","object",lessons.get("subject and object"));
   topic("there their they're|their there they're|their they're there|there they're their|they're there their|they're their there","“There” points to a place. “Their” shows possession. “They’re” means “they are.” Try “They’re over there with their books.”");
   topic("to too two|two to too|too to two|to two too|two too to|too two to","“To” can show direction. “Too” can mean also or excessively. “Two” is the number 2. “Two friends went to the park too.”");
+  topic("good morning","“Good morning” is a greeting for the first part of the day. You can reply, “Good morning! How are you?”");
+  topic("break a leg","“Break a leg” is an idiom for “good luck,” often said before someone performs on stage.");
+  topic("a piece of cake|piece of cake","“A piece of cake” can mean something very easy. “The test was a piece of cake” means the test felt easy.");
+  topic("once in a blue moon","“Once in a blue moon” means very rarely. Someone who visits once in a blue moon hardly ever visits.");
+  topic("rain check|take a rain check","To take a rain check means to postpone an invitation. “Can I take a rain check?” asks to meet another time.");
+  topic("break the ice","To break the ice means to help people feel comfortable enough to start talking, for example by asking a friendly question.");
+  topic("under the weather","“Under the weather” means feeling a little ill.");
+  topic("hit the books","“Hit the books” means to start studying seriously, often before a test.");
+  topic("what does this mean","Use “What does this mean?” when you want someone to explain a word, a sentence or an idea.");
+  topic("did you mean|did you mean to say|did you meant to say","Use “Did you mean to say …?” The word “did” already shows past time, so use the base verb “mean.”");
+  topic("contraction|contractions","A contraction combines words and leaves out letters. An apostrophe marks what is missing. For example, “do not” becomes “don’t.”");
+  pair("then","now","“Then” points to another time. “Now” points to the present. “I was tired then, but I feel better now.”");
+  pair("good","well","Use “good” as an adjective, as in “a good player.” Use “well” to describe how someone plays, as in “She plays well.” It can also mean healthy.");
+  pair("adjective","adverb","An adjective describes a noun. An adverb can describe how an action happens. Compare “a quiet room” with “She spoke quietly.”");
+  pair("present perfect","simple past","Use the simple past for a finished time, as in “I visited last year.” Use the present perfect for a connection to now, as in “I have lost my keys.”");
   const forms=new Map();
   for(const line of ("write wrote written|eat ate eaten|see saw seen|throw threw thrown|give gave given|sing sang sung|make made made|take took taken|build built built|teach taught taught|break broke broken|buy bought bought|bring brought brought|catch caught caught|choose chose chosen|drink drank drunk|drive drove driven|speak spoke spoken|tell told told|win won won|find found found|sell sold sold|send sent sent|draw drew drawn|do did done|go went gone|run ran run|swim swam swum|begin began begun|come came come|fall fell fallen|sleep slept slept|know knew known|fly flew flown|leave left left|read read read|have had had|be was/were been").split("|")){
     const [base,past,part]=line.split(" ");forms.set(base,[past,part]);
@@ -133,6 +148,9 @@
     if(!raw||/\b(?:code|coding|programming|proofread|fix|correct my|check my|grammar check)\b/i.test(raw))return null;
     const pass=passive(raw);if(pass)return pass;
     let q=raw.toLowerCase().replace(/[’‘]/g,"'").replace(/["“”]/g,"").replace(/\bwhat's\b/,"what is").replace(/[-,]/g," ").replace(/\s+/g," ").trim();
+    q=q.replace(/^what (?:does|do) (.+?) (?:mean|stand for)(?: in english)?$/,"$1")
+      .replace(/^(?:meaning of|what is meant by|what do you mean by|what is the meaning of) /,"")
+      .replace(/(?: meaning| means)$/,"").replace(/^['‘]|['’]$/g,"");
     const stem=q.replace(/^(?:what is |what are |define |explain |teach me |show me |give me |how do (?:i|we) (?:use |form )?|when (?:do|should|can) (?:i|we|you) use |why do (?:i|we|you) use |how to (?:use )?|when to use |examples? of |an example of |the meaning of |the definition of |the rules? (?:for|of) )+/,"").replace(/(?: in english(?: grammar)?| with (?:an? )?examples?| and (?:give|show) (?:me )?(?:an? )?examples?| please| in simple words)+$/,"");
     const form=stem.match(/^(?:the )?(past tense|simple past|past|past participle|third form|second form) (?:of|for) ([a-z]+)$/);
     if(form&&forms.has(form[2]))return "The "+form[1]+" of “"+form[2]+"” is “"+forms.get(form[2])[/participle|third/.test(form[1])?1:0]+".”";

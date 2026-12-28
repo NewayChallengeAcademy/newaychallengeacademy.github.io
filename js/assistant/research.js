@@ -160,10 +160,21 @@
     let found;
     if(!signal?.aborted){
       const sources=q.intent==='definition'&&q.lang==='en'&&/^[a-z]+$/.test(q.topic)?[dictionary,facts]:[facts,dictionary];
-      for(const source of sources){
-        found=await timed(s=>source(q,s),spoken?1750:3400,signal);
-        if(found||signal?.aborted)break;
-      }
+      // Educational references share one budget. Cancel the other request
+      // when either returns a checked definition and HTTPS source.
+      found=await timed(async s=>{
+        const race=new AbortController();
+        const stop=()=>race.abort();
+        s.addEventListener('abort',stop,{once:true});
+        try{
+          return await Promise.any(sources.map(async source=>{
+            const item=await source(q,race.signal);
+            if(!item)throw Error('No match');
+            return item;
+          }));
+        }catch{return null}
+        finally{s.removeEventListener('abort',stop);stop()}
+      },spoken?1350:2500,signal);
     }
     if(!found||signal?.aborted)return null;
     if(memory.size>=50)memory.delete(memory.keys().next().value);
@@ -174,7 +185,7 @@
   async function resolve({question,lang='en',context='',signal,status,skipAI=false,spoken=false}){
     // Give voice lookups one shared turn budget. Keep the written tutor's longer explanations.
     const modelReply=()=>timed(s=>window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,s,spoken),
-      spoken?4600:90000,signal);
+      spoken?3200:13500,signal);
     if(!Object.hasOwn(words,lang))lang='en';
     const messages=words[lang],q=plan(question,lang);
     const requested=explicit(question);
@@ -185,10 +196,10 @@
     // fallback is cached. Only the server caches its successful Google replies.
     if(q&&navigator.onLine!==false&&!signal?.aborted&&configured()){
       status?.(messages[2]);
-      const primary=await timed(s=>host(q,s),spoken?2300:5200,signal);
+      const primary=await timed(s=>host(q,s),spoken?1500:3600,signal);
       if(primary&&!signal?.aborted)return primary;
     }
-    if(!skipAI&&!factual&&!(spoken&&q)&&!current&&window.NewayPhi?.ready&&!signal?.aborted){
+    if(!skipAI&&!factual&&!q&&!current&&window.NewayPhi?.ready&&!signal?.aborted){
       status?.(messages[3]);
       const answer=await modelReply();
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
@@ -202,7 +213,7 @@
       }
       if(found)return found;
     }
-    if((factual||(spoken&&q))&&!current&&!skipAI&&window.NewayPhi?.ready&&!signal?.aborted&&q.intent!=='population'){
+    if(q&&!current&&!skipAI&&window.NewayPhi?.ready&&!signal?.aborted&&q.intent!=='population'){
       status?.(messages[3]);
       const answer=await modelReply();
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
@@ -218,7 +229,15 @@
       else if(navigator.onLine===false)answer='You’re offline. I couldn’t check “'+q.topic+'” online. Try again after you reconnect.';
       else answer='I couldn’t confirm a source for “'+q.topic+'”. Can you add the subject or a sentence from your book?';
     }
-    return {tool:messages[1],answer,sources:[]};
+    // This is an optional link, never a claimed search result. Never
+    // include private free text or open another page automatically.
+    const sources=[];
+    if(q&&!spoken&&!signal?.aborted){
+      const term=[q.topic, q.intent==='definition'?'meaning':q.intent].join(' ');
+      const title={en:'Search Google',am:'በጉግል ይፈልጉ',om:'Google irratti barbaadi'}[lang];
+      sources.push({title:title+' · '+q.topic,url:'https://www.google.com/search?safe=active&q='+encodeURIComponent(term)});
+    }
+    return {tool:messages[1],answer,sources};
   }
   window.NewayResearch=Object.freeze({resolve,uncertain,langOf,plan,explicit,enabled:true,
     get provider(){

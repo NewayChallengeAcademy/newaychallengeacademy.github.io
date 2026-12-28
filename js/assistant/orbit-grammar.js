@@ -13,11 +13,11 @@
     if (regular !== past && !base.endsWith("y")) overregularized.set(regular, entry);
   }
   for (const base of ("ask call clean cook enjoy finish help jump learn like listen live look love need open " +
-    "play rain remember smile start talk use visit wait walk want wash watch work").split(" ")) {
+    "play rain remember smile start talk use visit wait walk want wash watch work answer explain solve change dance move arrive close travel").split(" ")) {
     verb(base, base + (/sh$|ch$/.test(base) ? "es" : "s"), base + (base.endsWith("e") ? "d" : "ed"));
   }
   [
-    ["drive","drives","drove","driven"],["fly","flies","flew","flown"],["choose","chooses","chose","chosen"],
+    ["mean","means","meant"],["say","says","said"],["hear","hears","heard"],["drive","drives","drove","driven"],["fly","flies","flew","flown"],["choose","chooses","chose","chosen"],
     ["send","sends","sent"],["build","builds","built"],["catch","catches","caught"],["sell","sells","sold"],
     ["wear","wears","wore","worn"],["draw","draws","drew","drawn"],["grow","grows","grew","grown"],
     ["ride","rides","rode","ridden"],["sit","sits","sat"],["stand","stands","stood"],["understand","understands","understood"],
@@ -40,12 +40,14 @@
 
   function extract(input) {
     const request = input.replace(/^(?:please |can you |could you |would you |help me )+/i, "");
+    const follow = request.match(/^(?:is (?:this|the following)(?: sentence| text)? (?:grammatically )?(?:correct|right)|(?:fix|check|correct) this|(?:check|correct|fix) (?:my |the )?(?:grammar|grammer))\s*[:?,–-]\s*(.+)$/i);
+    if(follow)return follow[1];
+    const quoted = request.match(/^is\s+(.+?)\s+grammatically correct\s*\??$/i);
+    if (quoted) return /^this(?: sentence)?$/i.test(quoted[1]) ? "" : quoted[1];
     const plain = request.match(/^(?:is |which is correct[ :,]+)["“‘']?(.+?)["”’']? (?:correct|right|proper English)\s*\??$/i);
     if(plain && !/^(this|that|it|this sentence)$/i.test(plain[1])) return plain[1];
     const direct = request.match(/^(?:fix|correct|check)(?: this)?[,: ]+((?:i|you|he|she|they|we|it|the|my|our|a|an) .+)$/i);
     if (direct && !/^(?:the|my) (?:sentence|grammar|english|text)\b/i.test(direct[1])) return direct[1];
-    const quoted = request.match(/^is\s+(.+?)\s+grammatically correct\s*\??$/i);
-    if (quoted) return /^this(?: sentence)?$/i.test(quoted[1]) ? "" : quoted[1];
     const prefix = request.match(/^(?:grammar check|(?:correct|fix|check|edit) (?:(?:my|the|this) )?(?:english )?(?:grammar|sentence|text)|(?:correct|fix) this(?=:)|proofread(?: (?:this|my)(?: sentence| text)?)?|is this(?: sentence)? grammatically correct)\b/i);
     if (!prefix) return null;
     return request.slice(prefix[0].length)
@@ -79,6 +81,12 @@
       ? "“" + subject + "” takes the third-person singular form in the simple present."
       : "Use the present form for “" + subject + "”, not the he/she/it form.";
     const tense = "Use the simple past for a finished time in the past.";
+    if(past && /^(?:have|has)$/.test(form)){
+      const matchWord=tail.match(/^\s+([a-z]+)\b/i);
+      const v=matchWord && verbs.get(matchWord[1].toLowerCase());
+      if(v && [v.past,v.participle].includes(matchWord[1].toLowerCase()))
+        return match[0].slice(0,-word.length)+change(word+matchWord[0],v.past,tense)+tail.slice(matchWord[0].length);
+    }
     let next = form, reason = agreement;
     if (/^(?:am|is|are|was|were)(?:n't)?$/.test(form)) {
       const negative = form.endsWith("n't");
@@ -134,9 +142,41 @@
     });
   }
 
-  window.orbitGrammar = function (question) {
+  const apostrophes={
+    dont:"don’t",doesnt:"doesn’t",didnt:"didn’t",isnt:"isn’t",arent:"aren’t",wasnt:"wasn’t",
+    werent:"weren’t",cant:"can’t",couldnt:"couldn’t",shouldnt:"shouldn’t",wouldnt:"wouldn’t",
+    havent:"haven’t",hasnt:"hasn’t",hadnt:"hadn’t",im:"I’m",youre:"you’re",theyre:"they’re"
+  };
+  function checkContractions(sentence,change){
+    return sentence.replace(/\b[a-z]+\b/gi,word=>{
+      const key=word.toLowerCase();
+      if(!Object.hasOwn(apostrophes,key)||word===word.toUpperCase())return word;
+      const fixed=apostrophes[key];
+      return change(word,word[0]===word[0].toUpperCase()?fixed[0].toUpperCase()+fixed.slice(1):fixed,
+        "An apostrophe marks the letters left out of a contraction.");
+    });
+  }
+  function checkQuestion(sentence,change){
+    return sentence.replace(/^((?:(?:who|what|when|where|why|how) )?)(do|does|did|could|would|can|will|should|must) (he|she|it|you|i|we|they) ([a-z]+)\b/i,
+      (all,opener,helper,who,word)=>{
+        const v=verbs.get(word.toLowerCase());
+        if(!v)return all;
+        const lower=helper.toLowerCase();
+        let expected=/^does?$/.test(lower)?(/^(he|she|it)$/i.test(who)?"does":"do"):lower;
+        if(lower===expected)expected=helper;
+        else {
+          if(helper[0]===helper[0].toUpperCase())expected=expected[0].toUpperCase()+expected.slice(1);
+          expected=change(helper,expected,"Use “does” with he, she or it and “do” with I, you, we or they.");
+        }
+        const main=word.toLowerCase()===v.base?word:change(word,v.base,"Use the base verb after “"+expected+"” and the subject.");
+        return opener+expected+" "+who+" "+main;
+      });
+  }
+  window.orbitGrammar = function (question,{spoken=false}={}) {
     if (typeof question !== "string" || question.length > 1600) return null;
     const input = question.trim();
+    if(/^(?:(?:please|can you|could you|would you) )*(?:(?:fix|correct|check|edit) (?:my |the |this )?(?:english|english grammar|grammar|grammer|sentence|spelling|text)|proofread this|is this(?: sentence)? (?:grammatically )?correct|grammar check)\s*[?.!]*$/i.test(input))
+      return "Send me the sentence you want to check. I’ll suggest a correction and explain the rule.";
     const provided = extract(input);
     const explicit = provided !== null;
     const text = (explicit ? provided : input).trim()
@@ -149,13 +189,27 @@
         (!subjectPattern.test(text) && !/^(?:an?|this is|that is|there is)\s/i.test(text)))) return null;
 
     const edits = new Set();
+    let firstRule;
     function change(from, to, reason) {
+      firstRule=firstRule||reason;
       edits.add("“" + from + "” → “" + to + "”: " + reason);
       return to;
     }
     const corrected = text.replace(/[^.!?\n]+[.!?]*/g, chunk => {
       let sentence = chunk.trim();
       if (!sentence) return chunk;
+      sentence=checkContractions(sentence,change);
+      if(explicit){
+        sentence=checkQuestion(sentence,change);
+        sentence=sentence.replace(/^good (?:moring|mornig|mornign|moning|mrning)\b/i,
+          bad=>change(bad,"Good morning","The greeting uses the word “morning.”"));
+        sentence=sentence.replace(/\b(your|their|there) (going|coming|reading|doing|studying|working|playing|talking|running|walking)\b(?= (?:to|at|in|on|a|the|my|your|their|home|now|today)\b|[.,?!]|$)/gi,
+          (raw,word,verb,pos)=>{
+            if(pos>0)return raw;
+            const next=/your/i.test(word)?"You’re":"They’re";
+            return change(word,next,next+" means “"+(next==="You’re"?"you":"they")+" are.”")+" "+verb;
+          });
+      }
       sentence = checkVerb(sentence, change);
       sentence = checkAuxiliaries(sentence, change);
       sentence = checkArticles(sentence, change);
@@ -170,6 +224,8 @@
       }
       return chunk.replace(chunk.trim(), () => sentence);
     });
+    if(spoken && edits.size && corrected.length<=200)
+      return "Try “"+corrected+"” "+(firstRule||"End the statement with a period.");
     if (!edits.size) return explicit
       ? "No clear issue found in the verb forms, articles, capitalization and sentence endings checked. This limited check can miss other errors."
       : null;

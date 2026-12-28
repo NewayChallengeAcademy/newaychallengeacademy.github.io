@@ -53,15 +53,15 @@
   const bookUnits = id => units.filter(u => u.bookId === id);
   const reviewKey = u => "neway-review-v1:" + u.id;
   const planKey = () => "neway-plan-v1:" + book.id;
-  const modes = ["cards", "notes", "exam", "studio", "explore"];
-  const activeMode = () => modes.find(m => "#" + m === location.hash) || "cards";
+  const modes = ["cards", "notes", "exam", "studio", "explore", "labs"];
+  const activeMode = () => ["#gravity", "#circle-tool"].includes(location.hash) ? "labs" : modes.find(m => "#" + m === location.hash) || "cards";
   let cleanup, book, unit, reviews, cards, queue, reviewed, attempted, mode, plan;
   const toUrl = (tab, chosen = unit) => {
     const url = new URL(location.href);
     url.searchParams.set("book", book.id);
     if (chosen && !chosen.local) url.searchParams.set("unit", chosen.id);
     else url.searchParams.delete("unit");
-    url.hash = tab;
+    url.hash = tab==="labs" && ["#gravity","#circle-tool"].includes(location.hash) ? location.hash : tab;
     return url;
   };
   function gradeChanged(preferred) {
@@ -102,6 +102,12 @@
     for (const id of ["cards", "summary", "info", "exam", "explore", "studio"]) $(id).hidden = true;
     const notes = document.getElementById("study-notes");
     notes.hidden = mode !== "notes";
+    $("labs").hidden = mode !== "labs";
+    document.querySelector(".sp-controls").hidden = mode === "labs";
+    if (mode === "labs" && ["#gravity","#circle-tool"].includes(location.hash)) {
+      const section = document.getElementById(location.hash.slice(1));
+      requestAnimationFrame(() => { if (mode === "labs") section.scrollIntoView({behavior:"instant"}); });
+    }
     if (mode === "explore" || mode === "studio") {
       const root = $(mode);
       root.hidden = false;
@@ -342,7 +348,7 @@
   for (const tab of document.querySelectorAll("[data-mode]"))
     tab.onclick = () => { if (mode !== tab.dataset.mode) show(tab.dataset.mode); };
   window.addEventListener("hashchange", () => {
-    if (modes.includes(location.hash.slice(1)) && mode !== activeMode()) show(activeMode());
+    if ((modes.includes(location.hash.slice(1)) || ["#gravity","#circle-tool"].includes(location.hash)) && mode !== activeMode()) show(activeMode());
   });
   show(activeMode());
 })();

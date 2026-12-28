@@ -1,5 +1,5 @@
 // Shared device settings for Orbit and Book AI. Speech packs can start automatically.
-// The large Phi model and the separate Qwen reader remain opt-in.
+// The optional language models and the separate Qwen reader remain opt-in.
 (() => {
   'use strict';
   const voices = new Map([['af_heart','Heart'],['af_bella','Bella'],['af_sky','Sky'],
@@ -43,22 +43,24 @@
     pack?.discard?.();
   }
   function warm(text){
+    if(selected==='quick'&&!quick?.ready&&location.protocol!=='file:'&&holdReason('voice'))return;
     if(!text||!localName()||document.hidden)return;
-    pack?.prime?.(text,{engine:selected,voice:choice,speed:readerSpeed()});
+    pack?.prime?.(text,{engine:selected,voice:selected==='quick'?'orbit':choice,speed:readerSpeed()});
   }
   function readAhead(text){
     if(!text||typeof text!=='string'||/[ሀ-፿]/.test(text))return;
     recent=text.slice(0,200);
-    if(selected==='kokoro')warm(recent);
+    if(selected==='kokoro'||selected==='quick')warm(recent);
   }
   function dropLive(){pack?.dropLive?.()}
   function primeLive(speed=readerSpeed()){
+    if(selected==='quick')return warmQuick(true);
     if(selected==='kokoro' && pack?.ready && !document.hidden)
-      return pack.primeReply?.({engine:selected,voice:choice,speed});
+      return pack.primeReply?.({engine:selected,voice:selected==='quick'?'orbit':choice,speed});
   }
   function stageLive(text,speed=readerSpeed()){
-    if(selected!=='kokoro'||!pack?.ready||document.hidden){dropLive();return false}
-    return pack.stageLive?.(text,{engine:selected,voice:choice,speed})||false;
+    if((selected!=='quick'&&(selected!=='kokoro'||!pack?.ready))||document.hidden){dropLive();return false}
+    return pack.stageLive?.(text,{engine:selected,voice:selected==='quick'?'orbit':choice,speed})||false;
   }
   function reader(parent,content,lang='en',withLabel=true,preview='') {
     const row=node('div',parent,'nl-reader');
@@ -66,7 +68,7 @@
     const setState=state=>{
       const label=withLabel
         ? (state==='playing'?'Stop reading':state==='pending'?'Cancel reading':'Read answer aloud')
-        : (state==='playing'?'Stop preview':state==='pending'?'Cancel preview':'Preview '+(preview==='qwen'?'Qwen3-TTS':'Kokoro')+' voice');
+        : (state==='playing'?'Stop preview':state==='pending'?'Cancel preview':'Preview '+(preview==='qwen'?'Qwen3-TTS':preview==='quick'?'Orbit Quick':'Kokoro')+' voice');
       play.dataset.phase=state; play.setAttribute('aria-label',label);play.title=label;
       play.setAttribute('aria-pressed',String(state==='playing'));
       play.replaceChildren(state==='playing'?square():volume());
@@ -129,11 +131,20 @@
   const current={ai:{},kokoro:{},qwen:{}};
   const saved = key => {try{return localStorage.getItem(key)}catch{return null}};
   const remember = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
+  const quick=window.OrbitQuick;
   const pref='neway.reader';
   const tutorMode='neway.study.mode.v1';
   const savedReader=saved(pref);
+  // The old version auto-selected Kokoro even on slow processors. Start
+  // with the bundled reader once, then remember an explicit change.
+  const quickKey='neway.reader.choice.v2';
   let selected=['kokoro','qwen'].includes(savedReader) ? savedReader :
     (qwen?.local && savedReader!=='off' ? 'qwen' : 'off');
+  if(quick?.available&&savedReader!=='off'&&!qwen?.local&&(!saved(quickKey)||savedReader==='quick'))selected='quick';
+  function warmQuick(force=false){
+    if(selected!=='quick'||document.hidden)return;
+    if(force || location.protocol==='file:' || !holdReason('voice'))return quick?.warm();
+  }
   // Automatic setup is per browser profile. Only model files and preferences
   // are involved. No audio context or microphone is opened by this code.
   const settingsURL=document.currentScript?.src;
@@ -263,13 +274,20 @@
     initialized=true;
     deferred=document.hidden;
     if(deferred)return;
-    if(selected==='off'&&saved(pref)!=='off'&&!qwen?.local)selected='kokoro';
+    if(selected==='off'&&saved(pref)!=='off'&&!qwen?.local)selected=quick?.available?'quick':'kokoro';
+    if(selected==='quick'){
+      refreshReaders();
+      if(!holdReason('voice')||location.protocol==='file:')quick.lines();
+      // Compile while the student reads the page. Never open a microphone.
+      (window.requestIdleCallback||((fn)=>setTimeout(fn,150)))(()=>warmQuick(),{timeout:850});
+    }
     if(selected==='kokoro'&&!pack?.ready&&!current.kokoro.task)start('kokoro',true);
     if(!speech.ready&&!speech.task)prepareEnglish();
   }
   let previous, previousPending;
   const engines={ai:phi,kokoro:pack,qwen};
   function localName(){
+    if(selected==='quick'&&quick?.available)return 'Orbit Quick';
     if(selected==='qwen'&&qwen?.ready)return 'Qwen3-TTS · '+qwen.voice;
     if(selected==='kokoro'&&pack?.ready)return 'Kokoro · '+voices.get(choice);
     return '';
@@ -292,11 +310,15 @@
   function choose(kind,persist=true) {
     if(selected!==kind)stop();
     selected=kind;
-    if(persist)remember(pref,kind);
+    if(persist){
+      remember(pref,kind);remember(quickKey,'yes');
+    }
+    if(kind==='quick')warmQuick(true);
+    else if(quick?.ready)quick.stop();
     if(previous!==localName())pack?.discard?.();
     sync();refreshReaders();
     if(panel?.open)warm(previewText);
-    else if(selected==='kokoro')warm(recent);
+    else if(selected==='kokoro'||selected==='quick')warm(recent);
   }
   async function playSelected(text,options={}) {
     if(!localName()||!pack?.speak){
@@ -304,7 +326,7 @@
       return;
     }
     const {onerror}=options;
-    await pack.speak(text,{...options,engine:selected,voice:choice,lang:options.lang||'en',
+    await pack.speak(text,{...options,engine:selected,voice:selected==='quick'?'orbit':choice,lang:options.lang||'en',
       onerror(error){
         onerror?.(error);
         sync();refreshReaders();
@@ -319,7 +341,7 @@
     if(kind==='ai'){remember(tutorMode,'guides');phi?.stop()}
     else {
       if(kind==='qwen')qwen?.disconnect();else pack?.unload();
-      if(selected===kind)choose('off',forget);
+      if(selected===kind)choose(quick?.available?'quick':'off',forget);
       else refreshReaders();
     }
     sync();
@@ -385,14 +407,14 @@
       }
       if(!valid())return;
       if(!engine.ready)throw Error();
-      if(kind==='ai')remember(tutorMode,'phi');
+      if(kind==='ai')remember(tutorMode,phi.choice||'phi');
       if(kind!=='ai'&&(!restore||selected===kind))choose(kind);
     } catch(e){
       if(!valid())return;
       state.note=kind==='ai'?
         (e?.name==='AbortError'?'Download stopped. The study helper is still available.':
         e?.message?.endsWith('The built-in study helper is still available.')?e.message:
-        'Phi-4-mini could not start. Check WebGPU, memory and your connection.'):
+        'Local AI could not start. Check WebGPU, memory and your connection.'):
         kind==='kokoro'?'Kokoro could not start. Check your connection, storage and browser support.':
         'Local reader unavailable. Run voice/reader.py on this computer. The window it opens connects automatically.';
     }finally{
@@ -400,8 +422,8 @@
     }
   }
   function resume(){
-    // The large study model remains a separate explicit choice.
-    if(saved(tutorMode)==='phi'&&phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
+    // Only restore the exact model whose successful download was saved.
+    if(['lite','phi'].includes(saved(tutorMode))&&phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
     if(selected==='qwen'&&!qwen?.ready)start('qwen',true);
     if(selected==='kokoro'&&!pack?.ready)start('kokoro',true);
   }
@@ -442,24 +464,24 @@
         const pending=!!state.task,ready=!!engine?.ready;
         const active=ready&&(kind==='ai'||kind===selected);
         const unsupported=!engine||(kind==='ai'&&!engine.supported);
-        const size=kind==='kokoro'?'≈ 96 MB':kind==='ai'?engine?.size||'≈ 2.2 GB':'';
-        const name=kind==='qwen'?'Qwen3-TTS':kind==='kokoro'?'Kokoro':'Phi-4-mini';
+        const size=kind==='kokoro'?'≈ 96 MB':kind==='ai'?engine?.size||'':'';
+        const name=kind==='qwen'?'Qwen3-TTS':kind==='kokoro'?'Kokoro':engine?.name||'local AI';
         go.hidden=active||pending;
         go.disabled=unsupported||pending||(kind==='qwen'?!!current.kokoro.task:kind==='kokoro'?!!current.qwen.task:false);
-        go.textContent=ready?'Use '+name:download;
+        go.textContent=ready?'Use '+name:kind==='ai'?'Load '+name:download;
         release.hidden=!pending&&!ready;
         release.textContent=pending?'Cancel':kind==='qwen'?'Disconnect':'Unload';
         bar.hidden=!pending||kind==='qwen';
         bar.value=state.progress||0;
         percent.textContent=pending?(kind==='qwen'?'Connecting…':Math.floor(bar.value*100)+'%'):active?'Connected':ready?'Ready':size;
         status.textContent=unsupported?(kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The study helper is still available.':'This voice cannot start in this browser.'):
-          pending?state.stage:active?(kind==='ai'?'Phi-4-mini is active for unanswered questions.':'English answers use '+localName()+'.'+(kind==='kokoro'?(state.stored?' Saved on this device.':' Available for this tab. '+state.storageHint):'')):
+          pending?state.stage:active?(kind==='ai'?name+' helps with questions outside the guides. Unload to switch models.':'English answers use '+localName()+'.'+(kind==='kokoro'?(state.stored?' Saved on this device.':' Available for this tab. '+state.storageHint):'')):
           ready?'Select Use '+name+' to switch to this reader.':state.note||idle;
       });
       return line;
     }
     const config=card('Voice setup',wave(),
-      'On first use, Kokoro needs about 96 MB. Orbit uses on-device English when available or downloads a speech pack of about 55 MB. Only Start live opens the microphone.');
+      'Orbit Quick is built in. The first visit loads about 20 MB of voice files. Live uses on-device English or an extra speech pack of about 55 MB. Only Start live opens the microphone.');
     config.className+=' nl-packs';
     function preference(label,options,value){
       const line=node('label',config,'nl-options');
@@ -490,7 +512,7 @@
         if(current.kokoro.task?.background)cancel('kokoro',false);
         if(speech.task&&!speech.task.manual)clearEnglish();
       }else if(selected==='off'){
-        selected='kokoro';remember(pref,selected);
+        selected=quick?.available?'quick':'kokoro';remember(pref,selected);
       }
       startup();sync();
     };
@@ -513,6 +535,18 @@
       progress.hidden=!speech.task||!speech.progress;
       progress.value=speech.progress;
     });
+    if(quick?.available){
+      const q=card('Orbit Quick',wave(),'Built-in English voice for Live and Read aloud. Speech stays on this device.');
+      const toolbar=node('div',q,'nl-controls');
+      const use=button(toolbar,'nl-download','Use Orbit Quick',()=>choose('quick'));
+      const demo=reader(toolbar,previewText,'en',false,'quick');
+      const info=node('p',q,'nl-status');
+      statusCards.push(()=>{
+        const chosen=selected==='quick';
+        use.hidden=chosen;demo.play.disabled=!chosen;
+        info.textContent=chosen?'Selected · '+(quick.note||'Ready for common replies'):'Included with the site';
+      });
+    }
     const school=card('Study guides · No model download',ai(),
       'Orbit matches questions to school explanations and worked examples on this device. It loads lesson files without sending your message to GitHub.');
     const schoolRow=node('div',school,'nl-controls');
@@ -526,8 +560,28 @@
       guideStatus.textContent=usingPhi?'Available':location.protocol==='file:'?'Active · Included in ZIP':'Active · Loads on demand';
       if(!window.openOrbit)tip.textContent='Ask Book AI about the current lesson. Your textbook comes first.';
     });
-    const g=card(phi?.label||'Phi-4-mini (3.8B)',ai(),'Optional local AI. Loading it downloads a model to this device. It needs WebGPU with 16-bit support and about 3.4 GB of graphics memory.');
-    control(g,'ai','Load Phi-4-mini','Connects automatically after loading. Use Wi-Fi for this large download.');
+    const g=card('Local AI · Optional',ai(),'Choose a tutor for grammar, math and other questions.');
+    const modelRow=node('div',g,'nl-options');
+    const model=node('select',modelRow,'nl-select');
+    model.setAttribute('aria-label','Local AI model');
+    if(phi?.select)node('option',model,'','Qwen2.5 · 1.5B · Light').value='lite';
+    node('option',model,'','Phi-4-mini · 3.8B').value='phi';
+    const requirements=node('p',g,'nl-status');
+    model.onchange=()=>{
+      if(phi?.select&&!current.ai.task&&!phi.ready){
+        current.ai.note='';
+        phi.select(model.value);
+      }
+      sync();
+    };
+    statusCards.push(()=>{
+      model.value=phi?.choice||'phi';
+      model.disabled=!phi?.select||!!current.ai.task||!!phi.ready;
+      requirements.textContent=model.value==='lite'?
+        'Needs WebGPU and about 1.6–1.9 GB of graphics memory. Allow 1.2 GB of free storage.':
+        'Needs 16-bit WebGPU and about 3.4 GB of graphics memory. Allow 2.5 GB of free storage.';
+    });
+    control(g,'ai','Load local AI','Loads only when you choose it. Reconnects from the browser cache.');
     if(qwen){
       const q=card('Qwen3-TTS',wave(),'Start the local reader from the extracted ZIP. The window it opens connects automatically. On this site, choose Connect once to remember the reader.');
       const options=node('div',q,'nl-options');
@@ -575,7 +629,7 @@
       });
     }
     node('p',body,'nl-foot','Saved models reconnect on this device when the browser cache is available. Unload or disconnect to turn one off. Browser downloads come from jsDelivr, Hugging Face and WebLLM.');
-    d.addEventListener('close',()=>{stop();if(selected==='kokoro')warm(recent)});
+    d.addEventListener('close',()=>{stop();if(selected==='kokoro'||selected==='quick')warm(recent)});
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
     d.sync=()=>{select.value=choice;statusCards.forEach(fn=>fn())};
     return d;
@@ -599,7 +653,7 @@
     };
     try{
       signal?.addEventListener('abort',cancel,{once:true});
-      timer=setTimeout(cancel,90000);
+      timer=setTimeout(cancel,spoken?4200:18000);
       const result=await Promise.race([engine.ask(question.slice(0,480),String(context).slice(0,900),spoken),cancelled]);
       return !signal?.aborted&&typeof result==='string'&&result.trim()?result.trim().slice(0,2800):null;
     }catch{return null}
@@ -622,12 +676,13 @@
     if(deferred&&!document.hidden)startup();
   });
   window.addEventListener('neway:phi-change',sync);
+  window.addEventListener('orbit:quick',sync);
   window.addEventListener('online',()=>{sync();if(initialized)startup()});
   if(typeof navigator!=='undefined')navigator.connection?.addEventListener?.('change',()=>{
     if(initialized&&!holdReason('voice')&&[speech.note,current.kokoro.note].some(x=>x?.includes('Data Saver')))startup();
   });
   window.addEventListener('offline',sync);
   window.NewayExtras=Object.freeze({englishModule,englishPrepared,get englishMode(){return recognition},
-    open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,primeLive,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
+    warmQuick,open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,primeLive,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();

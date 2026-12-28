@@ -93,7 +93,8 @@
               </label>
               <label>Live reply pause
                 <select id="orbit-pause">
-                  <option value="1200" selected>Quick · 1.2 sec</option>
+                  <option value="650" selected>Quick · 0.65 sec</option>
+                  <option value="1200">Natural · 1.2 sec</option>
                   <option value="2500">Relaxed · 2.5 sec</option>
                   <option value="5000">Patient · 5 sec</option>
                 </select>
@@ -357,7 +358,7 @@
   function updateEngine() {
     const source = aiChoice.checked && schoolAllowed() ? connection?.provider :
       window.NewayPhi?.ready ? window.NewayPhi.label :
-      window.NewayPhi?.restoring ? "Loading Phi-4-mini…" :
+      window.NewayPhi?.restoring ? "Loading local AI…" :
       connection?.device ? "Browser AI" : "";
     engine.textContent = source || "Study guides";
     engine.dataset.ready = String(!!source);
@@ -769,6 +770,7 @@
       prepareAccess();
       chat.showModal();
     }
+    extras.warmQuick?.();
     inspectConnection();
     if(expanded)showRail(wide()&&!collapsed);
     fitKeyboard();
@@ -1011,9 +1013,9 @@
       if(!reply)reply=window.orbitLesson?.(question,{...context,grade:studyGrade,level:level.value},true);
       if(!reply){
         const lang=window.NewayResearch?.langOf(question,context.subject);
-        reply=await window.newayStudyGuide?.(question,{grade:chosenGrade,level:level.value,lang,previous},signal);
+        reply=await window.newayStudyGuide?.(window.orbitFollowUp?.(question,previous)||question,{grade:chosenGrade,level:level.value,lang,previous},signal);
         if(signal.aborted||job!==draft)return;
-        if(!reply)reply=window.orbitEveryday?.(question,studyGrade,prefersTools(),spokenTurns);
+        if(!reply)reply=window.orbitEveryday?.(question,studyGrade,prefersTools(),spokenTurns,true);
         if(!reply&&prefersTools()){
           const calc=window.orbitCalculate?.(question);
           if(calc)reply={answer:calc,tool:"Calculator"};
@@ -1077,18 +1079,18 @@
     }
     voice.thinking(true);
 
-    // Two waves of dots. Run lookups and inference in parallel with the animation.
+    // Show one short thinking cue. Run lookups and inference in parallel with the animation.
     let minimumElapsed = false, pending = "", started = false, received = false;
     let progress = "";
-    // Live Voice already waits for silence. Keep the longer pause in typed chat.
-    const minimum = new Promise(resolve=>setTimeout(resolve,spoken?120:1800));
+    // Live already waits for silence. Only overlap a brief cue with audio preparation.
+    const minimum = new Promise(resolve=>setTimeout(resolve,spoken?35:300));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
     // A stalled search must release the turn even when its provider ignores cancellation.
     const finishLimit = setTimeout(() => {
       controller.abort(new DOMException("The response took too long.", "TimeoutError"));
-    }, spoken ? 8500 : 90000);
+    }, spoken ? 6200 : 24000);
     function markReceived() {
       received = true;
       clearTimeout(deadline);
@@ -1159,7 +1161,7 @@
         const clock = window.orbitClock(question);
         if (clock) return clock;
         const guideLang=window.NewayResearch?.langOf(question,studyContext.subject);
-        const school=await window.newayStudyGuide?.(question,{
+        const school=await window.newayStudyGuide?.(window.orbitFollowUp?.(question,last?.lessonRef)||question,{
           grade:chosenGrade, level:studyContext.level, lang:guideLang, previous:last?.lessonRef
         },signal);
         signal.throwIfAborted();
@@ -1168,7 +1170,7 @@
             visual=plates?.orbit(question,studyGrade,studyContext)||window.orbitVisuals?.(question,studyGrade);
           return school;
         }
-        const everyday = window.orbitEveryday?.(question, studyGrade, useTools, turns);
+        const everyday = window.orbitEveryday?.(question, studyGrade, useTools, turns, spoken);
         if (everyday) return everyday;
         const bulletin = await window.orbitBulletin(question, signal);
         if (bulletin) return bulletin;
@@ -1179,7 +1181,7 @@
         if (lab?.atom && visual?.topic === "Inside an atom of helium-4") visual = null;
       }
       async function localAnswer() {
-        const common = !useTools && window.orbitEveryday?.(question, studyGrade, true, turns);
+        const common = !useTools && window.orbitEveryday?.(question, studyGrade, true, turns, spoken);
         if (common) return common;
         const element = window.orbitElement?.(question, studyGrade, lab?.atom);
         if (element) return element;

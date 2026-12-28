@@ -292,6 +292,9 @@
     return loading;
   }
 
+  const quick=window.OrbitQuick;
+  const isQuick=(engine)=>engine==='quick' && !!quick?.available;
+  const splitFor=(text,live,engine)=>isQuick(engine)?quick.split(text,live):splitText(text,live);
   const sample = 'Hi, I’m Orbit.';
   function splitText(text, live=false) {
     const lines=[];
@@ -355,6 +358,7 @@
   // Only this fixed UI prompt can survive a Live turn. It never comes
   // from dictation, history or the model. Keep one voice and rate in RAM.
   function primeReply(options={}){
+    if(isQuick(options.engine))return quick.warm();
     if(options.engine!=='kokoro'||!ready||!worker||!ids.has(options.voice)||document.hidden)return;
     const speed=rateOf(options);
     if(stock?.options.voice===options.voice && stock.speed===speed)return stock.head;
@@ -395,8 +399,8 @@
        !/^en(?:-|_|$)/i.test(options.lang||'en'))return;
     if(engine==='kokoro'){
       if(!ready||!ids.has(voice)||!worker)return;
-    }else if(engine!=='qwen'||text!==sample||!window.NewayQwen?.ready)return;
-    const first=splitText(text)[0];
+    }else if(!isQuick(engine)&&(engine!=='qwen'||text!==sample||!window.NewayQwen?.ready))return;
+    const first=splitFor(text,false,engine)[0];
     if(!first)return;
     const job={options:{...options,reuse:true},speed:rateOf(options),warm:true};
     lead=job;
@@ -404,17 +408,23 @@
   }
   function stageLive(text,options={}){
     const {engine,voice}=options;
-    if(engine!=='kokoro'||!worker||!ready||!ids.has(voice)||active||document.hidden||
+    if((!isQuick(engine)&&(engine!=='kokoro'||!worker||!ready||!ids.has(voice)))||active||document.hidden||
       typeof text!=='string'||!text.trim()||/[ሀ-፿]/u.test(text)||!/^en(?:-|_|$)/i.test(options.lang||'en')){
       dropLive();return false;
     }
-    const first=splitText(text,true)[0], speed=rateOf(options);
-    if(first===retryLine){
+    const first=splitFor(text,true,engine)[0], speed=rateOf(options);
+    if(!isQuick(engine)&&first===retryLine){
       dropLive();
       return !!primeReply(options);
     }
-    if(staged?.first===first && staged.speed===speed && staged.options.voice===voice)return true;
+    if(staged?.first===first && staged.options.engine===engine && staged.speed===speed && staged.options.voice===voice)return true;
     staged={options:{engine,voice},speed,first,live:true};
+    if(isQuick(engine)){
+      const job=staged;
+      job.head=prepare(job,first,engine);
+      job.head.then(result=>{if(staged===job&&!result?.clip)dropLive()});
+      return true;
+    }
     // While synthesis is occupied, replace the pending target in place.
     // Once the worker is free, only the most recent target may start.
     if(!stageQueued){
@@ -491,7 +501,12 @@
   }
   // Check the samples that will actually reach the listener. Keep a small
   // margin before the first sound so soft consonants remain intact.
-  function firstSound(data){
+  function firstSound(data,quick=false){
+    if(quick){
+      // A codec may add a very faint pre-echo before the first phoneme.
+      // Keep it out of the caption clock without clipping consonants.
+      for(let i=0;i<data.length;i++)if(Math.abs(data[i])>.007)return i;
+    }
     for(let i=0;i<data.length;i++)if(Math.abs(data[i])>.0008)return i;
     return -1;
   }
@@ -515,10 +530,10 @@
     if (context.state !== 'running') throw new Error('Audio suspended');
     const timed=typeof job.options.onphrase==='function' && Number.isFinite(context.currentTime) && window.requestAnimationFrame;
     let lead=0;
-    if(timed){
-      const first=firstSound(clip.data);
+    if(timed||isQuick(job.options.engine)){
+      const first=firstSound(clip.data,isQuick(job.options.engine));
       if(first<0)throw Error('The voice returned silent audio. Please try again.');
-      const trim=Math.max(0,first-Math.ceil(.010*clip.rate));
+      const trim=Math.max(0,first-Math.ceil((isQuick(job.options.engine)?.025:.010)*clip.rate));
       if(trim)clip={...clip,data:clip.data.subarray(trim)};
       lead=first-trim;
     }
@@ -595,7 +610,9 @@
     async function synthesize(){
       try{
         let clip;
-        if(engine==='qwen'){
+        if(isQuick(engine)){
+          clip=await quick.generate(text,speed,valid);
+        }else if(engine==='qwen'){
           const qwen=window.NewayQwen;
           entry.abort=()=>{
             if(inFlight.get(key)===entry)inFlight.delete(key);
@@ -631,11 +648,11 @@
   async function speak(text, options = {}) {
     if(!options.welcome && typeof Event==='function')window.dispatchEvent?.(new Event('neway:stop-welcome'));
     const live=!!(options.onlevel||options.onphrase);
-    const chunks=splitText(String(text || ''), live);
+    const chunks=splitFor(String(text || ''), live,options.engine);
     const speed=rateOf(options);
     const instant=live&&options.engine==='kokoro'&&chunks[0]===retryLine&&
       stock&&stock.speed===speed&&stock.options.voice===options.voice ? stock.head:null;
-    const candidate=live&&options.engine==='kokoro'&&staged?.head&&
+    const candidate=live&&staged?.head&&staged.options.engine===options.engine&&
       staged.first===chunks[0]&&staged.speed===speed&&staged.options.voice===options.voice ? staged : null;
     stop();
     lead=null;
@@ -648,7 +665,7 @@
       if(!/^en(?:-|_|$)/i.test(options.lang || 'en') || /[ሀ-፿]/u.test(text))
         throw Error('The downloaded voices read English only.');
       const available=engine==='qwen' ? qwen?.ready :
-        engine==='kokoro' && ready && ids.has(options.voice);
+        isQuick(engine)||(engine==='kokoro' && ready && ids.has(options.voice));
       if(!available)throw Error('Choose a downloaded voice in AI & voice.');
       const ctx=output();
       if(ctx.state!=='running')await bounded(ctx.resume(),3500,'Audio suspended');

@@ -8,23 +8,24 @@
   <link rel="stylesheet" href="css/dictation.css">
   <link rel="stylesheet" href="css/additions.css">
   <script defer src="js/dictation.js"></script>
-  <script defer src="js/assistant/plates.js"></script>
+  <script defer src="js/assistant/plates.js?v=glass10"></script>
   <script defer src="js/note-ink/reader.js"></script>
   <script defer src="js/ocr/reader.js"></script>
   <script defer src="js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Play learning games and run hands-on simulations for Grades 1–12. Follow the Ethiopian curriculum, explore the circle calculator and get help from Book AI.">
     <link rel="canonical" href="https://newaychallengeacademy.github.io/games.html">
     <link rel="icon" href="images/icons/brand.svg">
-    <script defer src="js/local/phi.js?v=orbit7"></script>
-    <script defer src="js/local/speech.js?v=orbit9"></script>
-    <script defer src="js/local/qwen.js?v=speech6"></script>
+    <script defer src="js/local/phi.js?v=glass10"></script>
+    <script defer src="js/local/quick.js?v=glass10"></script>
+    <script defer src="js/local/speech.js?v=glass10"></script>
+    <script defer src="js/local/qwen.js?v=glass10"></script>
     <script defer src="data/topics.js?v=reader2"></script>
-    <script defer src="js/assistant/phrasing.js?v=chat1"></script>
-    <script defer src="js/assistant/research.js?v=orbit9"></script>
-    <script defer src="js/local/controls.js?v=orbit9"></script>
+    <script defer src="js/assistant/phrasing.js?v=glass10"></script>
+    <script defer src="js/assistant/research.js?v=glass10"></script>
+    <script defer src="js/local/controls.js?v=glass10"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fffdf6">
-    <script src="js/theme.js"></script>
+    <script src="js/theme.js?v=glass10"></script>
 <title>Neway Challenge Academy | Story Lab for Grades 1–12</title>
     <script defer src="js/offline.js"></script>
     <script defer src="data/book-links.js"></script>
@@ -64,7 +65,9 @@
 <script defer src="js/games/count.js"></script>
 <script defer src="data/catalog.js"></script>
 <script defer src="js/field-links.js"></script>
-<script defer src="js/assistant/field-ai.js?v=speech6"></script>
+<script defer src="js/assistant/orbit-math.js?v=glass10"></script>
+<script defer src="js/assistant/orbit-grammar.js?v=glass10"></script>
+<script defer src="js/assistant/field-ai.js?v=glass10"></script>
 <script defer src="js/games/visuals.js"></script>
 <script defer src="js/games/map.js"></script>
 <script defer src="js/games/art.js"></script>
@@ -74,11 +77,11 @@
 <script defer src="js/games/birthday.js"></script>
 <script defer src="js/simulations/hub.js?v=plus1"></script>
 <script defer src="js/games/paths.js"></script>
-<script defer src="js/games/arcade.js?v=orbit9"></script>
+<script defer src="js/games/arcade.js?v=glass10"></script>
 <link rel="stylesheet" href="css/games/count.css">
 <link rel="stylesheet" href="css/games/map.css">
 <link rel="stylesheet" href="css/games/temperature.css">
-    <link rel="stylesheet" href="css/device.css?v=orbit9">
+    <link rel="stylesheet" href="css/device.css?v=glass10">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/theme-lab.css">
     <link rel="stylesheet" href="css/theme-panels.css">
@@ -87,19 +90,29 @@
 <link rel="stylesheet" href="css/games/hub.css">
 <link rel="stylesheet" href="css/games/birthday.css">
 <link rel="stylesheet" href="css/games/paths.css">
+    <link rel="stylesheet" href="css/glass.css?v=glass10">
+    <script src="js/glass.js?v=glass10" defer></script>
 </head>
 <body>
 <div id="vista" aria-hidden="true"></div>
 <header id="bar">
-<button class="icon menu" id="navOpen" aria-label="Open menu"><img src="images/icons/menu.svg" width="22" height="22" alt=""></button>
+<button class="icon menu" id="navOpen" aria-label="Open menu"><svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
 <button id="brand" aria-label="Neway Story Lab home"><img src="images/icons/brand.svg" width="40" alt="">Neway<span>Story Lab</span></button>
+<nav id="game-tabs" class="school-tabs" aria-label="Main navigation">
+          <a href="index.html">Home</a>
+          <a href="pages/school.html">Our school</a>
+          <a href="pages/news.html">School life</a>
+          <a href="pages/library.html">Library</a>
+          <a href="pages/study.html">Study tools</a>
+          <a href="games.html" aria-current="page">Story Lab</a>
+        </nav>
 <div class="push"></div>
 <button id="askTop" class="topAct" hidden></button>
 <button id="notes" class="topAct" aria-label="Open notes"></button>
 <button type="button" class="topAct header-settings" data-neway-settings aria-label="AI &amp; voice settings" title="AI &amp; voice settings" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.9 2.2h4.2l.6 2.4 1.9.8 2.1-1.2 3 3-1.2 2.1.8 1.9 2.4.6V16l-2.4.6-.8 1.9 1.2 2.1-3 3-2.1-1.2-1.9.8-.6 2.4H9.9l-.6-2.4-1.9-.8-2.1 1.2-3-3 1.2-2.1-.8-1.9L.3 16v-4.2l2.4-.6.8-1.9-1.2-2.1 3-3 2.1 1.2 1.9-.8Z" transform="translate(1.7 .07) scale(.86)"/><circle cx="12" cy="12" r="3.5"/></svg></button>
 <button id="profile" class="account" aria-label="Sign up or log in"></button>
 </header>
-<main id="app"><section class="board"><h1>Neway Story Lab</h1><p>Explore learning games and simulations for Grades 1–12.</p><a href="index.html">School home</a> · <a href="pages/library.html">Textbooks</a> · <a href="pages/study.html">Study space</a><noscript><p>Enable JavaScript in your browser to use the activities.</p></noscript></section></main>
+<main id="app"><section class="board"><h1>Neway Story Lab</h1><p>Explore learning games and simulations for Grades 1–12.</p><a href="index.html">School home</a> · <a href="pages/library.html">Textbooks</a> · <a href="pages/study.html">Study tools</a><noscript><p>Enable JavaScript in your browser to use the activities.</p></noscript></section></main>
 <dialog id="side">
 <div class="sideHead"><strong>Neway</strong>
 <button id="sideClose" class="icon" aria-label="Close menu">×</button></div><nav id="navlinks"></nav></dialog>

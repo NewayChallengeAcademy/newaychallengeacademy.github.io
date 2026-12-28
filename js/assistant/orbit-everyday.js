@@ -51,11 +51,56 @@
     [/^(?:what is (?:a )?friendship|what makes a good friend)$/, 'A good friend listens, respects your boundaries and cares how you feel. You can disagree and still treat each other kindly.'],
     [/^(?:how (?:can|do) i (?:study better|revise|study for (?:an? )?(?:exam|test))|give me (?:some )?study tips)$/, 'Pick one topic and study it for ten minutes. Close your notes, write three things you remember, then check them. Try the parts you missed again tomorrow.']
   ];
-  window.orbitEveryday=function(raw,grade=8,local=true,history=[]){
+  const refersBack=question=>/^(?:(?:hey|hi|hello|orbit|can you|please|could you)[, ]+)*(?:what does (?:this|that|it) mean|what do you mean(?: by (?:this|that|it))?|what is the meaning of (?:this|that|it)|explain (?:it|that|this)(?: more| simply| in simple (?:terms|words))?)(?:,? please)?[?!. ]*$/i.test(question.trim());
+  // Pass the lesson id back through the normal guide lookup. The question
+  // itself stays unchanged in the transcript and never leaves this page.
+  window.orbitFollowUp=(question,lesson)=>lesson?.id&&refersBack(question)?
+    ({am:"ምሳሌ",om:"fakkeenya"})[lesson.lang]||"example":question;
+
+  function explainPrevious(history,spoken){
+    const last=history.at(-1), before=history.at(-2);
+    const clarify="Which word, sentence or step do you mean? Send it here and I’ll explain it in simpler words.";
+    if(last?.role!=="model"||before?.role!=="user")return clarify;
+    const text=last.text||"";
+    if(/calculator/i.test(last.tool||"")){
+      const worked=window.orbitCalculate?.(before.text);
+      if(!worked)return clarify;
+      const answer=worked.split("\n").at(-1);
+      if(/^Answer: 2$/.test(answer)&&worked.includes("Add. 1 + 1 = 2"))
+        return "Imagine one pencil on your desk. Put one more beside it. Now you can count two pencils.";
+      if(/(?:thousand|million|billion|trillion) = /.test(worked)&&worked.includes("÷"))
+        return "K means a thousand. A billion is a thousand million. Once both amounts are in digits, divide to find how many groups of the second amount fit in the first.";
+      if(/common denominator/.test(worked))
+        return "Imagine two pizzas of the same size. To count the pieces together, first cut both pizzas into equal-sized slices. The new slice count per pizza is the common denominator.";
+      if(/^[a-z] = /.test(answer))
+        return "The letter stands for a missing number. "+answer+" gives a number that makes the two sides equal. Substitute that number in place of the letter to check.";
+      const rule=worked.match(/^\d+\. (.+)$/m)?.[1];
+      if(rule)return rule.replace(/[.]?$/,".")+" "+answer;
+    }
+    if(/grammar/i.test(last.tool||"")){
+      const rule=text.match(/^• .+?→ .+?: (.+)$/m)?.[1];
+      if(rule)return rule+" "+text.split("\n")[0];
+    }
+    if(/^I think you meant “Good morning/.test(text))
+      return "“Good morning” is a greeting for the start of the day. The word “morning” has an n after the r.";
+    if(/English guide/.test(last.tool||"") && text.includes("“")){
+      const example=text.match(/“[^”]{7,110}”/g)?.at(-1);
+      const rule=text.split(/(?<=[.!?]) +/)[0];
+      if(example&&!rule.includes(example))return rule+" Here’s the example again. "+example;
+    }
+    const example=text.match(/(?:Example|ምሳሌ|Fakkeenya) · ([^\n]+)/)?.[1];
+    if(example)return example;
+    if(/(?:good morning|good evening|hello|how are you|good afternoon|good night)/i.test(before.text))
+      return "It’s a greeting. You can reply with the same greeting or tell me how your day is going.";
+    return spoken?"Which word or step would you like me to explain?":clarify;
+  }
+
+  window.orbitEveryday=function(raw,grade=8,local=true,history=[],spoken=false){
     const text=raw.trim().toLowerCase().replace(/’/g,"'").replace(/\s+/g,' ').replace(/[ ?.!,]+$/,'');
     const q=text.replace(/^(?:(?:hi|hello|hey|orbit|please|can you tell me|could you tell me|tell me)[,!. ]+)+/,'')
       .replace(/\s+(?:please|orbit)$/,'').replace(/^(?:what's|whats) /,'what is ').replace(/^(?:who's|whos) /,'who is ');
     const reply=(answer,tool='Orbit · Local')=>({answer,tool});
+    if(refersBack(raw))return reply(explainPrevious(history,spoken),"Follow-up");
     if(/^(?:what is (?:your|ur) name|who (?:are you|r u)|what (?:do i|can i|should i) call you|do you have a name|introduce yourself|what are you)$/.test(q))
       return reply('I’m Orbit, Neway Challenge Academy’s study assistant.');
     if(/^(?:how (?:are you|are u|r u|do you feel)(?: doing| today| now| doing today)?|how[’']?s it going|what is up|how have you been)$/.test(q))
@@ -79,13 +124,15 @@
       if(/^where is (?:our |the )?(?:school|neway(?: challenge academy)?)(?: located)?$/.test(q))return reply(school.campuses.map(c=>c.name+'\n'+c.address).join('\n\n'),'School information');
       if(/(?:afaan|oromo)/.test(q)&&/(?:from what grade|which grade|taught|start|teach)/.test(q))return reply(school.curriculum.afaanOromo,'School information');
     }
+    const checked=window.orbitGrammar?.(raw,{spoken});
+    if(checked && (local || !checked.startsWith("No clear issue")))return reply(checked,"Grammar check");
+    const english=window.orbitEnglish?.(raw,grade);
+    if(english)return reply(english,'English guide');
     if(!local)return;
     if(/^(?:what is time|what does time mean|explain time|define time|what is the meaning of time|time meaning)$/.test(q))
       return reply(grade<=4?'Time helps us tell when things happen and how long they last. A minute is 60 seconds.':'Time lets us put events in order and measure how long they last. If a lesson starts at 9:00 and ends at 9:15, its duration is 15 minutes, or 900 seconds.','Everyday science');
     const place=q.match(/^(?:(?:what is|name) )?(?:the )?capital(?: city)? of (?:the )?([a-z ]+)$/);
     if(place && Object.hasOwn(capitals,place[1]))return reply(capitals[place[1]]+'.','Geography');
-    const english=window.orbitEnglish?.(raw,grade);
-    if(english)return reply(english,'English guide');
     for(const [pattern,answer] of facts)if(pattern.test(q))return reply(answer,'General knowledge');
     if(/\b(?:latest|today’s|today's|current|live score|weather (?:in|today)|right now|this week)\b/.test(q)&&!/(?:electric current|current account|school|neway|announcements?|bulletin|telegram)/.test(q))
       return reply('I can’t check live information right now. For the latest update, check a recent report from the original source.','Live lookup unavailable');

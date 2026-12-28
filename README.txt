@@ -11,7 +11,7 @@ Windows
 
 Finding things
 The settings gear in the top corner opens the full AI & voice page.
-School life is under News & events. Choose Practice under a Library book
+Open School life for News & events and the campus gallery. Choose Practice under a Library book
 to work on that subject.
 
 In Orbit, use the four corners button to go full screen or return to
@@ -76,13 +76,15 @@ Explicit search requests use approved terms and display the actual source.
 Google and Google AI Mode are not built into this download. Google results
 require a configured school search service. No sign-in details go in this ZIP.
 
-Open AI & voice using the gear in the header. Only select Load Phi-4-mini if you want
-the large local download. Select Use study guides to turn the model off.
+Open AI & voice using the gear in the header. Choose Local AI for optional models.
+Qwen2.5 1.5B Light needs about 900 MB to download and 1.2 GB free space.
+It requires hardware WebGPU and about 1.6 to 1.9 GB of graphics memory.
+Phi-4-mini is the larger alternative. Unload one before trying another. Select Use study guides to turn the model off.
 For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,
 run voice/Start-reader.cmd with Python 3.12 installed. The local window
 connects automatically. On the public site, choose Connect once while
 the local reader is running. The Python service runs on your computer.
-Kokoro is the smaller browser download. Preview becomes available when
+Kokoro is an optional browser download. Preview becomes available when
 the named voice is active.
 Each optional engine may use several GB of RAM. Start one at a time on
 devices with limited memory.
@@ -92,9 +94,10 @@ Choose Enter website to hear a short neural welcome. Close skips the
 greeting. Listen lets you hear it first. The greeting uses a bundled
 audio clip and needs no model download or microphone permission.
 
-On first visit the website checks for local voices and local English
-recognition. On a suitable connection, missing packs start downloading
-automatically. Kokoro is about 96 MB. When on-device English is unavailable
+Orbit Quick is the default English neural voice. It comes with the ZIP.
+On the web, approximately 20 MB of compressed school assets load automatically.
+Allow the first setup to complete. Check the status in AI & voice.
+Additional library voices are optional. Kokoro is about 96 MB. When on-device English is unavailable
 the recognition pack may require about 55 MB more. Use Wi-Fi. Data Saver,
 offline mode, limited space or browser rules can delay or block setup.
 Go to the gear, then Voice setup to choose Manual or switch recognition
@@ -109,7 +112,7 @@ The microphone only opens when you tap Start live and give permission.
 Use the HTTPS school website for speech. Opening a ZIP via index.html
 supports lessons but can block browser workers and speech downloads.
 
-For typed replies, tap the speaker beside an English answer. Kokoro
+For typed replies, tap the speaker beside an English answer. Orbit Quick
 starts preparing its opening phrase locally as the answer appears.
 Recent audio is reused in memory while the chat is open. Switching
 speakers, leaving the page or closing the chat clears those clips.
@@ -123,9 +126,9 @@ the browser supplies those instead. Muting turns the light gray between
 answers. You can preview both colors without a microphone by visiting
 https://newaychallengeacademy.github.io/#voice-preview
 
-In Grade & voice, choose a Live reply pause. Quick waits 1.2 seconds
+In Grade & voice, choose a Live reply pause. Quick waits 0.65 seconds
 after a complete thought, a little longer for an unfinished one.
-Relaxed waits 2.5 seconds and Patient waits 5. These are listening
+Natural waits 1.2 seconds, Relaxed waits 2.5 seconds and Patient waits 5. These are listening
 pauses. Recognition, lookup and generating audio may take longer.
 Speaking again during the pause restarts the wait.
 Mute discards an unfinished question. The red button ends the call.
@@ -143,7 +146,7 @@ chosen voice. Common built-in prompts can be reused in memory.
 Live conversations are never written into the text reader cache.
 
 During the quiet period Orbit can look up a local lesson and prepare
-its opening phrase using Kokoro. Continuing to speak cancels that draft.
+its opening phrase using Orbit Quick or Kokoro. Continuing to speak cancels that draft.
 A slow connection or device may still delay playback. A stalled answer
 lookup returns control to the conversation. If you want a longer lesson,
 ask for an example, a quick check or a detailed explanation.
@@ -231,7 +234,7 @@ Where to edit the site
   css/home.css       Homepage details
   games.html         Grade selector, stories and simulation entry point
   pages/home.html    Homepage for older links
-  pages/             Library, news, study space, practice and other pages
+  pages/             Library, school life, study tools, practice and other pages
   css/               Page styles and game styles
   js/                Site behaviour and separate feature folders
   js/games/          Game logic and interactive illustrations
@@ -243,12 +246,11 @@ Where to edit the site
   data/practice/     Practice questions by grade
   data/read/         Reading extracts loaded by book
   images/            Photos, book covers, icons and the school logo
-  audio/             Speech samples
+  audio/             Built-in neural reader, samples and licences
   fonts/             Local typefaces and licences
-  docs/code/         Text copies of pages for the code viewer
 
 Save edited text files as UTF-8. Refresh the browser to see a change.
-The files in docs/code are reference copies. Edit the original HTML pages.
+Edit the original HTML pages. Keep all voice files together.
 Drawings that change with a slider or a game move are made by their scripts.
 
 How the learning files fit together

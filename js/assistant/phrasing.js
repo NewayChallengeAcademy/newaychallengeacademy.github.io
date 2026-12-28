@@ -82,7 +82,31 @@
   function prepare(raw,lang='en'){
     const original=String(raw??'').trim();
     const result={question:original,notice:'',answer:''};
-    if(!original||original.length>180||personal.test(original)||exercise.test(original))return result;
+    if(!original||original.length>180)return result;
+    // Quoted words in a direct definition request are data. Keep the words
+    // untouched, and forward the term to the same local lookup as a definition.
+    const definition=original.match(/^what (?:does (?:this|that) mean|is the meaning of this)\s*[:?]\s*["“']?([a-z][a-z -]{0,57})[”"']?[?!.]?$/i)
+      || original.match(/^what (?:does|do) ["“']([a-z][a-z -]{0,57})[”"'] mean[?!.]?$/i);
+    if(definition&&!personal.test(definition[1])){
+      result.question="What is "+definition[1].trim()+"?";
+      return result;
+    }
+    // A mixed greeting and sum may contain digits. Avoid touching free-form
+    // personal text, and only accept the remainder if the calculator can read
+    // the entire request.
+    if(personal.test(original)&&/\d/.test(original)){
+      const start=original.match(/^([a-z]+(?: [a-z]+)?)[, !.]+(.+)$/i);
+      const greeting=start&&greetings.get(clean(start[1]));
+      const numeric=greeting?start[2]:original;
+      const revised=numeric.replace(/^[a-z]+/i,w=>substitutions.get(w.toLowerCase())||w);
+      if((greeting||revised!==numeric)&&window.orbitCalculate?.(revised)){
+        result.question=revised;
+        if(greeting&&clean(greeting)!==clean(start[1]))result.notice='I think you meant “'+greeting+'!”';
+        else if(revised!==numeric)result.notice='I think you meant “'+cap(revised)+'”';
+      }
+      return result;
+    }
+    if(personal.test(original)||exercise.test(original))return result;
     const simple=plain(original);
     if(!simple)return result;
     // Each of these is a whole message, never a prefix for a longer question.
@@ -97,6 +121,12 @@
       result.notice=lang==='am'?'“'+corrected+'” ማለትዎ ይመስለኛል።':
         lang==='om'?'“'+corrected+'” jechuu barbaadde natti fakkaata.':'I think you meant “'+corrected+'”';
     };
+    const meaning=original.match(/^what (does|dose) (.{1,55}) (mean|means)[.? !]*$/i);
+    if(meaning&&(/dose/i.test(meaning[1])||/means/i.test(meaning[3]))){
+      result.question='What does '+meaning[2]+' mean?';
+      notice(result.question);
+      return result;
+    }
     let rest=original, salutation='',changed=false;
     // Test the longest greeting first. Keep a following question intact.
     const prefix=original.match(/^([a-z]+)(?:\s+([a-z]+))?(?=[\s,.!?]|$)/i);
@@ -149,7 +179,11 @@
       return finish('How are you'+(main.includes('do')?' doing':'')+when+'?',local('I’m doing well, thanks for asking! How are you?','ደህና ነኝ፣ አመሰግናለሁ! እርስዎስ?','Nagaan jira. Ati hoo?'),!informal);
     }
     if(/^(?:are (?:you|u) there|can you (?:hear|read|see) me|are you online)$/.test(main))return finish('Are you there?','Yes, I can read your messages. What would you like to talk about?');
-    if(/^(?:what (?:can|do) you do|what can you help me with|can you help me|help me)$/.test(s))return finish('Can you help me?','I can explain a lesson, work through a problem with you or check your English. What are you working on?');
+    if(/^(?:what (?:can'?t|cannot|can not|don'?t|do not) you (?:do|answer|know)|what (?:are|is) your (?:limits?|limitations?)|is there anything you can'?t do|can you do everything)$/.test(s))
+      return finish('What can’t you do?',local('I can make mistakes, especially with recent facts. I can’t open private accounts or see your screen. I can work through math, explain lessons and check your writing.',
+        'ልሳሳት እችላለሁ። የግል መለያዎን መክፈት ወይም ማያዎን ማየት አልችልም። የሂሳብና የቋንቋ ጥያቄዎችን ለመፍታት እረዳዎታለሁ።',
+        'Dogoggoruu nan danda’a. Herrega dhuunfaa kee banuu yookaan iskiriinii kee ilaaluu hin danda’u. Gaaffii herregaa fi afaanii irratti si gargaaruu nan danda’a.'));
+    if(/^(?:what (?:can|do) you do|what are your (?:skills|capabilities)|what can you help (?:me )?with|can you help me|help me)$/.test(s))return finish('Can you help me?','I can explain a lesson, work through a problem with you or check your English. What are you working on?');
     if(/^(?:i(?: am|'m|m) |doing )?(?:good|great|fine|ok|okay|well|not bad)(?: (?:thanks|thank you))?(?: (?:and you|how about you))?$/.test(s))return finish('I’m doing well.','Glad to hear it! What would you like to talk about?');
     if(/^(?:thank you|thanks|thank u|thx|thankyou|tahnk you|thnak you)(?: so much| a lot)?$/.test(s))return finish('Thank you!','You’re welcome!',/^(?:tahnk|thnak|thankyou)/.test(s));
     if(/^(?:bye|goodbye|see you|see you later)$/.test(s))return finish('Goodbye!','Take care!');

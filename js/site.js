@@ -38,7 +38,7 @@
     window.addEventListener("hashchange", lifeLink);
   }
   $("year").textContent = new Date().getFullYear();
-  // One compact menu for both small and large screens.
+  // One set of links. Dock it on the desktop or move it into the phone drawer.
   const menu = $("menu");
   const nav = $("navigation");
   const panel = document.createElement("dialog");
@@ -59,7 +59,18 @@
   };
   window.addEventListener("DOMContentLoaded", fromLink);
   window.addEventListener("hashchange", fromLink);
-  panel.append(nav);
+  const wide = window.matchMedia?.("(min-width: 840px)");
+  const host = nav.parentNode;
+  const gear = host?.querySelector(".header-settings");
+  function placeNavigation() {
+    if (wide?.matches && host) {
+      if (panel.open) panel.close();
+      host.insertBefore(nav, gear);
+    } else panel.append(nav);
+  }
+  placeNavigation();
+  if (wide?.addEventListener) wide.addEventListener("change", placeNavigation);
+  else wide?.addListener?.(placeNavigation);
   document.body.append(panel);
   menu.setAttribute("aria-controls", panel.id);
   menu.setAttribute("aria-haspopup", "dialog");
@@ -151,7 +162,7 @@
     addEventListener("pagehide", () => {silence();greeting.close()}, { once: true });
   }
 
-  // Open the same corner chat from the top menu and discovery card.
+  // The discovery card opens the same chat as the corner shortcut.
   document.querySelectorAll("[data-chat]").forEach((button) => {
     button.onclick = () => {
       if (panel.open) panel.close();

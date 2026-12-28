@@ -11,13 +11,13 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   const confirm=get("confirm"), handsfree=get("handsfree"), packButton=get("mic-pack");
   const packAlt=get("pack-alt"),setupVoice=get("setup-voice"),micHint=get("mic-hint"),speed=get("speed");
   const locale="en-US", pause=get("pause"), model=()=>extras.localName();
-  const pauses=["1200","2500","5000"];
+  const pauses=["650","1200","2500","5000"];
   const speechKey="neway-speech-v1";
   let live=false, muted=false, enabled=false, lockedVoice="", pendingReply=false;
   let speaking, recognition, route="", setup="", generation=0, fallbackLoader;
   let quietTimer,retryMic,draftTimer,followUp,quietSince,rapidStops=0;
   let pendingWords=false,lastWords="",stagedWords="";
-  let rate="1",pauseMs=1200;
+  let rate="1",pauseMs=650;
   try {
     const saved=JSON.parse(localStorage.getItem(speechKey));
     if(["0.88","1","1.12"].includes(saved?.speed))rate=saved.speed;
@@ -69,7 +69,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     speaker.replaceChildren(new Option(info,"selected"));
     speaker.disabled=true;
     get("voice-info").textContent=name?"English replies use "+name+". Change the speaker in AI & voice.":
-      pending?"Preparing the English voice…":"Open AI & voice to choose Kokoro or connect Qwen3-TTS.";
+      pending?"Preparing the English voice…":"Open AI & voice to choose an English voice.";
     preview.disabled=speed.disabled=!name;
     if(!name)enabled=false;
     read.setAttribute("aria-pressed",String(enabled));
@@ -195,7 +195,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     if(muted){state("muted");return}
     state("connecting");
     const id=generation;
-    followUp=setTimeout(()=>{if(id===generation&&live&&!muted)listen()},pauseMs===1200?140:420);
+    followUp=setTimeout(()=>{if(id===generation&&live&&!muted)listen()},pauseMs<=1200?140:420);
   }
   function spokenText(text){
     const message=phrases(String(text||""),"en");
@@ -223,7 +223,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     if(button)button.textContent=button===preview?"Stop":"Stop reading";
     if(!live){
       get("stop").hidden=!!button;
-      status.textContent="Preparing · "+model();
+      status.textContent="Starting · "+model();
       unlock();
     }
     const failed=()=>{if(speaking===job)endWithNotice("Voice paused. Check AI & voice.")};
@@ -490,7 +490,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     }else if(!pendingReply&&!speaking)listen();
   };
   function turnPause(){
-    if(pauseMs!==1200)return pauseMs;
+    if(pauseMs>1200)return pauseMs;
     // Recognizers sometimes finalize the first half of a question. Allow a
     // longer breath after an unfinished thought, without slowing full turns.
     const text=lastWords.trim().replace(/[.,:;!?…]+$/,"");
@@ -506,7 +506,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     quietSince=when;
     const deadline=when+turnPause()+grace;
     state("waiting");
-    const draftDelay=pauseMs===5000?350:80;
+    const draftDelay=pauseMs===5000?350:pauseMs===650?25:80;
     if(onDraft&&stagedWords!==lastWords&&deadline-performance.now()>draftDelay){
       draftTimer=setTimeout(()=>{
         if(id!==generation||!live||muted||pendingReply||document.hidden||!chat.open||speaking||
@@ -623,7 +623,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
       pendingWords=interim||(activeSpeech&&!waitingForEnd)||!!mic.pending;
       if(pendingWords){state("heard");return}
       const when=route==="pack"&&Number.isFinite(mic.lastSpeechEnd)?mic.lastSpeechEnd:quietAt??performance.now();
-      quietAfterFinal(when,waitingForEnd?650:0);
+      quietAfterFinal(when,waitingForEnd?(pauseMs===650?350:650):0);
       quietAt=undefined;
     };
     // A browser may finish recognition between sentences. Keep the selected

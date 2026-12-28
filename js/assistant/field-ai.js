@@ -403,8 +403,8 @@
       const label=element(status,"span",t.thinking);
       for(let i=0;i<3;i++)element(status,"i","·").setAttribute("aria-hidden","true");
       scroll();
-      // Build the reply off screen during the two waves of dots, even for instant hints.
-      const minimum=pause(1800);
+      // Build the reply off screen during the short thinking cue, even for instant hints.
+      const minimum=pause(300);
       let progress="";
       function showProgress(message) {
         progress=message;
@@ -429,6 +429,12 @@
           if(window.NewayResearch?.explicit?.(query)){
             if(dialog.open)await extend(el,query,showProgress);
             return;
+          }
+          if(lang==='en'){
+            const calc=window.orbitCalculate?.(query);
+            if(calc){note(el,"Worked example",calc);return}
+            const grammar=window.orbitGrammar?.(query);
+            if(grammar){note(el,"Grammar check",grammar);return}
           }
           const bounds=checkedRanges[ctx.bookId]?.[Number(ctx.unitNumber)-1];
           const allowed=!ctx.extra && !ctx.supplement && !ctx.supplemental && !/-supplement\b/i.test(ctx.id) &&

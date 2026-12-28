@@ -10,18 +10,111 @@
     fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10};
   const invalid = () => { throw new Error("Unsupported calculation"); };
 
-  function normalize(question) {
+  // Read scale words without rounding large integers through Number. Each
+  // group contributes an exact amount, e.g. "1 million 2 hundred thousand".
+  const scales = new Map([["thousand",1000n],["million",1000000n],["billion",1000000000n],["trillion",1000000000000n]]);
+  const suffix = {k:"thousand",m:"million",b:"billion",t:"trillion"};
+  const commas = n => String(n).replace(/^(-?)(\d+)/, (_, sign, digits) => sign + digits.replace(/\B(?=(\d{3})+(?!\d))/g,","));
+  function decimalInput(s) {
+    if(s.length>48) invalid();
+    return rational(BigInt(s.replace(".","")),10n**BigInt((s.split(".")[1]||"").length));
+  }
+  function readGroups(raw) {
+    const tokens=raw.replace(/,|\band /g,"").split(" ");
+    let total=zero, previous, i=0;
+    while(i<tokens.length){
+      let part=decimalInput(tokens[i++]);
+      if(tokens[i]==="hundred"){
+        i++;
+        part=mul(part,integer(100));
+        if(/^\d/.test(tokens[i])){
+          const rest=decimalInput(tokens[i++]);
+          if(rest.n>=100n*rest.d)invalid();
+          part=add(part,rest);
+        }
+      }
+      // Consecutive ascending scales multiply, e.g. "100 thousand billion".
+      let factor=1n;
+      while(scales.has(tokens[i])){
+        const next=scales.get(tokens[i++]);
+        if(next<=factor)invalid();
+        factor*=next;
+      }
+      const item=mul(part,integer(factor));
+      if(previous && (factor>=previous || item.n>=previous*item.d))invalid();
+      total=add(total,item);
+      previous=factor;
+    }
+    return decimal(total)??invalid();
+  }
+  function quantities(s,notes) {
+    // Require valid groups of three so a list of numbers cannot become one.
+    s=s.replace(/\d+(?:,\d+)+/g,raw=>{
+      if(!/^\d{1,3}(?:,\d{3})+$/.test(raw))invalid();
+      return raw.replace(/,/g,"");
+    }).replace(/\b(\d+) and (?:1 |a )?half\b/g,"$1.5")
+      .replace(/\b(?:1 |a )?half (?:a )?(?=(?:million|billion|trillion)\b)/g,"0.5 ")
+      .replace(/\ba (?=(?:hundred|thousand|million|billion|trillion)\b)/g,"1 ")
+      .replace(/(^|\b(?:by|times|plus|minus|over) |[+*/÷(-] *)(?=(?:hundred|thousand|million|billion|trillion)\b)/g,prefix=>prefix+"1 ")
+      .replace(/\b(?:(\d+) )?point ((?:\d+ )*\d+)\b/g,(_,a,b)=>(a||"0")+"."+b.replace(/ /g,""));
+    // A letter in an equation may be an unknown (e.g. 2k + 4 = 8).
+    if(!/=|\bequals?\b|derivative|differentiate|integr|d\/d|∫|\bcircle\b/.test(s)){
+      s=s.replace(/(\d|\bhundred) *([kmbt])\b/g,(_,digit,key)=>digit+" "+suffix[key]);
+    }
+    return s.replace(/(?:\d+(?:\.\d+)?|\.\d+)(?: (?:hundred|thousand|million|billion|trillion)\b(?:,? (?:and )?(?:\d+(?:\.\d+)?|\.\d+)\b)?)+/g,raw=>{
+      const value=readGroups(raw);
+      if(notes.length<3 && (s===raw || /thousand|million|billion|trillion/.test(raw)))notes.push(raw.replace(/\d+(?:\.\d+)?/g,commas)+" = "+commas(value));
+      return value;
+    });
+  }
+  function sayInteger(value) {
+    if(value<0n)return "negative "+sayInteger(-value);
+    if(value<20n)return small[Number(value)];
+    for (const [name,size] of [...scales].reverse()) {
+      if(value<size)continue;
+      if(value%size===0n)return (value/size)+" "+name;
+      const scaled=decimal(rational(value,size));
+      if(scaled?.length<=6)return scaled+" "+name;
+      break;
+    }
+    return String(value);
+  }
+  function simplePair(expr){
+    // Strip parentheses only when both operands are explicitly separated.
+    // In 2(3)+4, joining the first two numbers would change the expression.
+    const flat=expr.replace(/\s+/g,"");
+    return flat.match(/^(\d+)([+*/-])(\d+)$/)||flat.match(/^\((\d+)\)([+*/-])\((\d+)\)$/);
+  }
+  function spokenArithmetic(expr,result) {
+    const m=simplePair(expr);
+    if(!m||!exact(result)||result.d!==1n)return;
+    const a=sayInteger(BigInt(m[1])),b=sayInteger(BigInt(m[3])),out=sayInteger(result.n);
+    const op=m[2];
+    if(m[1].length<4&&m[3].length<4){
+      return (a+" "+({"+":"plus","-":"minus","*":"times","/":"divided by"})[op]+" "+b+" is "+out+".").replace(/^[a-z]/,c=>c.toUpperCase());
+    }
+    const short="The answer is "+out+".";
+    if(a.length+b.length>55)return short;
+    const operation={"+":"Add "+a+" and "+b,"-":"Subtract "+b+" from "+a,"*":"Multiply "+a+" by "+b,"/":"Divide "+a+" by "+b};
+    return short+" "+operation[op]+".";
+  }
+
+  function normalize(question,notes) {
     let s = question.trim().toLowerCase().replace(/’/g, "'").replace(/\s+/g, " ")
       .replace(/^(?:hey|hi|hello|ok|okay)\b[!,.: ]*/, "")
       .replace(/^orbit\b[!,.: ]*/, "")
-      .replace(/\?+$/, "").trim().replace(/\.$/, "").replace(/[, ]+please$/, "")
+      .replace(/([a-z])!+$/, "$1").replace(/[?.]+$/, "").trim().replace(/[, ]+please$/, "")
       .replace(/(?:[, ]+(?:and )?(?:explain (?:it )?|show (?:me )?(?:the |your )?)?(?:step[ -]by[ -]step|all (?:the )?steps|steps|working|work|how to solve it|with steps|in detail))$/i,"")
       .replace(/[−–]/g, "-").replace(/[×·]/g, "*")
       .replace(/²/g, "^2").replace(/³/g, "^3").replace(/π/g, "pi")
       .replace(/\*\*/g, "^");
     // Strip only complete leading phrases; unmatched prose must fail to parse.
-    const intro = /^(?:please|tell me|can you|could you|help me|explain|show me|how (?:do (?:i|you)|can i|to)|step[ -]by[ -]step|what is|what's|whats|how much is|calculate|evaluate|simplify|solve|find the value of|find|the equation)\b[,: ]*/;
+    const intro = /^(?:please|tell me|can you|could you|would you|help me|explain|show me|work out|what do you get (?:if|when) you|the answer to|what does|what will|how much (?:does|will)|how (?:do (?:i|you)|can i|to)|step[ -]by[ -]step|what is|what's|whats|how much is|how much are|how many is|what are|calculate|evaluate|simplify|solve|find the value of|find|the equation)\b[,: ]*/;
     while (intro.test(s)) s = s.replace(intro, "");
+    s=s.replace(/^(?:know |tell me )?what (.+?) is$/,"$1")
+      .replace(/^(?:a |1 )?(hundred|thousand|million|billion|trillion) mean$/,"1 $1")
+      .replace(/ (?:is )?equal to$/,"")
+      .replace(/ divide by /g," divided by ").replace(/ multiply by /g," multiplied by ");
     // Recover misplaced spaces at the boundary of a number and an operator.
     s = s.replace(/\b([a-z]+) ([a-z]+)(plus|minus|times)\b/g,
       (raw,a,b,op) => words.has(a+b) ? (a+b)+" "+op : raw)
@@ -32,7 +125,19 @@
         (raw,op,b) => words.has(b)||/^\d+$/.test(b) ? op+" "+b : raw);
     s = s.replace(compound, (_, a, b) => words.get(a) + words.get(b))
       .replace(/\b[a-z]+\b/g, w => words.get(w) ?? w)
-      .replace(/\b([1-9]) hundred(?: (?:and )?([1-9]\d?)\b)?/g, (_, h, n) => h * 100 + Number(n || 0))
+      .replace(/^(?:the )?(sum|product|difference) of (.+) and (.+)$/, (_, op, a, b) =>
+        "(" + a + ")" + ({sum:"+", product:"*", difference:"-"})[op] + "(" + b + ")")
+      .replace(/^add (.+) to (.+)$/, "($1)+($2)")
+      .replace(/^add (.+) and (.+)$/, "($1)+($2)")
+      .replace(/^subtract (.+) from (.+)$/, "($2)-($1)")
+      .replace(/^multiply (.+) (?:by|with) (.+)$/, "($1)*($2)")
+      .replace(/^multiply (.+) and (.+)$/, "($1)*($2)")
+      .replace(/^divide (.+) by (.+)$/, "($1)/($2)")
+      .replace(/ (?:equal|equals|come to|make|give|be)$/,"")
+      .replace(/, (plus|minus|times|multiplied by|divided by)\b/g, " $1")
+      .replace(/^(?:write |convert |express )?(.+) (?:as |in |to )(?:a )?(?:digits|numerals|numbers?)$/, "$1")
+      .replace(/([^=])= *$/,"$1");
+    s = quantities(s,notes)
       .replace(/\b(\d+|a)[ -](half|halves|third|quarter|fourth|fifth|sixth|seventh|eighth|ninth|tenth)s?\b/g,
         (_, n, d) => "(" + (n === "a" ? 1 : n) + "/" + parts[d] + ")")
       .replace(/\bhalf\b/g, "(1/2)")
@@ -47,12 +152,6 @@
       .replace(/^(\d+\/\d+) +\/ +(\d+\/\d+)$/,"($1)/($2)")
       .replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\b(?:is )?equals?(?: to)?\b/g, "=")
       .replace(/\bpercent(?:age)?\b/g, "%").replace(/\bdegrees?\b/g, "°")
-      .replace(/^(?:the )?(sum|product|difference) of (.+) and (.+)$/, (_, op, a, b) =>
-        "(" + a + ")" + ({sum:"+", product:"*", difference:"-"})[op] + "(" + b + ")")
-      .replace(/^add (.+) (?:and|to) (.+)$/, "($1)+($2)")
-      .replace(/^subtract (.+) from (.+)$/, "($2)-($1)")
-      .replace(/^multiply (.+) (?:by|and) (.+)$/, "($1)*($2)")
-      .replace(/^divide (.+) by (.+)$/, "($1)/($2)")
       .replace(/(\(?\d+ *\/ *\d+\)?) +of\b/g, "$1 *")
       .replace(/([\d)]) *% *of\b/g, "$1%*")
       .trim();
@@ -462,7 +561,8 @@
   window.orbitCalculate = function (question,{spoken=false}={}) {
     if (typeof question !== "string" || question.length > 300 || /[²³]{2}|\.\./.test(question)) return null;
     try {
-      let s = normalize(question);
+      const notes=[];
+      let s = normalize(question,notes);
       const shape=circle(s,spoken);
       if(shape)return shape;
       const mixed=fractions(s,spoken);
@@ -520,9 +620,16 @@
         const equal = !num(add(left[0], neg(right[0])));
         return worked(fmt(left[0]) + (equal ? " = " : " ≠ ") + fmt(right[0]),ctx.steps,spoken);
       }
+      if(!ctx.v && !ctx.steps.length && notes.length===1 && /^\d+(?:\.\d+)?$/.test(s))
+        return spoken?"That is "+commas(s)+".":notes[0]+".";
       if (ctx.v || !ctx.steps.length) return null;
       const result = left[0];
-      const headline = (exact(result) ? "Answer: " : "Answer ≈ ") + show(result);
+      if(spoken){
+        const short=spokenArithmetic(s,result);
+        if(short)return short;
+      }
+      const display=show(result);
+      const headline = (exact(result) ? "Answer: " : "Answer ≈ ") + (notes.length && /^-?\d+$/.test(display) ? commas(display) : display);
       const steps=arithmeticSteps(s,result,ctx.steps);
       if(ctx.steps===steps && steps.length>1 && /[+\-]/.test(s) && /[*/]/.test(s) && !s.includes("%")){
         steps.unshift(s.includes("(")?"Work inside parentheses first, then follow the order of operations.":"Do powers, then multiplication and division, before adding or subtracting.");
@@ -531,6 +638,18 @@
       if(steps.length>1&&/^(Add|Subtract|Divide|Multiply)\.$/.test(reason))reason=steps[1].split(". ")[0]+".";
       if(steps[0].startsWith("Start at "))reason=steps[0].split(". ").slice(0,2).join(". ")+".";
       if(reason==="Multiply."||reason==="Add."||reason==="Subtract."||reason==="Divide.")reason=steps[0];
+      if(notes.length && !spoken){
+        const simple=simplePair(s);
+        if(simple && exact(result) && result.d===1n){
+          const [,a,op,b]=simple;
+          const operation={"+":"Add","-":"Subtract","*":"Multiply","/":"Divide"}[op];
+          const parts=["Write the amounts in digits. "+notes.join(" and ")+".",
+            operation+". "+commas(a)+" "+signs[op]+" "+commas(b)+" = "+commas(display)+"."];
+          if(op==="/")parts.push("Check by multiplying. "+commas(display)+" × "+commas(b)+" = "+commas(a)+".");
+          return worked(headline,parts,false);
+        }
+        steps.unshift("Write the amounts in digits. "+notes.join(" and ")+".");
+      }
       return worked(headline,steps,spoken,reason);
     } catch {
       return null;
