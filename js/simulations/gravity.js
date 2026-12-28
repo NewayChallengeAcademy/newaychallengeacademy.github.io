@@ -105,7 +105,7 @@
               <path d="M145 61V251M355 61V251" stroke="#ffffffbf" stroke-width="2" stroke-dasharray="5 6"/>
               <g data-d="marks" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="16" font-weight="600"></g>
               <g fill="#f4f9ff"><rect x="66" y="254" width="158" height="6" rx="3"/><rect x="276" y="254" width="158" height="6" rx="3"/></g>
-              <g data-d="A"></g><g data-d="B"></g>
+              <g data-d="A" style="will-change:transform"></g><g data-d="B" style="will-change:transform"></g>
               <text data-d="pad" x="250" y="287" fill="#fff" text-anchor="middle" font-family="system-ui,sans-serif" font-size="17" font-weight="650"></text>
             </svg>
           </div>
@@ -157,9 +157,11 @@
       if(update)readAt=now;
       for(const lane of lanes){
         const {letter,x,size}=lane;
+        // Keep a landed object still until the next replay or reset.
+        if(lane.landed&&t>=lane.model.impact)continue;
         const s=lane.model.sample(t);
         const y=83-size+171*s.distance/h;
-        q[letter].setAttribute("transform","translate("+x+" "+y+") scale("+(size/24)+")");
+        q[letter].style.transform="translate3d("+x+"px,"+y+"px,0) scale("+(size/24)+")";
         if(!update&&s.landed===lane.landed)continue;
         lane.landed=s.landed;
         const text=(key,val)=>{const node=q[key+letter];if(node.textContent!==val)node.textContent=val};

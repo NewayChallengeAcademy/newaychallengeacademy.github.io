@@ -112,9 +112,11 @@ def valid_request(obj):
 
 
 def valid_result(obj):
+    def line(value, limit):
+        return text(value, limit) and not re.search(r"[<>\t\r\n\u2028\u2029]", value)
     return (type(obj) is dict and set(obj) == {"accepted", "corrected", "explanation"}
-            and type(obj["accepted"]) is bool and text(obj["corrected"], 1200)
-            and text(obj["explanation"], 650))
+            and type(obj["accepted"]) is bool and line(obj["corrected"], 1200)
+            and line(obj["explanation"], 650))
 
 
 def upstream(endpoint, secret, body):
@@ -129,14 +131,17 @@ def upstream(endpoint, secret, body):
         check(reply.status != 429, 429)
         check(reply.status == 200 and TYPE.fullmatch(reply.getheader("Content-Type", "")), 502)
         check(not reply.getheader("Content-Encoding"), 502)
-        if reply.length is not None:
-            check(0 < reply.length <= MAX_JSON, 502)
+        declared = reply.length
+        if declared is not None:
+            check(0 < declared <= MAX_JSON, 502)
         raw = reply.read(MAX_JSON + 1)
-        check(len(raw) <= MAX_JSON, 502)
+        check(len(raw) <= MAX_JSON and (declared is None or len(raw) == declared), 502)
         data = checked_json(raw)
         check(valid_result(data), 502)
         return data
-    except (ValueError, RecursionError, http.client.HTTPException) as exc:
+    except TimeoutError as exc:
+        raise RequestError(504) from exc
+    except (ValueError, RecursionError, http.client.HTTPException, OSError) as exc:
         raise RequestError(502) from exc
     finally:
         conn.close()

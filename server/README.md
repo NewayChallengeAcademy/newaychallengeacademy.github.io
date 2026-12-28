@@ -53,7 +53,7 @@ The school must approve a trusted HTTPS endpoint, what it receives, its retentio
 {"sentence":"She go to school.","task":"Explain a classmate's usual day.","grade":4,"subject":"English","locale":"en"}
 ```
 
-- The provider returns status 200, Content-Type application/json and only these fields. Use a real boolean, a nonempty corrected sentence of at most 1,200 UTF-16 units and a nonempty explanation of at most 650.
+- The provider returns status 200, Content-Type application/json and only these fields. Use a real boolean, a nonempty corrected sentence of at most 1,200 UTF-16 units and a nonempty explanation of at most 650. Both strings must be single lines of plain text without angle brackets, tabs or control characters.
 
 ```json
 {"accepted":false,"corrected":"She goes to school.","explanation":"Use goes with she in the simple present."}

@@ -50,6 +50,7 @@
    tracked.delete(node);
    if(!--held.count){shapes.delete(held.key);held.clip.remove()}
    node.removeAttribute('data-curve');node.style.removeProperty('--outline16');
+   node.style.removeProperty('--curve-extent16');
  }
  function apply(node,w,h){
    if(w<=0||h<=0||!node.isConnected)return;
@@ -66,6 +67,10 @@
      shapes.set(key,entry={id,clip,key,count:0});
    }
    tracked.set(node,entry);entry.count++;
+   // Carry the same tangent extent through to the painted border. A
+   // rectangular stroke cut by an SVG clip would leave gaps at the corners.
+   const extent=w===h?(100*radius*(1+smooth))+'%':norm(Math.min(Math.min(w,h)*radius,guard)*(1+smooth))+'px';
+   node.style.setProperty('--curve-extent16',extent);
    node.setAttribute('data-curve','');
    node.style.setProperty('--outline16','url("#'+entry.id+'")');
  }

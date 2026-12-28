@@ -1,4 +1,4 @@
-const CACHE='neway-shell-209a50987ff223cf';
+const CACHE='neway-shell-c2d6b45e9d72dec0';
 const FILES={
  "audio/quick/THIRD-PARTY.txt": "sha256-KyJjSSTxh6jO6Vte8Eje4TzWRKxWhQGYeBiWP2rvAWE=",
  "audio/quick/engine.js": "sha256-w8YYR6EEuzGmkUuQJgChADgJqt25PtPO3qG4tM0Qcxg=",
@@ -21,7 +21,7 @@ const FILES={
  "css/additions.css": "sha256-UvE1wCYRdZfA53F3ZUxp0HXE5eHiXOPZrulQdAhuEBw=",
  "css/arcade.css": "sha256-u8yTYumXDS2Z4C7h7dMh73TveKGthMgVSRJNQtHrnmM=",
  "css/bulletin.css": "sha256-V/d9NduQs9Ai0OSzguIteZMBpx4URbzNNcoB5GfUgT0=",
- "css/continuity.css": "sha256-vfkSM2Gr9beIr5wq4hXIaVtkwdt10xHNH+rUWuGcbOI=",
+ "css/continuity.css": "sha256-em+GNsyR5nxnLCAeI+6Kb9S9fE2kj1Kve/M8a+hxFw0=",
  "css/device.css": "sha256-1hr3Khnq34l8zjhtQzv95wGOljqQDihsMTf40KxXzDg=",
  "css/dictation.css": "sha256-WQseAQoTbb32831m8jRz+h2P7MhsIAoq1MqFNAGOE/w=",
  "css/experiments.css": "sha256-duPUqOcsB6qU90LLGVTHVSO8+nSGRRB2ZjgX0kooZk0=",
@@ -250,7 +250,7 @@ const FILES={
  "images/orbit.svg": "sha256-NgkndkdNJAF0xqz/p/DJ7JFtX/zdH5XyAILyTatZ6lc=",
  "index.html": "sha256-KcJFed61uqvy89E3dV3vsC0pAs2KD7tU376FzwLRJr4=",
  "js/alerts.js": "sha256-9j9plUMgIRacZLKjHmL6oVhLfp35gymzL2qp+VaFq6k=",
- "js/api.js": "sha256-fywDVHGMXwka+wrd6u2ieoQpVMsiMWlzjc23JaEOO/c=",
+ "js/api.js": "sha256-F9PJVtPNs/Hu96QCe1hs0Emrc/3AcFvusAJ86EYA7cA=",
  "js/assistant/answers.js": "sha256-rbJPcXlmdVKc91LEYfDh3WW+Wy/qSj39OWHU8uXRx+8=",
  "js/assistant/field-ai.js": "sha256-xsC7OtqmV05rO2Vdii3Ev89IBSx+5j6srC68hv96doU=",
  "js/assistant/lessons.js": "sha256-2uA83604pZjkFEhLiKUJ74ir6yZCNqwOLtgHs05gQEI=",
@@ -273,16 +273,16 @@ const FILES={
  "js/assistant/voice.js": "sha256-/9UMEzYGoCHNtBtb7E5nsQhTyMrnEM4Q+k6opqcOABw=",
  "js/book-covers.js": "sha256-uKITTd9XjxqoOEteuIsNxuRwuJtX6W2oV/wp2yGFwTs=",
  "js/chat-effects.js": "sha256-ZTCM1JsHv5tmfLyUDQAWVqIHMjMDO5hpT9bzd3fmV+M=",
- "js/continuous.js": "sha256-zG45xOQuZcQk+jpztDh27voNQNZ+LLh6NMNN9EoYyGA=",
+ "js/continuous.js": "sha256-JqfrgP8QKtuXvvdgJG+pA6nhdLL429eBrBZhZ6YlxYg=",
  "js/dictation.js": "sha256-7hxNHSDXjxPvza4c8J+JE/Z5tzxs60CNO88zhLOAq8E=",
  "js/discovery.js": "sha256-u6Lwe+V/NW2a97zApgCW4Ex/9N5/hXzix65e/ZzEoI8=",
- "js/downloads.js": "sha256-/LMb6NxeWaW9YjCziJHjtOWpENUc4eHhJabMSf6aXGQ=",
+ "js/downloads.js": "sha256-YodLcuA2E6Lm5PfoOQekwu7r9mi3qsxTkLRg2QX0gqw=",
  "js/edition-policy.js": "sha256-SbBQfkge9yS4/MEB9xVSL8I6IjQYuz0BR7fWIiAU0GQ=",
  "js/field-links.js": "sha256-Vh/UIUPdmKBieUN8A7OMBfw5CzdPjJ2IK+hqcL8zgPQ=",
  "js/games/arcade.js": "sha256-66CylaSR791CbRLqTFE1hcUyk3pCYbO4Cw7X9GGNE0Y=",
  "js/games/art.js": "sha256-FSpJl7LHZ288O77Mk1Ja/kX6tY3Y9ZtiuI0qf0O0+ec=",
  "js/games/birthday.js": "sha256-M20TFolS+Dk+OaRE3CRAqTInQp+aE2W3PM/mYIouEFg=",
- "js/games/conversations.js": "sha256-LiLnH+4VpAl5BXZEq6+DbMmdA1j2hrdKt14UliQUhjk=",
+ "js/games/conversations.js": "sha256-IZekPLTnO5lZxGuiCmNf+m/75as0GFABd5Q19rWZtF4=",
  "js/games/count.js": "sha256-crRBv1Xd0lVTc9U578z6ct/vqWTxreZ+Dbkrv4HYsJQ=",
  "js/games/letters.js": "sha256-MpsyfCu92wASrwOIMQcxrOy+fdPjkrP+A9ionQO78t8=",
  "js/games/map.js": "sha256-kRypxKx3Kp3olz1fA7hY/MhnaHIa4SZLCQ4pIPIwZ+8=",
@@ -294,7 +294,7 @@ const FILES={
  "js/games/visuals.js": "sha256-NwSEbWUDSfmL6xX5YrLkjpqRJP/IdDMavs1cFZLfPEs=",
  "js/games/workshop.js": "sha256-BeU0XPE9KankN3NKe5FWKCgdVVSCY+SzUTh3Absr9zI=",
  "js/glass.js": "sha256-s1UsiZFt//id5ENSvJvDlIAfcGdfH8P1h1Ih4/V0+Z4=",
- "js/install.js": "sha256-L5HSgxyrZROKW3Xddtgjj3DWreA8RBtpRj6nK+TATYI=",
+ "js/install.js": "sha256-wnvcJ3ucv/MJAAI/resiMh686LZ9fTwuNL3RsvhmFr8=",
  "js/library.js": "sha256-75mG3qjeSwhzVSGG5gzrq7/ZhiZuIBMZ3H/zjlHdY/M=",
  "js/live-news.js": "sha256-48noWv8zNTAF5A96rR18QI64RMSfDMv0xNRF7ENwHmE=",
  "js/local/controls.js": "sha256-4fzfdlHQ/arRWAO6lkd4HEOWuMUERvS4NWHJlVe69Ls=",
@@ -330,7 +330,7 @@ const FILES={
  "js/quiz/workshops.js": "sha256-R+pEpsdYaeT7v3HNS8E0Eq2tCLzhXRQ5vtOCUqw6xQk=",
  "js/simulations/circle-lab.js": "sha256-6KlRkDsPfgpO4ggWWvaGZbdBN93udvSNh1zoGRb3gyM=",
  "js/simulations/explore.js": "sha256-VpnuPr5a7+rQDfSknSC5hD0wpRoVUn2t3N9dRWUN22c=",
- "js/simulations/gravity.js": "sha256-CCaolLMauJmOBzz751MPxfcpc+X4ZQV8j8iVjpXfcrQ=",
+ "js/simulations/gravity.js": "sha256-lcdDEu6qz0kZEUACCeWruqAGUmlduBVTlfuIUL7uCsM=",
  "js/simulations/history.js": "sha256-5iRvZUJRJUier12ISLrywMLRf2jkj5Xu3KxAxNHJYKk=",
  "js/simulations/hub.js": "sha256-epXWLZMjDKjgVZpmIvnQNLEDvjxgSmb1PzojOGbgE4E=",
  "js/simulations/language.js": "sha256-AfUUEWtYQml2+umckz+TfHkfa3cep3jrVoyD7Iwl5sE=",
@@ -366,7 +366,7 @@ const FILES={
  "voice/Search.txt": "sha256-EeUWf1K7/fIxHsAj42GCN4UqtSX3wpOH9MJbi/pYuwk=",
  "voice/Setup.txt": "sha256-XMBmNnZ4A+I71dc13N8ZjOz4VvRr06a4+Hhb+DroL2o="
 };
-const GROUPS={"data/offline-0.json":["sha256-Shw0EU0pYPRmPdmJB5dGphBWZhszMNMcdkz/8HBwCzg=",["audio/quick/THIRD-PARTY.txt","css/additions.css","css/arcade.css","css/bulletin.css","css/continuity.css","css/device.css","css/dictation.css","css/experiments.css","css/explore.css","css/field-ai.css","css/field-notes.css","css/games/birthday.css","css/games/conversations.css","css/games/count.css","css/games/hub.css","css/games/map.css","css/games/market.css","css/games/paths.css","css/games/temperature.css","css/games/workshop.css","css/glass.css","css/home.css","css/learning-news.css","css/library.css","css/navigation.css","css/notebook-lock.css","css/notes.css","css/orbit-visuals.css","css/orbit.css","css/photos.css","css/practice-studio.css","css/school.css","css/sim-ui.css","css/studio.css","css/study-space.css","css/styles.css","css/subject-shelf.css","css/theme-lab.css","css/theme-panels.css","css/theme-school.css","css/theme.css","css/tools.css","data/book-links.js","data/guides/catalog.js","data/guides/g1.js","data/guides/g10.js","data/guides/g11.js","data/guides/g12.js","data/guides/g2.js","data/guides/g3.js","data/guides/g4.js","data/guides/g5.js","data/guides/g6.js","data/guides/g7.js","data/guides/g8.js","data/guides/g9.js","data/guides/lookup.js","data/read/g1-english.js","data/read/g1-environmental-science.js","data/read/g10-biology.js","data/read/g11-mathematics.js","data/read/g12-mathematics.js","data/read/g2-english.js","data/read/g2-environmental-science.js","data/read/g3-english.js"]],"data/offline-1.json":["sha256-xo3n9w1Dm+uxzGNmPRFjggRlAVcuIFjMDAfCNnsScnk=",["data/read/g4-amharic.js","data/read/g4-english.js","data/read/g4-environmental-science.js","data/read/g4-performing-and-visual-arts.js","data/read/g5-environmental-science.js","data/read/g5-mathematics.js","data/read/g6-environmental-science.js","data/read/g7-afaan-oromo.js","data/read/g7-english.js","data/read/g7-information-technology.js","data/read/g7-mathematics.js","data/read/g8-english.js","data/read/g8-information-technology.js","data/read/g9-afaan-oromo.js"]],"data/offline-2.json":["sha256-CDo/f5IZK0nqF5Zmnma/FZvNlUA2dfR7QI4lJ/lBbrs=",["data/read/g9-amharic.js","data/read/g9-economics.js","data/read/g9-english.js","data/school-data.js","data/topics.js","fonts/dmsans-OFL.txt","fonts/manrope-OFL.txt","fonts/nunito-OFL.txt","games.html","images/covers/agriculture.svg","images/covers/amharic.svg","images/covers/arts.svg","images/covers/biology.svg","images/covers/career.svg","images/covers/chemistry.svg","images/covers/citizenship.svg","images/covers/economics.svg","images/covers/english.svg","images/covers/environment.svg","images/covers/geography.svg","images/covers/history.svg","images/covers/hpe.svg","images/covers/it.svg","images/covers/mathematics.svg","images/covers/oromo.svg","images/covers/physics.svg","images/covers/science.svg","images/covers/social.svg","images/icons/brand.svg","images/icons/favicon.svg","images/icons/file.svg","images/icons/globe.svg","images/icons/menu.svg","images/icons/window.svg","images/lessons/animal-cell.svg","images/lessons/forces.svg","images/lessons/lungs.svg","images/lessons/plant-cell.svg","images/lessons/water-cycle.svg","images/orbit.svg","index.html","js/alerts.js","js/api.js","js/assistant/answers.js","js/assistant/field-ai.js","js/assistant/lessons.js","js/assistant/live-asr.js","js/assistant/orbit-books.js","js/assistant/orbit-bulletin.js"]],"data/offline-3.json":["sha256-R6DOT4+NHzhwa+AMWRUvXdePWYCxFW16lr9uQJO3kPU=",["js/assistant/orbit-english.js","js/assistant/orbit-everyday.js","js/assistant/orbit-grammar.js","js/assistant/orbit-lab.js","js/assistant/orbit-languages.js","js/assistant/orbit-math.js","js/assistant/orbit-photo.js","js/assistant/orbit-study.js","js/assistant/orbit-visuals.js","js/assistant/phrasing.js","js/assistant/plates.js","js/assistant/research.js","js/assistant/voice.js","js/book-covers.js","js/chat-effects.js","js/continuous.js","js/dictation.js","js/discovery.js","js/downloads.js","js/edition-policy.js","js/field-links.js","js/games/arcade.js","js/games/art.js","js/games/birthday.js","js/games/count.js","js/games/letters.js","js/games/map.js","js/games/market.js","js/games/paths.js","js/games/plant.js","js/games/setup.js","js/games/temperature.js","js/games/visuals.js","js/games/workshop.js","js/glass.js","js/install.js","js/library.js","js/live-news.js","js/local/controls.js","js/local/phi.js","js/local/quick.js","js/local/qwen.js","js/local/speech.js","js/math.js","js/news.js","js/note-ink/reader.js","js/note-ink/worker.js"]],"data/offline-4.json":["sha256-B8YyFJ3CBlQWDnXQuH3YtVqHdZCofFZ9ggfxbA5uZ/Y=",["js/notes/field-notes.js","js/notes/notebook-lock.js","js/notes/notes.js","js/ocr/LICENSE.txt","js/ocr/reader.js","js/offline.js","js/photos.js","js/practice-bank.js","js/practice.js","js/progress.js","js/quiz/coverage.js","js/quiz/engine.js","js/quiz/extension.js","js/quiz/language-sets.js","js/quiz/subject-sets.js","js/quiz/workshops.js","js/simulations/circle-lab.js","js/simulations/explore.js","js/simulations/gravity.js","js/simulations/history.js","js/simulations/hub.js","js/simulations/language.js","js/simulations/more-science.js","js/simulations/more-society.js","js/simulations/rehearsal.js","js/simulations/sim-arts.js","js/simulations/sim-creative.js","js/simulations/sim-nature.js","js/simulations/sim-physical.js","js/simulations/sim-society.js","js/simulations/sim-ui.js"]],"data/offline-5.json":["sha256-qrgWcpycbGLgSVvJXCpc73SR0futBkzgPlU+tvF1Nlk=",["js/site.js","js/studio.js","js/study-space.js","js/subject-shelf.js","js/theme.js","js/tools.js","manifest.webmanifest","pages/home.html","pages/library.html","pages/news.html","pages/practice.html","pages/school.html","pages/source.html","pages/study.html","pages/tools.html","source.html","vendor/pdf/LICENSE.txt","vendor/pdf/NOTICE.txt","voice/Search.txt","voice/Setup.txt"]],"data/offline-ocr.json":["sha256-3/26u/cKySq3csxrON2MpoZKaCIsUS/O/GJhRUJ6gR0=",["js/ocr/wasm1.js"]],"data/offline-pdf.json":["sha256-DfrInAtKr6MCoKQ03UQ+d7sU8zz2igwzkUAOVuiuUtU=",["vendor/pdf/pdf.worker.min.mjs"]],"data/offline-viewer.json":["sha256-77yHmMwerEoh0mbwIi+Brki3QuklAW8oARGC108a4kI=",["vendor/pdf/pdf.min.mjs"]],"data/offline-stories.json":["sha256-dhX6leaYcJIBH8XFrcsPjPe/ogscAr69w+LXDQgAkLM=",["js/games/conversations.js"]],"data/offline-orbit.json":["sha256-SvznnbszsAbgzg/KNIjh3FKCn32SiWILKceY7VhkglY=",["js/assistant/orbit.js"]]};
+const GROUPS={"data/offline-0.json":["sha256-FRgiqOZY5+pgchuucN3Y5r5zP2T+kaqsX1giZgxME1k=",["audio/quick/THIRD-PARTY.txt","css/additions.css","css/arcade.css","css/bulletin.css","css/continuity.css","css/device.css","css/dictation.css","css/experiments.css","css/explore.css","css/field-ai.css","css/field-notes.css","css/games/birthday.css","css/games/conversations.css","css/games/count.css","css/games/hub.css","css/games/map.css","css/games/market.css","css/games/paths.css","css/games/temperature.css","css/games/workshop.css","css/glass.css","css/home.css","css/learning-news.css","css/library.css","css/navigation.css","css/notebook-lock.css","css/notes.css","css/orbit-visuals.css","css/orbit.css","css/photos.css","css/practice-studio.css","css/school.css","css/sim-ui.css","css/studio.css","css/study-space.css","css/styles.css","css/subject-shelf.css","css/theme-lab.css","css/theme-panels.css","css/theme-school.css","css/theme.css","css/tools.css","data/book-links.js","data/guides/catalog.js","data/guides/g1.js","data/guides/g10.js","data/guides/g11.js","data/guides/g12.js","data/guides/g2.js","data/guides/g3.js","data/guides/g4.js","data/guides/g5.js","data/guides/g6.js","data/guides/g7.js","data/guides/g8.js","data/guides/g9.js","data/guides/lookup.js","data/read/g1-english.js","data/read/g1-environmental-science.js","data/read/g10-biology.js","data/read/g11-mathematics.js","data/read/g12-mathematics.js","data/read/g2-english.js","data/read/g2-environmental-science.js","data/read/g3-english.js"]],"data/offline-1.json":["sha256-xo3n9w1Dm+uxzGNmPRFjggRlAVcuIFjMDAfCNnsScnk=",["data/read/g4-amharic.js","data/read/g4-english.js","data/read/g4-environmental-science.js","data/read/g4-performing-and-visual-arts.js","data/read/g5-environmental-science.js","data/read/g5-mathematics.js","data/read/g6-environmental-science.js","data/read/g7-afaan-oromo.js","data/read/g7-english.js","data/read/g7-information-technology.js","data/read/g7-mathematics.js","data/read/g8-english.js","data/read/g8-information-technology.js","data/read/g9-afaan-oromo.js"]],"data/offline-2.json":["sha256-5GowGBNQuQEKmAcdm2e1KIau4OIP40CVZhu5FuCBcZA=",["data/read/g9-amharic.js","data/read/g9-economics.js","data/read/g9-english.js","data/school-data.js","data/topics.js","fonts/dmsans-OFL.txt","fonts/manrope-OFL.txt","fonts/nunito-OFL.txt","games.html","images/covers/agriculture.svg","images/covers/amharic.svg","images/covers/arts.svg","images/covers/biology.svg","images/covers/career.svg","images/covers/chemistry.svg","images/covers/citizenship.svg","images/covers/economics.svg","images/covers/english.svg","images/covers/environment.svg","images/covers/geography.svg","images/covers/history.svg","images/covers/hpe.svg","images/covers/it.svg","images/covers/mathematics.svg","images/covers/oromo.svg","images/covers/physics.svg","images/covers/science.svg","images/covers/social.svg","images/icons/brand.svg","images/icons/favicon.svg","images/icons/file.svg","images/icons/globe.svg","images/icons/menu.svg","images/icons/window.svg","images/lessons/animal-cell.svg","images/lessons/forces.svg","images/lessons/lungs.svg","images/lessons/plant-cell.svg","images/lessons/water-cycle.svg","images/orbit.svg","index.html","js/alerts.js","js/api.js","js/assistant/answers.js","js/assistant/field-ai.js","js/assistant/lessons.js","js/assistant/live-asr.js","js/assistant/orbit-books.js"]],"data/offline-3.json":["sha256-J461TSynloAyWKG0Mgm16cYNjHHq8IcbHHW1I8O6NVw=",["js/assistant/orbit-bulletin.js","js/assistant/orbit-english.js","js/assistant/orbit-everyday.js","js/assistant/orbit-grammar.js","js/assistant/orbit-lab.js","js/assistant/orbit-languages.js","js/assistant/orbit-math.js","js/assistant/orbit-photo.js","js/assistant/orbit-study.js","js/assistant/orbit-visuals.js","js/assistant/phrasing.js","js/assistant/plates.js","js/assistant/research.js","js/assistant/voice.js","js/book-covers.js","js/chat-effects.js","js/continuous.js","js/dictation.js","js/discovery.js","js/downloads.js","js/edition-policy.js","js/field-links.js","js/games/arcade.js","js/games/art.js","js/games/birthday.js","js/games/count.js","js/games/letters.js","js/games/map.js","js/games/market.js","js/games/paths.js","js/games/plant.js","js/games/setup.js","js/games/temperature.js","js/games/visuals.js","js/games/workshop.js","js/glass.js","js/install.js","js/library.js","js/live-news.js","js/local/controls.js","js/local/phi.js","js/local/quick.js","js/local/qwen.js","js/local/speech.js","js/math.js","js/news.js","js/note-ink/reader.js"]],"data/offline-4.json":["sha256-HPYab/jGK3FYNYmDrcazK8q8iLuDVlFHr6xeg5b3LVo=",["js/note-ink/worker.js","js/notes/field-notes.js","js/notes/notebook-lock.js","js/notes/notes.js","js/ocr/LICENSE.txt","js/ocr/reader.js","js/offline.js","js/photos.js","js/practice-bank.js","js/practice.js","js/progress.js","js/quiz/coverage.js","js/quiz/engine.js","js/quiz/extension.js","js/quiz/language-sets.js","js/quiz/subject-sets.js","js/quiz/workshops.js","js/simulations/circle-lab.js","js/simulations/explore.js","js/simulations/gravity.js","js/simulations/history.js","js/simulations/hub.js","js/simulations/language.js","js/simulations/more-science.js","js/simulations/more-society.js","js/simulations/rehearsal.js","js/simulations/sim-arts.js","js/simulations/sim-creative.js","js/simulations/sim-nature.js","js/simulations/sim-physical.js","js/simulations/sim-society.js","js/simulations/sim-ui.js"]],"data/offline-5.json":["sha256-qrgWcpycbGLgSVvJXCpc73SR0futBkzgPlU+tvF1Nlk=",["js/site.js","js/studio.js","js/study-space.js","js/subject-shelf.js","js/theme.js","js/tools.js","manifest.webmanifest","pages/home.html","pages/library.html","pages/news.html","pages/practice.html","pages/school.html","pages/source.html","pages/study.html","pages/tools.html","source.html","vendor/pdf/LICENSE.txt","vendor/pdf/NOTICE.txt","voice/Search.txt","voice/Setup.txt"]],"data/offline-ocr.json":["sha256-3/26u/cKySq3csxrON2MpoZKaCIsUS/O/GJhRUJ6gR0=",["js/ocr/wasm1.js"]],"data/offline-english-1.json":["sha256-1A4gtK2FdEyEJXvbOjO2PXRcXP8aQNy0EVD2gri1WUM=",["js/ocr/english1.js"]],"data/offline-english-2.json":["sha256-Qyjrsa+f1OKVIMN5oGYQ0lPjgsD35Fe76Sqr6F7B/+U=",["js/ocr/english2.js"]],"data/offline-letters.json":["sha256-+cq77uQOaCwjiVey765uRI4KZYklzTd+ZpBqXGmzxd4=",["js/note-ink/weights.js"]],"data/offline-vocabulary.json":["sha256-CAE/F0TF8348F9bc6Cp/6CwMjotd893JXKT7jD83l80=",["js/note-ink/words.js"]],"data/offline-reader.json":["sha256-WuM9J4fwtmC5WXK2y4d9qoqXRkk01XzmqmXTh9EngTY=",["js/ocr/engine.js"]],"data/offline-pdf.json":["sha256-DfrInAtKr6MCoKQ03UQ+d7sU8zz2igwzkUAOVuiuUtU=",["vendor/pdf/pdf.worker.min.mjs"]],"data/offline-viewer.json":["sha256-77yHmMwerEoh0mbwIi+Brki3QuklAW8oARGC108a4kI=",["vendor/pdf/pdf.min.mjs"]],"data/offline-stories.json":["sha256-TPyZfXbvY8tDQQMubAWwdEcO6SUHeGjiJ8QfYtMPK5M=",["js/games/conversations.js"]],"data/offline-orbit.json":["sha256-SvznnbszsAbgzg/KNIjh3FKCn32SiWILKceY7VhkglY=",["js/assistant/orbit.js"]]};
 // Worker logic
 const base=self.registration.scope;
 const urlFor=f=>new URL(f,base).href;
@@ -390,6 +390,35 @@ function equivalent(name){
 // on mutable local preferences. Only this site's public assets are eligible.
 const owners=new Map();
 const releases=async()=> (await caches.keys()).filter(n=>n!==CACHE&&/^neway-shell-[a-f0-9]{16}$/.test(n));
+// Store large, repetitive text in gzip form when supported. The browser
+// always receives the original bytes, content type and security policy.
+// This is independent of HTTP transfer encoding. Never process private PDFs.
+const packed='X-Neway-Storage';
+const compressible=name=>/^(data\/.*\.js|vendor\/pdf\/.*\.mjs|js\/(?:ocr|note-ink)\/.*\.js)$/.test(name)
+ && typeof CompressionStream==='function' && typeof DecompressionStream==='function';
+function expand(r){
+ if(!r||r.headers.get(packed)!=='gzip')return r;
+ const headers=new Headers(r.headers);
+ headers.delete(packed);
+ headers.delete('content-length');
+ return new Response(r.body.pipeThrough(new DecompressionStream('gzip')),{headers});
+}
+async function compact(name,r){
+ if(!compressible(name)||r.headers.has(packed)||!r.body)return r;
+ try{
+   const bytes=await r.clone().arrayBuffer();
+   if(bytes.byteLength<32000)return r;
+   const encoded=await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+   if(encoded.byteLength>=bytes.byteLength*.94)return r;
+   const headers=new Headers(r.headers);
+   for(const key of ['Content-Encoding','Transfer-Encoding','Vary','Accept-Ranges','ETag'])headers.delete(key);
+   headers.set(packed,'gzip');headers.set('Content-Length',String(encoded.byteLength));
+   return new Response(encoded,{headers});
+ }catch{return r}
+}
+async function save(store,name,r){
+ await store.put(urlFor(name),await compact(name,r));
+}
 async function previous(name,versions){
  const url=urlFor(name),known=owners.get(url);
  if(known){
@@ -401,7 +430,7 @@ async function previous(name,versions){
    try{
      const r=await caches.match(url,{cacheName:version});
      if(!r||r.status!==200||r.type==='opaque'||(r.url&&!r.url.startsWith(base)))continue;
-     const digest=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer());
+     const digest=await crypto.subtle.digest('SHA-256',await expand(r.clone()).arrayBuffer());
      if('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))!==FILES[name])continue;
      owners.set(url,version);
      return r;
@@ -419,8 +448,15 @@ async function available(store){
  const done=new Set(Object.keys(FILES).filter(name=>saved.has(urlFor(name))));
  if(done.size<assets.size){
    const versions=(await releases()).reverse();
-   if(versions.length)for(const name of Object.keys(FILES)){
-     if(!done.has(name)&&await previous(name,versions))done.add(name);
+   if(versions.length){
+     const todo=Object.keys(FILES).filter(name=>!done.has(name));
+     async function check(){
+       while(todo.length){
+         const name=todo.shift();
+         if(await previous(name,versions))done.add(name);
+       }
+     }
+     await Promise.all([check(),check(),check(),check()]);
    }
    for(const name of Object.keys(FILES)){
      if(!done.has(name)&&done.has(equivalent(name)))done.add(name);
@@ -428,9 +464,9 @@ async function available(store){
  }
  return done;
 }
-async function announce(percent,missing=''){
+async function announce(percent,missing='',storage=false){
  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
- for(const item of windows)item.postMessage({kind:'neway-cache',percent,missing});
+ for(const item of windows)item.postMessage({kind:'neway-cache',percent,missing,storage,build});
 }
 async function download(url,integrity){
  let last;
@@ -476,7 +512,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  await announce(Math.floor(100*done.size/assets.size));
  const put=async(name,res)=>{
     if(done.has(name))return;
-    await store.put(urlFor(name),res);
+    await save(store,name,res);
     done.add(name);
     if(done.size%24===0)await announce(Math.floor(100*done.size/assets.size));
  };
@@ -518,23 +554,52 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 })()));
 // An unavailable photo or extra voice must not lock students out of class.
 // Check for missing extras after activation and on each online return.
+// Retrying a failed recognition resource must also try the grouped copy.
+// Validate both the bundle and the restored script before writing anything.
+const groupFor=new Map();
+for(const [path,[hash,names]] of Object.entries(GROUPS)){
+ for(const name of names)groupFor.set(name,{path,hash,names});
+}
+async function recover(store,name){
+ const photo=await galleryCopy(store,name);
+ if(photo)return photo;
+ const group=groupFor.get(name);
+ let result;
+ if(group){
+   try{
+     await unpack(group.path,group.hash,group.names,async(path,res)=>{
+       if(path===name)result=res;
+     });
+   }catch{}
+ }
+ if(!result)result=await download(urlFor(name),FILES[name]);
+ await save(store,name,result.clone());
+ return result;
+}
 let checking;
 function status(retry){
- if(checking)return checking;
+ if(checking)return retry?checking.then(()=>status(true)):checking;
  checking=(async()=>{
    const cache=await caches.open(CACHE);
    const keys=new Set([...(await available(cache))].map(urlFor));
    const missing=Array.from(assets.keys()).filter(url=>!keys.has(url));
-   if(retry)for(const url of missing.slice(0,10)){
-     try{
-       const copy=await galleryCopy(cache,url.slice(base.length));
-       if(!copy)await cache.put(url,await download(url,assets.get(url)));
-       keys.add(url);
-     }catch{}
+   let storage=false;
+   if(retry){
+     const queue=missing.slice();
+     async function repair(){
+       while(queue.length&&!storage){
+         const url=queue.shift();
+         try{
+           await recover(cache,url.slice(base.length));
+           keys.add(url);
+         }catch(err){if(err.name==='QuotaExceededError')storage=true}
+       }
+     }
+     await Promise.all([repair(),repair(),repair()]);
    }
    const remaining=missing.filter(url=>!keys.has(url)).map(url=>url.slice(base.length));
    const core=remaining.some(p=>!optional(p));
-   await announce(core?0:100,remaining.slice(0,3).join(', '));
+   await announce(core?0:100,remaining.join(', '),storage);
  })().finally(()=>{checking=null});
  return checking;
 }
@@ -551,8 +616,21 @@ self.addEventListener('activate',event=>event.waitUntil((async()=>{
    const old=await caches.open(version);
    for(const req of await old.keys())if(owners.get(req.url)!==version)await old.delete(req);
  }
+ // On upgrade keep the original backing stores. Once no old clients
+ // remain, replace large text entries atomically, one at a time. A failed
+ // write leaves its original entry in place. Small files stay untouched.
+ for(const [url,version] of owners){
+   const name=url.slice(base.length);
+   if(!compressible(name))continue;
+   try{
+     const old=await caches.open(version),r=await old.match(url);
+     if(!r||r.headers.has(packed))continue;
+     const replacement=await compact(name,r);
+     if(replacement!==r)await old.put(url,replacement);
+   }catch{}
+ }
  await clients.claim();
- await status(false);
+ await status(true);
 })()));
 self.addEventListener('fetch',event=>{
  const req=event.request;
@@ -563,8 +641,12 @@ self.addEventListener('fetch',event=>{
  event.respondWith((async()=>{
    const cache=await caches.open(CACHE);
    const stored=await cache.match(key)||await previous(key.slice(base.length))||await galleryCopy(cache,key.slice(base.length));
-   if(stored)return stored;
+   if(stored)return expand(stored);
+   const name=key.slice(base.length);
+   if(groupFor.has(name)&&optional(name)){
+     try{return await recover(cache,name)}catch{}
+   }
    const res=await download(key,assets.get(key));
-   try{await cache.put(key,res.clone())}catch{}return res;
+   try{await save(cache,key.slice(base.length),res.clone())}catch{}return res;
  })());
 });
