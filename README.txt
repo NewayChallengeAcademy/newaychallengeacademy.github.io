@@ -60,8 +60,13 @@ English speech. Browsers without native on-device speech can load a
 separate English pack (about 55 MB including the engine). A browser
 may clear its cache. Use HTTPS and allow the microphone when asked.
 
-Choose Start live. The bars respond to listening and speaking. Orbit
-waits for five seconds of quiet. Speaking again restarts that wait.
+Choose Start live. Blue is your turn. Violet and pink are Orbit's turn.
+The five bars follow sound levels when available, or speech events when
+the browser supplies those instead. Muting turns the light gray between
+answers. You can preview both colors without a microphone by visiting
+https://newaychallengeacademy.github.io/#voice-preview
+
+Orbit waits for five seconds of quiet. Speaking again restarts the wait.
 Mute discards an unfinished question. The red button ends the call.
 After eight replies, tap Live Voice to continue in a fresh session.
 

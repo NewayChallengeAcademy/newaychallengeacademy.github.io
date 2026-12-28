@@ -148,6 +148,7 @@
       start, abort:finish, stop
     };
     function release() {
+      if (node && mic.onlevel) {try {mic.onlevel(0)} catch {}}
       if (node?.port) {node.port.onmessage=null;node.port.close()}
       if (node) node.onaudioprocess=null;
       for (const n of [node,high,low,source]) {try {n?.disconnect()}catch{}}
@@ -218,6 +219,11 @@
       for (const v of data) energy+=v*v;
       const rms=Math.sqrt(energy/data.length);
       const sound=rms>Math.max(.0045, floor*(speaking?1.9:3.2));
+      // Reuse the 20 ms voice detector. Only a normalized volume leaves it.
+      if (mic.onlevel) {
+        try {mic.onlevel(sound ? Math.min(1,Math.sqrt(rms*8)) : 0)} catch {}
+        if (!active || stopping) return;
+      }
       if (!speaking) {
         if (!sound) floor=.97*floor+.03*Math.min(rms,.018);
         pre.push(data);

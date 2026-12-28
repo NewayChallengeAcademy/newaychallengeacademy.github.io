@@ -169,10 +169,9 @@
         </div>
       </div>
       <section id="orbit-call" hidden aria-label="Live voice call">
-        <div class="orbit-aura" aria-hidden="true">
-          <div class="orbit-orb">
-            <div class="orbit-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          </div>
+        <div class="orbit-capsule" aria-hidden="true">
+          <div class="orbit-gem"></div>
+          <div class="orbit-bars"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <span id="orbit-call-state" role="status"></span>
         <div class="orbit-call-actions">
@@ -189,6 +188,22 @@
           </button>
         </div>
       </section>
+      <div id="orbit-sample" hidden>
+        <div class="orbit-demo-header">
+          <span id="orbit-sample-title">Voice preview</span>
+          <button id="orbit-sample-close" type="button" aria-label="Close preview">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+          </button>
+        </div>
+        <div class="orbit-demo-select" role="group" aria-label="Preview a speaker">
+          <button id="orbit-sample-you" type="button" aria-pressed="true">You</button>
+          <button id="orbit-sample-orbit" type="button" aria-pressed="false">Orbit</button>
+        </div>
+        <button id="orbit-sample-live" type="button">
+          Open Live Voice
+          <svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+        </button>
+      </div>
     </dialog>`,
   );
 
@@ -561,6 +576,57 @@
   };
   byId("button").onclick = () => window.openOrbit();
   byId("close").onclick = () => chat.close();
+  // A link to the visual alone. No recognizer, downloads, or synthetic calls.
+  // The regular Live controls replace these preview controls before mic setup.
+  function previewVoice(){
+    if(location.hash!=="#voice-preview" || chat.open || request)return;
+    const sample=byId("sample"), call=byId("call"), panel=byId("panel");
+    const you=byId("sample-you"), orbit=byId("sample-orbit");
+    let timer;
+    function select(isOrbit){
+      call.dataset.speaker=isOrbit?"orbit":"you";
+      call.dataset.state=isOrbit?"speaking":"heard";
+      you.setAttribute("aria-pressed",String(!isOrbit));
+      orbit.setAttribute("aria-pressed",String(isOrbit));
+    }
+    function reset(){
+      clearInterval(timer);
+      chat.removeEventListener("close",reset);
+      window.removeEventListener("hashchange",leave);
+      chat.classList.remove("voice-demo","voice-call");
+      chat.setAttribute("aria-labelledby","orbit-name");
+      sample.hidden=call.hidden=true;
+      panel.hidden=false;
+      call.dataset.state="idle";
+      delete call.dataset.speaker;
+      if(location.hash==="#voice-preview") {
+        try{history.replaceState(history.state,"",location.pathname+location.search)}catch{}
+      }
+    }
+    function leave(){if(location.hash!=="#voice-preview")chat.close()}
+    document.getElementById("school-greeting")?.close();
+    window.dispatchEvent(new Event("neway:stop-welcome"));
+    chat.classList.add("voice-call","voice-demo");
+    chat.setAttribute("aria-labelledby","orbit-sample-title");
+    panel.hidden=true;
+    sample.hidden=call.hidden=false;
+    select(false);
+    timer=setInterval(()=>select(call.dataset.speaker==="you"),3600);
+    you.onclick=()=>{clearInterval(timer);select(false)};
+    orbit.onclick=()=>{clearInterval(timer);select(true)};
+    byId("sample-close").onclick=()=>chat.close();
+    byId("sample-live").onclick=()=>{
+      reset();
+      prepareAccess();
+      window.openOrbit();
+      byId("start").click();
+    };
+    chat.addEventListener("close",reset);
+    window.addEventListener("hashchange",leave);
+    chat.showModal();
+  }
+  window.addEventListener("hashchange",previewVoice);
+  if(location.hash==="#voice-preview")previewVoice();
   chat.onclick = (event) => {
     if (event.target === chat) chat.close();
   };

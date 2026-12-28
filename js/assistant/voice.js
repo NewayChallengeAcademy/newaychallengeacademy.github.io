@@ -22,11 +22,23 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   }catch{}
   speed.value=rate;
   const unlock=()=>extras.unlock?.();
+  // Feed only amplitude to the display. Browser speech events have no sample
+  // levels, so the bars follow speech start/end there without opening another mic.
+  function setLevel(value){
+    const level=Number.isFinite(value)?Math.max(0,Math.min(value,1)):0;
+    call.style.setProperty("--level",level.toFixed(3));
+  }
+  function resetLevel(){
+    call.style.removeProperty("--level");
+  }
   function state(name){
     if(!live)return;
-    const labels={listening:"Listening",heard:"Hearing you",waiting:"Waiting for you to finish",
-      thinking:"Thinking",speaking:"Speaking",muted:"Muted",connecting:"Connecting"};
+    const labels={listening:"Listening",heard:"You are speaking",waiting:"Waiting for you to finish",
+      thinking:"Orbit is thinking",speaking:"Orbit is speaking",muted:"Muted",connecting:"Connecting"};
+    if(call.dataset.state===name)return;
+    resetLevel();
     call.dataset.state=name;
+    call.dataset.speaker=name==="muted"?"muted":name==="thinking"||name==="speaking"?"orbit":"you";
     get("call-state").textContent=labels[name]||"";
   }
   function thinking(on){
@@ -71,6 +83,8 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     }else{
       get("call-state").textContent="";
       call.dataset.state="idle";
+      delete call.dataset.speaker;
+      resetLevel();
     }
   }
   function cancelQuiet(){clearTimeout(quietTimer);quietTimer=undefined}
@@ -177,6 +191,9 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     try{
       Promise.resolve(extras.playSelected(message,{
         lang:"en",speed:Number(rate),
+        onlevel:live?value=>{
+          if(live&&speaking===job&&call.dataset.state==="speaking")setLevel(value);
+        }:undefined,
         onstart(){
           if(speaking!==job)return;
           if(live)state("speaking");
@@ -226,7 +243,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       try {
         fallbackLoader ||= new Promise((resolve,reject)=>{
           const script=document.createElement("script");
-          script.src=new URL("live-asr.js",rootScript).href;
+          script.src=new URL("live-asr.js?v=glass5",rootScript).href;
           script.onload=()=>{script.remove();resolve()};
           script.onerror=()=>{script.remove();reject(Error())};
           document.head.append(script);
@@ -390,6 +407,9 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     }catch{return endWithNotice("Speech couldn’t start. Check microphone access.")}
     recognition=mic;
     const valid=()=>recognition===mic&&live&&!muted&&chat.open&&!document.hidden&&!pendingReply;
+    if(route==="pack")mic.onlevel=value=>{
+      if(valid()&&call.dataset.state==="heard")setLevel(value);
+    };
     const startedAt=performance.now();
     let heard=false,interim=false,activeSpeech=false,segmentFinal=false;
     mic.onspeechstart=()=>{

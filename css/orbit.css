@@ -893,99 +893,244 @@ body:has(#orbit[open]) {
 #orbit .orbit-reference input,#orbit .orbit-reference select{min-width:0;width:100%;font:inherit;padding:8px;border:1px solid #b7c4e0;border-radius:10px}
 #orbit .orbit-reference button{padding:10px;background:#2147ad;color:white;border-radius:12px}
 
-/* Orbit Live has its own surface. The transcript and composer are never in it. */
+/* The call has its own surface. Only Live and its explicit preview can show it. */
 #orbit.voice-call {
-  inset:0; margin:auto; width:min(460px,100vw); height:min(740px,100dvh);
-  max-height:100dvh; isolation:isolate;
+  --glass-width:min(78vw, 56vh, 412px);
+  --voice-ink:#20304b;
+  --voice-glass:#ffffffbb;
+  --voice-line:#28345716;
+  --voice-light:#fff;
+  --voice-focus:#2869d9;
+  inset:0; margin:auto; width:100vw; height:100vh; height:100dvh;
+  max-width:none; max-height:none; border:0; border-radius:0;
+  box-shadow:none; isolation:isolate; animation:none;
 }
-#orbit.voice-call::backdrop {background:#10275469;backdrop-filter:blur(9px)}
+#orbit.voice-call::backdrop {background:#f6f9ff}
 #orbit-call {
-  display:grid; grid-template-rows:minmax(0,1fr) auto;
-  height:100%; overflow:hidden; position:relative;
-  background:radial-gradient(ellipse at 50% 43%,#ceeaff 0,#eef5ff 41%,#fafbff 73%,#fff 100%);
-  --voice-ink:#5684e7; --bar-span:1.75s; --level:.46;
+  position:relative; width:100%; height:100%; overflow:hidden; isolation:isolate;
+  background:
+    radial-gradient(ellipse at 97% 17%,#e8e7ff9c,transparent 47%),
+    radial-gradient(ellipse at 0 90%,#dceeff,transparent 58%),
+    linear-gradient(#f9fbff,#f7faff 40%,#e9f4ff);
 }
+#orbit-call::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:-1;
+  background:
+    radial-gradient(ellipse at 85% 70%,#ffddf180,transparent 52%),
+    radial-gradient(ellipse at 24% 63%,#e1d4ff9c,transparent 55%);
+  opacity:0; transition:opacity .68s ease;
+}
+#orbit-call[data-speaker="orbit"]::after {opacity:1}
+:root[data-theme="dark"] #orbit.voice-call {
+  --voice-ink:#eff5ff; --voice-glass:#243451cc; --voice-line:#ffffff21;
+  --voice-light:#ffffff21; --voice-focus:#89b7ff;
+}
+:root[data-theme="dark"] #orbit.voice-call::backdrop {background:#0b111c}
 :root[data-theme="dark"] #orbit-call {
-  background:radial-gradient(ellipse at 50% 43%,#1b427e 0,#0f2244 42%,#0b1429 78%);
-  --voice-ink:#8ccfff;
+  background:
+    radial-gradient(ellipse at 40% 50%,#233961 0,transparent 59%),
+    radial-gradient(ellipse at 75% 19%,#1e2440,transparent 55%),#090f1c;
+}
+:root[data-theme="dark"] #orbit-call::after {
+  background:radial-gradient(ellipse at 54% 47%,#472255de,transparent 60%);
 }
 #orbit-call-state {
   position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
 }
-#orbit-call .orbit-aura {
-  display:grid; place-items:center; place-self:center;
-  width:min(50vw,35dvh,226px); aspect-ratio:1; position:relative;
-}
-#orbit-call .orbit-aura::before,#orbit-call .orbit-aura::after {
-  content:""; position:absolute; inset:-12%; border-radius:50%;
-  border:1px solid var(--voice-ink); opacity:.25;
-  animation:orbit-breathe 3.6s ease-out infinite;
-}
-#orbit-call .orbit-aura::after {animation-delay:-1.8s}
-#orbit-call .orbit-orb {
-  display:grid; place-items:center; width:100%; height:100%; position:relative;
+
+/* 660 × 270 silhouette. Pair the broad, low shadow with a tight contact edge. */
+#orbit-call .orbit-capsule {
+  position:absolute; top:46%; left:50%; transform:translate(-50%,-50%);
+  width:var(--glass-width); aspect-ratio:660/270; border-radius:999px;
   background:
-    radial-gradient(ellipse at 34% 12%,#a7f4ff 0,transparent 37%),
-    radial-gradient(ellipse at 83% 75%,#8965ef 1%,transparent 55%),
-    linear-gradient(160deg,#30b9e4 1%,#325be1 48%,#182d91 96%);
-  border-radius:50%; box-shadow:inset 3px 7px 17px #ffffff6b,inset -6px -8px 13px #1530854d,0 18px 45px #3457df4d;
-  transition:transform .42s ease, filter .3s ease;
+    radial-gradient(ellipse 68% 36% at 51% 106%,#fffffff2,transparent 78%),
+    linear-gradient(180deg,#030406 0%,#101114 18%,#222428 32%,
+      #46474a 51%,#68696d 63%,#97999c 76%,#c3c5c9 88%,#e6e8ec 98%,#aeb2ba 100%);
+  box-shadow:
+    0 0 0 1px #07173314, inset 0 1.2px 1.3px #ffffff36, inset 0 -1.8px 1.5px #ffffff9e,
+    inset 1.2px 0 2px #ffffff2e, inset -1.2px 0 2px #ffffff29,
+    0 2px 3px #17213422, 0 12px 22px -8px #10234229,
+    0 40px 45px -20px #23334f42;
 }
-#orbit-call .orbit-orb::before {
-  content:""; position:absolute; inset:-4%; border-radius:50%;
-  border:2px solid transparent; border-top-color:var(--voice-ink); border-bottom-color:#f897c6;
-  opacity:0;
+#orbit-call .orbit-capsule::before {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:linear-gradient(90deg,#ffffff12,transparent 8%,transparent 92%,#ffffff0d);
+  box-shadow:inset 0 -6px 9px #f3fbff1f;
 }
+#orbit-call .orbit-capsule::after {
+  content:""; position:absolute; inset:0; border-radius:inherit;
+  background:linear-gradient(#0000 90%,#fffc 99%,#fff0) bottom center / 69% 100% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 18%,black 35% 65%,transparent 82%);
+}
+:root[data-theme="dark"] #orbit-call .orbit-capsule {
+  box-shadow:inset 0 1px 1px #ffffff61, inset 0 -2px 2px #fff9,
+    0 0 0 1px #ffffff2e,0 5px 15px #0309186b,0 35px 42px -16px #0009;
+}
+/* Blue glass and a separate violet-pink layer crossfade as the floor changes. */
+#orbit-call .orbit-gem {
+  position:absolute; width:18.9%; aspect-ratio:1; left:13%; top:50%;
+  transform:translateY(-50%); border-radius:50%;
+  background:
+    radial-gradient(ellipse 66% 42% at 50% 94%,#8deaffac,transparent 78%),
+    radial-gradient(ellipse 80% 67% at 51% 100%,#67caff,#4b9cff75 53%,transparent 85%),
+    linear-gradient(165deg,#86cdff,#4392ff 38%,#2881f0 66%,#488ffe 92%);
+  box-shadow:0 1px 1px #0313314f,0 0 4px #55b7ff99,0 0 26px #4189ff48,0 0 58px #358fff27;
+  transition:box-shadow .42s,filter .28s;
+}
+#orbit-call .orbit-gem::before,#orbit-call .orbit-gem::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+}
+#orbit-call .orbit-gem::before {
+  background:
+    radial-gradient(ellipse at 68% 97%,#ffd0dd 0%,#ff85c9aa 30%,transparent 70%),
+    radial-gradient(ellipse at 25% 24%,#bfafff,transparent 44%),
+    linear-gradient(145deg,#9582ff 8%,#864cf4 42%,#bd46ed 64%,#ff6fbd 92%);
+  opacity:0; transition:opacity .4s ease;
+}
+#orbit-call .orbit-gem::after {
+  background:
+    radial-gradient(ellipse 44% 12% at 47% 4%,#ffffffac,transparent 92%),
+    radial-gradient(ellipse 49% 15% at 50% 98%,#ffffffbe,transparent 89%);
+  box-shadow:inset 0 2px 2px #ffffff99,inset 0 -2.6px 2px #ceefffe0,inset 0 0 5px #daf4ffaa;
+}
+#orbit-call[data-speaker="orbit"] .orbit-gem::before {opacity:1}
+#orbit-call[data-speaker="orbit"] .orbit-gem {
+  box-shadow:0 1px 1px #32204c45,0 0 4px #c787ffba,0 0 26px #af57ff7a,0 0 64px #ff55ac44;
+}
+#orbit-call[data-state="muted"] .orbit-gem {filter:grayscale(1) brightness(.9)}
+#orbit-call:is([data-state="listening"],[data-state="connecting"]) .orbit-gem {
+  animation:orbit-ready 2.6s ease-in-out infinite alternate;
+}
+@keyframes orbit-ready {to {transform:translateY(-50%) scale(.95)}}
+
+/* Each bar has a round cap even at its minimum height. The amplitude comes
+   from the current voice. Staggered movement keeps the five bars independent. */
 #orbit-call .orbit-bars {
-  display:flex; align-items:center; justify-content:space-between; width:53%; height:51%;
+  display:flex; align-items:center; justify-content:space-between;
+  width:37.5%; height:100%; position:absolute; top:0; left:42%;
+  --motion:.16; --pace:1.45s;
+  transition:filter .32s;
 }
 #orbit-call .orbit-bars i {
-  display:block; height:100%; width:7.5%; border-radius:999px; background:white;
-  box-shadow:0 1px 5px #19288130; animation:orbit-oscillate var(--bar-span) ease-in-out infinite alternate;
+  position:relative; display:block; width:13.1%;
+  height:calc(var(--rise) * var(--motion)); transition:height .09s linear;
 }
-#orbit-call .orbit-bars i:nth-child(1),#orbit-call .orbit-bars i:nth-child(7){height:38%;animation-delay:-.45s}
-#orbit-call .orbit-bars i:nth-child(2),#orbit-call .orbit-bars i:nth-child(6){height:65%;animation-delay:-1.2s}
-#orbit-call .orbit-bars i:nth-child(3),#orbit-call .orbit-bars i:nth-child(5){height:85%;animation-delay:-.76s}
-#orbit-call .orbit-bars i:nth-child(4){animation-delay:-1.45s}
-#orbit-call .orbit-bars i:nth-child(5){animation-delay:-1.05s}
-#orbit-call .orbit-bars i:nth-child(6){animation-delay:-.32s}
-#orbit-call[data-state="heard"] {--bar-span:.29s;--level:1}
-#orbit-call[data-state="heard"] .orbit-orb {transform:scale(1.07);filter:hue-rotate(-28deg)}
-#orbit-call[data-state="speaking"] {--bar-span:.36s;--level:.95}
-#orbit-call[data-state="speaking"] .orbit-orb {filter:hue-rotate(18deg)}
-#orbit-call[data-state="waiting"] {--bar-span:1s;--level:.32}
-#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-orb::before {
-  opacity:.82; animation:orbit-ring 1.4s linear infinite;
+#orbit-call .orbit-bars i::after {
+  content:""; position:absolute; box-sizing:content-box; top:50%; transform:translateY(-50%);
+  width:100%; height:100%; padding-block:50%; border-radius:999px;
+  background:linear-gradient(#ffffffa6,#ffffffdb 67%,#fffffff2);
+  box-shadow:inset 0 1px 1px #ffffff66,0 0 5px #ffffff47,0 0 12px #ffffff1f;
+  animation:orbit-form var(--pace) ease-in-out infinite;
+  animation-delay:var(--delay);
 }
-#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars i {
-  animation:none; height:14%; width:14%; border-radius:50%;
+#orbit-call .orbit-bars i:nth-child(1) {--rise:11%;--delay:-.14s}
+#orbit-call .orbit-bars i:nth-child(2) {--rise:47%;--delay:-.74s}
+#orbit-call .orbit-bars i:nth-child(3) {--rise:30%;--delay:-.48s}
+#orbit-call .orbit-bars i:nth-child(4) {--rise:21%;--delay:-.84s}
+#orbit-call .orbit-bars i:nth-child(5) {--rise:10%;--delay:-.36s}
+#orbit-call[data-state="heard"] .orbit-bars {--motion:var(--level,.94);--pace:.69s}
+#orbit-call[data-state="speaking"] .orbit-bars {--motion:var(--level,.98);--pace:.56s}
+#orbit-call[data-speaker="orbit"] .orbit-bars i:nth-child(2) {--rise:23%}
+#orbit-call[data-speaker="orbit"] .orbit-bars i:nth-child(3) {--rise:34%}
+#orbit-call[data-speaker="orbit"] .orbit-bars i:nth-child(4) {--rise:46%}
+#orbit-call[data-state="waiting"] .orbit-bars {--motion:.11;--pace:2s}
+#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars {--motion:.32;--pace:1.15s}
+#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars i::after {
+  animation-name:orbit-passing;animation-delay:calc(var(--step,0) * .12s);
 }
-#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars i:nth-child(2n+1) {display:none}
-#orbit-call[data-state="muted"] .orbit-orb {filter:grayscale(.9); transform:scale(.92)}
-#orbit-call[data-state="muted"] .orbit-bars i, #orbit-call[data-state="muted"] .orbit-aura::before,
-#orbit-call[data-state="muted"] .orbit-aura::after {animation:none; transform:scale(.9)}
-#orbit-call[data-state="muted"] .orbit-bars i {height:10%}
+#orbit-call .orbit-bars i:nth-child(2) {--step:1}
+#orbit-call .orbit-bars i:nth-child(3) {--step:2}
+#orbit-call .orbit-bars i:nth-child(4) {--step:3}
+#orbit-call .orbit-bars i:nth-child(5) {--step:4}
+#orbit-call[data-state="muted"] .orbit-bars {--motion:0;filter:opacity(.65)}
+#orbit-call[data-state="muted"] .orbit-bars i::after {animation:none}
+@keyframes orbit-form {
+  0%,100% {height:86%}
+  23% {height:58%}
+  51% {height:100%}
+  80% {height:75%}
+}
+@keyframes orbit-passing {
+  0%,70%,100% {height:0;opacity:.53}
+  35% {height:100%;opacity:1}
+}
+
+/* Touch controls remain within reach on phones with a bottom safe area. */
 #orbit-call .orbit-call-actions {
-  display:flex; justify-content:center; gap:clamp(24px,10vw,46px);
-  padding:0 0 max(24px,8dvh,env(safe-area-inset-bottom));
+  display:flex; position:absolute; inset:auto 0 max(34px,9dvh,calc(env(safe-area-inset-bottom) + 18px));
+  align-items:center; justify-content:center; gap:clamp(26px,6vw,40px);
 }
-#orbit #orbit-call .orbit-call-actions button {
-  width:64px; height:64px; display:grid; place-items:center;
-  border:0; padding:0; border-radius:50%; box-shadow:0 5px 24px #17377426;
+#orbit #orbit-call .orbit-call-actions button,#orbit #orbit-sample-close {
+  width:64px; aspect-ratio:1; min-height:0; padding:0; display:grid; place-items:center;
+  border-radius:50%; border:1px solid var(--voice-line);
+  box-shadow:0 1px 2px #142d5414,0 9px 24px -7px #142d542e,inset 0 1px 1px var(--voice-light);
+  color:var(--voice-ink); background:var(--voice-glass);
 }
-#orbit #orbit-call #orbit-end {background:#e33450;color:white}
-#orbit #orbit-call #orbit-mute {background:white;color:#183676}
-#orbit #orbit-call #orbit-mute[aria-pressed="true"] {background:#324970;color:white}
+#orbit #orbit-call #orbit-end {
+  color:white; background:linear-gradient(#ff5e70,#ed304e 72%,#f43c5f);
+  box-shadow:0 1px 2px #a1203729,0 9px 24px -7px #df315869,inset 0 1px 1px #ffbbc2;
+}
+#orbit #orbit-call #orbit-mute[aria-pressed="true"] {background:#354865;color:white}
 #orbit-call #orbit-mute[aria-pressed="false"] .orbit-mic-cut {display:none}
-#orbit-call button:focus-visible {outline:3px solid var(--voice-ink); outline-offset:4px}
-#orbit-call button:hover {filter:brightness(.95)}
-@keyframes orbit-breathe {from{opacity:.42;transform:scale(.86)}to{opacity:0;transform:scale(1.48)}}
-@keyframes orbit-oscillate {from{transform:scaleY(.18)}to{transform:scaleY(var(--level))}}
-@keyframes orbit-ring {to{transform:rotate(1turn)}}
-@media(max-width:540px),(max-height:500px){
-  #orbit.voice-call {width:100vw;height:100dvh;border:0;border-radius:0}
+#orbit.voice-call button:focus-visible {outline:3px solid var(--voice-focus);outline-offset:5px}
+#orbit.voice-call button:hover {filter:brightness(.96)}
+
+/* The shareable preview uses the same glass and bars. No preview UI in a call. */
+#orbit.voice-demo .orbit-call-actions {display:none}
+#orbit.voice-demo .orbit-capsule {top:42%}
+#orbit-sample {
+  position:absolute; inset:0; color:var(--voice-ink); font-family:var(--ui);
+  --voice-space:clamp(18px,4vw,54px);
+}
+#orbit-sample .orbit-demo-header {
+  display:flex; align-items:center; justify-content:space-between;
+  position:absolute; left:max(var(--voice-space),env(safe-area-inset-left)); right:max(var(--voice-space),env(safe-area-inset-right));
+  top:max(20px,4dvh,env(safe-area-inset-top)); font-size:1rem; font-weight:660; letter-spacing:-.026em;
+}
+#orbit #orbit-sample-close {width:44px}
+#orbit-sample .orbit-demo-select {
+  display:flex; align-items:center; padding:4px; border:1px solid var(--voice-line);
+  position:absolute; top:calc(42% + var(--glass-width) * .20455 + clamp(52px,10dvh,88px));
+  left:50%; transform:translateX(-50%); background:#7890b71b; border-radius:999px;
+  box-shadow:inset 0 1px 2px #627fa415,0 1px var(--voice-light);
+}
+#orbit-sample .orbit-demo-select button,#orbit #orbit-sample-live {
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  border-radius:999px; border:0; font-size:15px; font-weight:620; letter-spacing:-.02em;
+  font-family:inherit; padding:0; line-height:1; white-space:nowrap;
+}
+#orbit-sample .orbit-demo-select button {width:105px;height:44px;background:transparent;color:inherit}
+#orbit-sample .orbit-demo-select button[aria-pressed="true"] {
+  background:var(--voice-glass); box-shadow:0 1px 4px #10243b17,0 4px 12px -3px #23467312,inset 0 1px var(--voice-light);
+}
+#orbit-sample .orbit-demo-select button::before {
+  content:""; width:11px; height:11px; border-radius:50%;
+  background:linear-gradient(155deg,#83cdff,#2382fb 60%,#6fcaff);
+  box-shadow:inset 0 1px 1px #ffffffa1,0 0 0 1px #143a8c14;
+}
+#orbit-sample .orbit-demo-select #orbit-sample-orbit::before {background:linear-gradient(150deg,#a593ff,#974eea 44%,#ff73bc 90%)}
+#orbit #orbit-sample-live {
+  position:absolute; bottom:max(24px,8dvh,calc(env(safe-area-inset-bottom) + 16px));
+  left:50%; translate:-50% 0; background:#19202d; color:white; padding:0 23px; height:50px;
+  box-shadow:inset 0 1px 2px #ffffff42,0 5px 13px -4px #16294c40;
+}
+:root[data-theme="dark"] #orbit #orbit-sample-live {color:#122342;background:#f5f7ff}
+@media(max-height:520px){
+  #orbit.voice-call {--glass-width:min(65vw,57dvh,332px)}
+  #orbit-call .orbit-call-actions {bottom:max(17px,env(safe-area-inset-bottom))}
+  #orbit #orbit-call .orbit-call-actions button {width:54px}
+  #orbit.voice-demo .orbit-capsule {top:43%}
+  #orbit-sample .orbit-demo-header {top:10px}
+  #orbit-sample .orbit-demo-select {top:auto; bottom:14px;left:5%; transform:none}
+  #orbit #orbit-sample-live {bottom:16px;left:auto;right:5%;translate:none}
+}
+@media(max-height:520px) and (max-width:480px){
+  #orbit-sample .orbit-demo-select button {width:68px; font-size:13px;gap:5px}
+  #orbit #orbit-sample-live {padding-inline:14px;font-size:13px}
+  #orbit-sample-live svg {display:none}
 }
 @media(prefers-reduced-motion:reduce){
-  #orbit-call *,#orbit-call *::before,#orbit-call *::after {animation:none!important;transition:none!important}
-  #orbit-call .orbit-bars {transform:scaleY(var(--level))}
+  #orbit #orbit-call *,#orbit #orbit-call *::before,#orbit #orbit-call *::after,
+  #orbit #orbit-call::after {animation:none!important;transition:none!important}
+  #orbit #orbit-call:is([data-state="heard"],[data-state="speaking"]) .orbit-bars {--motion:.86}
 }

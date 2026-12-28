@@ -344,6 +344,32 @@
       return Promise.resolve(resumed).then(()=>ctx.state==='running',()=>false);
     } catch { return Promise.resolve(false); }
   }
+  // Follow the actual playback clock, including Qwen's playback-rate setting.
+  // Sample a 32 ms window of the existing mono buffer, never the next clip
+  // being synthesized. No analyser, second audio stream or stored waveform.
+  function trackLevel(ctx,clip,speed,onlevel) {
+    const start=ctx.currentTime, samples=clip.data, span=Math.ceil(.032*clip.rate);
+    let frame, last=-Infinity, stopped=false;
+    function tick(time) {
+      if(stopped)return;
+      if(time-last>=30){
+        last=time;
+        const offset=Math.max(0, Math.floor((ctx.currentTime-start)*clip.rate*speed));
+        const end=Math.min(samples.length,offset+span);
+        let power=0;
+        for(let i=offset;i<end;i++)power+=samples[i]*samples[i];
+        const rms=ctx.state==='running' && end>offset ? Math.sqrt(power/(end-offset)) : 0;
+        say(onlevel,rms>.001 ? Math.min(1,Math.sqrt(rms*5)) : 0);
+      }
+      if(!stopped)frame=window.requestAnimationFrame(tick);
+    }
+    frame=window.requestAnimationFrame(tick);
+    return ()=>{
+      stopped=true;
+      window.cancelAnimationFrame(frame);
+      say(onlevel,0);
+    };
+  }
   async function play(job, clip, onPlaying) {
     if (active !== job) return;
     if (context.state !== 'running') throw new Error('Audio suspended');
@@ -351,12 +377,14 @@
     sound.getChannelData(0).set(clip.data);
     await new Promise((resolve,reject) => {
       const player = context.createBufferSource();
+      let stopMeter;
       player.buffer = sound;
       if(clip.speed && player.playbackRate)player.playbackRate.value=clip.speed;
       player.connect(context.destination);
       function done() {
         player.onended = null;
         job.cancel = null;
+        stopMeter?.();
         player.disconnect();
         resolve();
       }
@@ -364,10 +392,13 @@
       player.onended = done;
       try {
         player.start();
+        if(typeof job.options.onlevel==='function' && window.requestAnimationFrame && window.cancelAnimationFrame) {
+          stopMeter=trackLevel(context,clip,player.playbackRate?.value || 1,job.options.onlevel);
+        }
         started(job);
         if(active===job)onPlaying();
       }
-      catch (error) { player.disconnect(); job.cancel = null; reject(error); }
+      catch (error) { player.onended=null; stopMeter?.(); player.disconnect(); job.cancel = null; reject(error); }
     });
   }
   // Keep at most one next clip in memory and never run two model jobs at

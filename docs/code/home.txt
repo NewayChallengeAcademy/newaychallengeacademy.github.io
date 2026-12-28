@@ -14,7 +14,7 @@
     <meta name="description" content="Discover Neway Challenge Academy in Addis Ababa, Ethiopia. Find school news, contact details, lessons and practice by grade.">
     <link rel="canonical" href="https://newaychallengeacademy.github.io/">
     <script defer src="../js/local/phi.js?v=reader2"></script>
-    <script defer src="../js/local/speech.js?v=neuralcall1"></script>
+    <script defer src="../js/local/speech.js?v=glass5"></script>
     <script defer src="../js/local/qwen.js?v=search1"></script>
     <script defer src="../data/topics.js?v=reader2"></script>
     <script defer src="../js/assistant/phrasing.js?v=chat1"></script>
@@ -29,9 +29,9 @@
     <link rel="icon" href="../images/logo.jpg" />
     <link rel="stylesheet" href="../css/styles.css" />
     <link rel="stylesheet" href="../css/home.css" />
-    <link rel="stylesheet" href="../css/orbit.css?v=neuralcall1" />
+    <link rel="stylesheet" href="../css/orbit.css?v=glass5" />
     <script src="../js/site.js?v=neuralcall1" defer></script>
-    <script src="../js/assistant/voice.js?v=neuralcall1" defer></script>
+    <script src="../js/assistant/voice.js?v=glass5" defer></script>
     <script src="../data/school-data.js" defer></script>
     <script src="../js/assistant/answers.js" defer></script>
     <script src="../js/assistant/orbit-math.js" defer></script>
@@ -47,7 +47,7 @@
     <script src="../js/assistant/orbit-lab.js?v=reader2" defer></script>
     <script src="../js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="../js/assistant/orbit-bulletin.js" defer></script>
-    <script src="../js/assistant/orbit.js?v=neuralcall1" defer></script>
+    <script src="../js/assistant/orbit.js?v=glass5" defer></script>
     <script defer src="../js/tools.js"></script>
     <link rel="stylesheet" href="../css/bulletin.css" />
     <script src="../js/live-news.js" defer></script>
