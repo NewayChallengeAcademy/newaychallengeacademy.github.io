@@ -45,24 +45,32 @@ run voice/Start-reader.cmd with Python 3.12 installed. The local window
 connects automatically. On the public site, choose Connect once while
 the local reader is running. The Python service runs on your computer.
 Kokoro is the smaller browser download. Preview becomes available when
-the named voice is active. Device voice means your browser is reading.
+the named voice is active.
 Each optional engine may use several GB of RAM. Start one at a time on
 devices with limited memory.
 
-Live Voice
-Open Orbit, then choose Live Voice. On supported browsers, choose Set up
-speech if prompted. If the browser lacks a built-in English speech pack,
-you can choose Load English speech. The first download is about 55 MB
-including engine files. A browser may clear the cache. Microphone audio
-is processed on the device. Start live first, then grant mic permission.
-Orbit waits for five quiet seconds before sending a completed transcript.
-Speaking again restarts the wait. Editing switches to manual Send.
-End live stops listening. A live session pauses after eight automatic
-replies. For a faster start with a slow optional reader, use the one-time
-device voice button when offered. This keeps your saved voice selection.
-Availability depends on the browser, microphone permission and language.
-Use your keyboard microphone or type and tap Send if needed. Your keyboard
-has its own privacy settings. Speech setup works best on HTTPS.
+Welcome and Live Voice
+Choose Enter website to hear a short neural welcome. Close skips the
+greeting. Listen lets you hear it first. The greeting uses a bundled
+audio clip and needs no model download or microphone permission.
+
+In AI & voice, load Kokoro or connect Qwen3-TTS, then use Preview.
+In Orbit, choose Live Voice or the microphone. If prompted, set up
+English speech. Browsers without native on-device speech can load a
+separate English pack (about 55 MB including the engine). A browser
+may clear its cache. Use HTTPS and allow the microphone when asked.
+
+Choose Start live. The bars respond to listening and speaking. Orbit
+waits for five seconds of quiet. Speaking again restarts that wait.
+Mute discards an unfinished question. The red button ends the call.
+After eight replies, tap Live Voice to continue in a fresh session.
+
+Speech recognition runs locally. The question goes through the same
+study tools as typed questions. Live holds recent turns in memory for
+follow-ups and clears them when you hang up. It never adds those turns
+to saved chats. Typed chat is still available outside the call.
+Only the selected English neural reader speaks. If it is unavailable,
+return to AI & voice to reconnect it or choose a different one.
 
 New study tools
 Open Orbit Live and ask "What are the parts of the lungs?" The diagram
@@ -122,8 +130,7 @@ for the available sources. Online checks resume after reconnecting.
 The browser can use Wikidata and Free Dictionary API. Google results
 require a configured school service. See voice/Search.txt.
 Kokoro uses a roughly 92 MB model plus its engine and six English voice
-files. Without it, the browser tries its own reader. Browser and OS voice
-availability vary by language. Optional Phi-4-mini (3.8B) requires 16-bit WebGPU and about
+files. Optional Phi-4-mini (3.8B) requires 16-bit WebGPU and about
 2.2 GB to download. Its 4,096-token context profile is estimated to use
 3.4 GB of graphics memory. Browser RAM use varies. Its replies are
 generated locally and may be wrong. Confirm answers with your textbook.

@@ -76,12 +76,16 @@
   };
   panel.onclose = () => menu.setAttribute("aria-expanded", "false");
 
-  // Greet only a direct visit to the school homepage in a new tab.
+  // Greet on a direct visit, not on each trip back from a lesson.
   function enteringSite() {
-    if (!window.newayFirstVisit || !document.body.classList.contains("index-body")) return false;
+    if (!document.body.classList.contains("index-body")) return false;
     if (location.hash || new URLSearchParams(location.search).has("page")) return false;
     const navigation = performance.getEntriesByType?.("navigation")[0]?.type;
-    return navigation !== "back_forward" && navigation !== "reload";
+    if (navigation === "back_forward") return false;
+    if (navigation === "reload" || window.newayFirstVisit) return true;
+    // A no-referrer policy also clears document.referrer for internal links.
+    try { sessionStorage.getItem("neway.visit"); return false; }
+    catch { return true; }
   }
   if (enteringSite()) {
     const greeting = document.createElement("dialog");
@@ -101,31 +105,49 @@
     document.body.append(greeting);
     const listen = greeting.querySelector(".outline");
     const label = listen.querySelector("span");
+    // Pre-rendered Kitten TTS audio can start directly inside the Enter gesture.
     const clip = new Audio();
-    clip.preload = "none";
+    clip.preload = "auto";
     clip.src = window.newayAssetPrefix + "audio/speech/welcome.mp3";
-    clip.onended = () => (label.textContent = "Listen");
-    listen.onclick = async () => {
-      if (!clip.paused) {
-        clip.pause();
-        clip.currentTime = 0;
-        label.textContent = "Listen";
-        return;
-      }
+    let entered=false, heard=false, playing=false, sequence=0;
+    function silence(){
+      ++sequence;
+      playing=false;
+      clip.pause();
+      clip.currentTime=0;
+      label.textContent="Listen";
+    }
+    clip.onended=()=>{playing=false; label.textContent="Listen"};
+    async function greet(){
+      if (playing||document.hidden) return;
+      playing=true;
+      const token=++sequence;
       try {
         label.textContent = "Stop";
         await clip.play();
+        if(token===sequence)heard=true;
       } catch {
+        if(token!==sequence)return;
+        playing=false;
         label.textContent = "Try again";
       }
+    }
+    listen.onclick=()=>{
+      if(playing){heard=true;silence()}
+      else greet();
     };
-    greeting.querySelector(".dismiss").onclick = greeting.querySelector(".button").onclick = () =>
+    greeting.querySelector(".dismiss").onclick=()=>{silence();greeting.close()};
+    greeting.querySelector(".button").onclick = () => {
+      if(entered)return;
+      entered=true;
+      if(!heard&&!playing)greet();
       greeting.close();
-    greeting.onclose = () => {
-      clip.pause(); clip.currentTime = 0;
     };
+    greeting.onclose=()=>{if(!entered)silence()};
     greeting.showModal();
-    addEventListener("pagehide", () => greeting.close(), { once: true });
+    window.addEventListener("neway:stop-welcome",silence);
+    document.addEventListener("visibilitychange",()=>{if(document.hidden)silence()});
+    addEventListener("pagehide", () => {silence();greeting.close()}, { once: true });
   }
 
   // Open the same corner chat from the top menu and discovery card.

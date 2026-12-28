@@ -15,6 +15,6 @@ echo Installed>"%VENV%\ready-011"
 exit /b 0
 :error
 echo The local reader could not start. Check Python 3.12, disk space and your connection.
-echo Open Setup.txt for help. Neway still works with your device voice.
+echo Open Setup.txt for help. You can also select Kokoro in the website menu.
 pause
 exit /b 1

@@ -4,7 +4,7 @@
   'use strict';
   const PACK = 'onnx-community/Kokoro-82M-v1.0-ONNX';
   const ids = new Set(['af_heart','af_bella','af_sky','am_michael','am_adam','am_onyx']);
-  const errorText = 'The voice pack could not start. Try again on a stable connection or use the device reader.';
+  const errorText = 'The voice pack could not start. Check your connection and reopen AI & voice.';
   const modelFiles = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/';
   const say = (fn, ...args) => { try { fn?.(...args); } catch {} };
   let tts, version=0;
@@ -257,7 +257,7 @@
     }
     if (loading) return loading;
     if (!AudioEngine || typeof WebAssembly !== 'object') {
-      return Promise.reject(new Error('Use your browser reader on this device.'));
+      return Promise.reject(new Error('This browser cannot run the Kokoro voice pack.'));
     }
     const token=version;
     let highest = 0, closed = false;
@@ -325,41 +325,24 @@
       say(job.options.onstart);
     }
   }
-  function language(text, requested) {
-    if (/[\u1200-\u137F]/u.test(text)) return 'am-ET';
-    const tag = String(requested || 'en').replace('_','-');
-    return ({en:'en-US', am:'am-ET', om:'om-ET'})[tag.toLowerCase()] || tag;
+  function output(){
+    if (!AudioEngine) throw new Error('Audio playback is unavailable.');
+    if (!context || context.state === 'closed') context = new AudioEngine();
+    return context;
   }
-  function browserClip(job, text, lang) {
-    return new Promise((resolve,reject) => {
-      const synth = window.speechSynthesis;
-      const unavailable = new Error('No reader is available for this language. Check your device voice settings.');
-      if (!synth || !window.SpeechSynthesisUtterance) return reject(unavailable);
-      const voice = new window.SpeechSynthesisUtterance(text);
-      voice.lang = lang;
-      voice.rate = job.speed;
-      const code = lang.toLowerCase().split('-')[0];
-      const available=(synth.getVoices?.()||[]).filter(v=>v.localService && v.lang.toLowerCase().split(/[-_]/)[0]===code);
-      const selected = available.find(v=>'local:'+v.lang+':'+(v.voiceURI||v.name)===job.options.device) || available[0];
-      if(!selected)return reject(unavailable);
-      voice.voice = selected;
-      const timer = setTimeout(() => { clean(); synth.cancel(); reject(unavailable); }, 90000);
-      function clean() {
-        clearTimeout(timer);
-        voice.onstart = voice.onend = voice.onerror = null;
-        job.cancel = null;
-        job.utterance = null;
-      }
-      job.utterance = voice;
-      job.cancel = () => { clean(); synth.cancel(); resolve(); };
-      voice.onstart = () => started(job);
-      voice.onend = () => { clean(); resolve(); };
-      voice.onerror = () => { clean(); reject(unavailable); };
-      try {
-        if (synth.paused) synth.resume();
-        synth.speak(voice);
-      } catch { clean(); reject(unavailable); }
-    });
+  // Call from the Enter or Start tap. Mobile browsers may decline an audio
+  // context created for the first time after a download or recognition event.
+  function unlock(){
+    try {
+      const ctx = output();
+      const resumed = ctx.state === 'running' ? Promise.resolve() : ctx.resume();
+      const source = ctx.createBufferSource();
+      source.buffer = ctx.createBuffer(1,1,ctx.sampleRate);
+      source.connect(ctx.destination);
+      source.onended = () => source.disconnect();
+      source.start();
+      return Promise.resolve(resumed).then(()=>ctx.state==='running',()=>false);
+    } catch { return Promise.resolve(false); }
   }
   async function play(job, clip, onPlaying) {
     if (active !== job) return;
@@ -405,63 +388,45 @@
       return {clip:await bounded(work,60000,'Voice generation timed out')};
     } catch(error) {return {error};}
   }
+  // Every request is bound to the selected model. Errors end that request
+  // without handing any text to a different voice or to an OS speech service.
   async function speak(text, options = {}) {
+    if(!options.welcome && typeof Event==='function')window.dispatchEvent?.(new Event('neway:stop-welcome'));
     stop();
     const chunks = splitText(String(text || ''));
     const speed = Math.max(.65,Math.min(1.5,Number(options.speed) || 1));
     const job = {options,speed,playing:false};
     active = job;
-    const qwen=window.NewayQwen;
-    const mode=options.engine;
-    let useQwen=(!mode||mode==='qwen')&&qwen?.ready && /^en(?:-|_|$)/i.test(options.lang || 'en');
-    let usePack = (!mode||mode==='kokoro') && ready && ids.has(options.voice) && /^en(?:-|_|$)/i.test(options.lang || 'en');
+    const engine=options.engine, qwen=window.NewayQwen;
     try {
-      if(options.strict && !useQwen && !usePack)throw Error('Connect this voice before previewing it.');
+      if(!chunks.length)throw Error('There is nothing to read.');
+      if(!/^en(?:-|_|$)/i.test(options.lang || 'en') || /[ሀ-፿]/u.test(text))
+        throw Error('The downloaded voices read English only.');
+      const available=engine==='qwen' ? qwen?.ready :
+        engine==='kokoro' && ready && ids.has(options.voice);
+      if(!available)throw Error('Choose a downloaded voice in AI & voice.');
+      const ctx=output();
+      if(ctx.state!=='running')await bounded(ctx.resume(),3500,'Audio suspended');
       let next;
-      for (const [index,chunk] of chunks.entries()) {
-        if (active !== job) return;
-        const lang = language(chunk, options.lang);
-        if ((useQwen || usePack) && /^en(?:-|_|$)/i.test(lang)) {
-          const engine = useQwen ? 'qwen' : 'kokoro';
-          try {
-            if (!context || context.state === 'closed') context = new AudioEngine();
-            if(context.state!=='running')await bounded(context.resume(),3500,'Audio suspended');
-            if(active!==job)return;
-            const prepared=await (next || prepare(job,chunk,engine));
-            next=null;
-            if(active!==job)return;
-            if(!prepared?.clip)throw prepared?.error || Error('No speech');
-            await play(job,prepared.clip,()=>{
-              const following=chunks[index+1];
-              if(following && /^en(?:-|_|$)/i.test(language(following,options.lang))){
-                next=prepare(job,following,engine);
-              }
-            });
-            continue;
-          } catch (error) {
-            if (active !== job) return;
-            next=null;
-            if(engine==='qwen'){
-              qwen.disconnect();
-              useQwen=false;
-              if(options.strict)throw Error('Qwen3-TTS could not play. Check the local reader.');
-              say(options.onfallback, 'Qwen3-TTS unavailable. Switching reader.');
-            } else {
-              if (error?.message === 'Voice generation timed out' && worker) release();
-              usePack = false;
-              if(options.strict)throw Error('Kokoro could not play this voice. Check your connection.');
-              say(options.onfallback, 'Using the device reader for this message.');
-            }
-          }
+      for(const [index,chunk] of chunks.entries()){
+        if(active!==job)return;
+        const prepared=await (next || prepare(job,chunk,engine));
+        next=null;
+        if(active!==job)return;
+        if(!prepared?.clip){
+          if(engine==='qwen')qwen.disconnect();
+          if(prepared?.error?.message==='Voice generation timed out' && worker)release();
+          throw prepared?.error || Error('The selected voice did not produce audio.');
         }
-        if(options.strict)throw Error('This voice reads English only.');
-        if (active === job) await browserClip(job,chunk,lang);
+        await play(job,prepared.clip,()=>{
+          if(chunks[index+1])next=prepare(job,chunks[index+1],engine);
+        });
       }
       finish(job);
-    } catch (error) {
-      finish(job, error instanceof Error ? error : new Error('The reader could not play this message.'));
+    } catch(error) {
+      finish(job,error instanceof Error ? error : new Error('The selected voice could not play this message.'));
     }
   }
-  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, get ready() { return ready; }});
+  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, get ready() { return ready; }});
   window.addEventListener('pagehide', unload);
 })();

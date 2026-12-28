@@ -12,11 +12,11 @@
 
 The site includes printed English and numeral recognition. Separate, clearly written letters and digits can also be read by the small handwriting reader. Joined handwriting, complex equations and handwritten Amharic may need correction or an approved school vision service. The public site has no connected vision or live search server. Google links open only when selected. The endpoints `/api/vision-solve` and `/api/web-search` are intended for a school with its own server. Secrets belong on that server.
 
-Dictation first checks for on-device browser speech. English, Amharic and Afaan Oromoo are selectable. Actual language support depends on the browser and operating system. The browser-managed option requires a separate choice for each phrase and may process audio online. The app does not retain recordings. You can always type. Use HTTPS for microphone and camera access.
+Dictation in Notes and Book AI first checks for on-device browser speech. English, Amharic and Afaan Oromoo are selectable. Actual language support depends on the browser and operating system. The browser-managed option requires a separate choice for each phrase and may process audio online. The app does not retain recordings. You can always type. Use HTTPS for microphone and camera access.
 
 The optional WebLLM connector uses [Phi-4-mini 3.8B, 4-bit](https://huggingface.co/mlc-ai/Phi-4-mini-instruct-q4f16_1-MLC) with a context cap of 4,096 tokens. It checks reported hardware and storage limits before starting the download. The weights are approximately 2.2 GB. Model graphics memory is estimated at 3.4 GB. A browser cannot enforce a strict 4–5 GB ceiling on total process and driver memory. Keep local AI off on memory-limited devices. Browser permissions and storage policies can prevent a model from loading.
 
-The [Qwen3-TTS reader](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) is optional. It runs locally as a CPU service and uses preset voices for English. See [setup](../voice/Setup.txt) for requirements. The model downloads separately. Other languages use the device reader when a matching voice is installed.
+The [Qwen3-TTS reader](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) is optional. It runs locally as a CPU service and uses preset voices for English. See [setup](../voice/Setup.txt) for requirements. The model downloads separately. Kokoro is the alternative downloadable English reader. Enter website plays a pre-rendered neural welcome. Orbit Live uses only the selected reader. After five quiet seconds it answers out loud, without showing or saving a chat transcript. Hang up to discard the in-memory conversation.
 
 ## Automatic activation and references
 

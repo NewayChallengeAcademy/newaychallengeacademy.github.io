@@ -8,7 +8,7 @@
       <img src="${window.newayAssetPrefix}images/orbit.svg" width="62" height="62" alt="">
     </button>
     <dialog id="orbit" aria-labelledby="orbit-name">
-      <div class="orbit-panel">
+      <div class="orbit-panel" id="orbit-panel">
         <header class="orbit-top">
           <img src="${window.newayAssetPrefix}images/orbit.svg" width="39" height="39" alt="">
           <strong id="orbit-name">Orbit Live</strong>
@@ -46,10 +46,6 @@
             <span id="orbit-engine-label">Checking AI…</span>
             <span id="orbit-reader-label">Checking voices…</span>
           </div>
-          <div class="orbit-azure-switch">
-            <button type="button" id="orbit-quick-azure" hidden aria-describedby="orbit-azure-summary">Use Azure Speech</button>
-            <span id="orbit-azure-summary">Text you play goes to Microsoft for speech.</span>
-          </div>
           <section id="orbit-preferences" hidden aria-label="Learning and voice settings">
             <h2>How should I explain things?</h2>
             <div class="orbit-options">
@@ -62,12 +58,6 @@
             </div>
             <button type="button" class="nl-entry" data-neway-settings>AI &amp; voice</button>
             <h2>Speaking voice</h2>
-            <div id="orbit-azure-settings" hidden>
-            <p id="orbit-provider-status" role="status"></p>
-            <button type="button" id="orbit-plan-check" class="text-button" hidden>Check voices again</button>
-            <label class="orbit-check" id="orbit-cloud-option" hidden><input type="checkbox" id="orbit-cloud">Enable Azure Speech this session. Text you play, including drafts and previews, goes to Microsoft.</label>
-            <p id="orbit-owner" hidden><a target="_top">Sign in to check available voices</a></p>
-            </div>
             <div class="orbit-options">
               <select id="orbit-speaker" aria-label="Speaking voice"></select>
               <button id="orbit-preview" type="button">Preview</button>
@@ -84,9 +74,6 @@
             </div>
             <h2>Online services</h2>
             <p id="orbit-eligibility"></p>
-            <div id="orbit-online-services" hidden>
-            <label class="orbit-check" id="orbit-online-option" hidden><input type="checkbox" id="orbit-online">Select an online browser voice. Text you play, including drafts and previews, goes to your browser’s voice provider.</label>
-            </div>
             <div id="orbit-conversation" hidden>
             <a id="orbit-login" target="_top" hidden>Sign in to Neway</a>
             <h2>Conversation</h2>
@@ -128,15 +115,14 @@
           <div id="orbit-audio">
             <p id="orbit-voice-status" role="status"></p>
             <div id="orbit-confirm" hidden>
-              <p>Speak at your own pace. Orbit waits for 5 seconds of quiet before sending. Keep talking to restart the wait.</p>
+              <p>Orbit listens until you pause for 5 seconds. Spoken turns stay out of chat history.</p>
               <p id="orbit-mic-hint" role="status"></p>
               <button type="button" id="orbit-cancel">Cancel</button>
               <button type="button" id="orbit-mic-pack" hidden>Set up speech</button>
               <button type="button" id="orbit-handsfree" hidden>Start live</button>
-              <button type="button" id="orbit-manual" hidden>Use keyboard mic</button>
+              <button type="button" id="orbit-setup-voice" hidden>Set up voice</button>
             </div>
             <button type="button" id="orbit-stop" hidden>Stop audio</button>
-            <button id="orbit-end" type="button" hidden>End live</button>
           </div>
           <div id="orbit-utilities" hidden>
             <button id="orbit-draft" type="button" hidden>Read draft aloud</button>
@@ -162,7 +148,7 @@
           <div class="orbit-composer">
           <form id="orbit-form">
             <textarea id="orbit-input" rows="1" maxlength="2000" placeholder="Ask Orbit a question…" aria-label="Message Orbit" required></textarea>
-            <button type="button" id="orbit-talk" title="Dictate a question">
+            <button type="button" id="orbit-talk" title="Talk to Orbit" aria-label="Talk to Orbit" aria-controls="orbit-confirm">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>
               <span>Speak</span>
             </button>
@@ -182,6 +168,27 @@
           <small id="orbit-privacy">Chats save here. Background search checks only approved study terms. See AI &amp; voice.</small>
         </div>
       </div>
+      <section id="orbit-call" hidden aria-label="Live voice call">
+        <div class="orbit-aura" aria-hidden="true">
+          <div class="orbit-orb">
+            <div class="orbit-bars"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <span id="orbit-call-state" role="status"></span>
+        <div class="orbit-call-actions">
+          <button type="button" id="orbit-mute" aria-label="Mute microphone" title="Mute microphone" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
+              <rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3"/>
+              <path class="orbit-mic-cut" d="M3 3l18 18"/>
+            </svg>
+          </button>
+          <button type="button" id="orbit-end" hidden aria-label="End live" title="End live">
+            <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="currentColor">
+              <path d="M1 13.4C3.3 10.1 7.2 8.6 12 8.6s8.7 1.5 11 4.8c.5.6.3 1.6-.4 2.1l-2.8 2a1.5 1.5 0 0 1-2.3-.8l-.7-3a14.7 14.7 0 0 0-9.6 0l-.7 3a1.5 1.5 0 0 1-2.3.8l-2.8-2c-.7-.5-.9-1.5-.4-2.1Z"/>
+            </svg>
+          </button>
+        </div>
+      </section>
     </dialog>`,
   );
 
@@ -206,8 +213,20 @@
     if (error?.source !== "speech" && !byId("preferences").hidden) byId("settings-error").textContent = text;
   }
 
-  const readerLabel = byId("reader-label");
-  const voice = window.orbitVoice(byId, resize, reportError);
+  // A call has its own short conversation context, never the typed chat or its storage.
+  let spokenTurns=[], callRequest, callGrade;
+  function leaveCall(){
+    spokenTurns=[];
+    callGrade=undefined;
+    if(callRequest){
+      const pending=callRequest;
+      callRequest=null;
+      if(request===pending)request=null;
+      pending.abort();
+    }
+  }
+  const voice = window.orbitVoice(byId, resize, reportError,
+    words=>ask(words,true), leaveCall);
   const extras = window.NewayExtras;
   extras.setBeforePlay(() => voice.stop());
   for (const id of ["history","new","settings","preview","draft","start","talk","read"])
@@ -219,13 +238,11 @@
   const adultConfirmed = false;
   const welcome = byId("welcome");
   const photo = window.orbitPhoto(byId, resize, () => voice.stop());
-  window.NewayMic?.attach(byId("media"),field,()=>context,{button:byId("talk"),blocked:()=>!!request,before:()=>voice.stop()});
   const audience = "child";
   function schoolAllowed(){return false;}
   function prepareAccess() {
     aiChoice.checked = false;
     voice.resetAccess();
-    byId("azure-settings").hidden = byId("online-services").hidden = !adultConfirmed;
     byId("eligibility").textContent = "Student mode · Keep personal details out of questions.";
     if (connection) showConnection(connection);
     else showPrivacy();
@@ -331,7 +348,6 @@
     if (open) {
       byId("settings-error").textContent = "";
       voice.stop();
-      if (adultConfirmed) voice.checkVoices();
       inspectConnection();
       grade.focus();
     } else {
@@ -469,13 +485,12 @@
     voice.stop();
     aiChoice.checked = false;
     aiChoice.dataset.provider = "";
-    byId("azure-settings").hidden = byId("online-services").hidden = true;
   });
   window.addEventListener("pagehide", () => voice.stop());
   readChats();
   draw();
   window.addEventListener("storage", (event) => {
-    if (event.key !== storeKey || request) return;
+    if (event.key !== storeKey || request || voice.live) return;
     chats = [];
     active = undefined;
     readChats();
@@ -491,7 +506,7 @@
     field.style.height = Math.min(field.scrollHeight, 116) + "px";
     byId("utilities").hidden = !!request || !field.value.trim() || byId("preview").disabled;
     byId("draft").hidden = byId("utilities").hidden;
-    byId("talk").disabled = !!request;
+    byId("talk").disabled = !!request || !!field.value.trim() || photo.attached;
     byId("start").disabled = !!request || !!field.value.trim() || photo.attached;
     photo.update(!!(aiChoice.checked && schoolAllowed() && connection?.vision), !!request,
       !!connection?.signedIn && audience !== "child",
@@ -520,6 +535,8 @@
   window.visualViewport?.addEventListener("resize", fitKeyboard);
   window.visualViewport?.addEventListener("scroll", fitKeyboard);
   window.openOrbit = (draft = {}, details = {}) => {
+    if(typeof window.dispatchEvent==="function")window.dispatchEvent(new Event("neway:stop-welcome"));
+    if(voice.live)return;
     if (typeof draft === "string") draft = {...details, question: draft};
     if (!draft.question && window.newayStudyContext) {
       context = {...window.newayStudyContext, level:level.value};
@@ -530,7 +547,6 @@
       chat.showModal();
     }
     inspectConnection();
-    if (adultConfirmed) voice.checkVoices();
     fitKeyboard();
     if (voice.enabled) field.blur();
     showHistory(false);
@@ -655,49 +671,61 @@
     return reader;
   }
 
-  byId("form").onsubmit = async (event) => {
+  byId("form").onsubmit = event => {
     event.preventDefault();
-    const original = field.value.trim();
+    if(!voice.live)return ask(field.value.trim(),false);
+  };
+  async function ask(original, spoken) {
+    if(spoken && (!voice.live || photo.attached || document.hidden))return;
+    const turns=spoken ? spokenTurns : active?.messages||[];
+    const lesson=spoken ? {...context} : context;
     if (!original || request || !photo.ready || !audience || !chat.open) return;
     byId("photo-error").textContent = "";
-    const image = photo.image;
+    const image = spoken ? null : photo.image;
     // Preserve the submitted message for display and history. Never rewrite an attachment.
     const phrasing = !image && window.NewayPhrasing?.prepare(original, window.NewayResearch?.langOf(original,context.subject));
     const question = phrasing?.question || original;
     const saidGrade = question.match(/(?:\b(?:grade|class|kutaa)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|[1-9])(?:st|nd|rd|th)?\s*(?:grade|ኛ\s*ክፍል))/i);
-    if (saidGrade) {
+    if (saidGrade && spoken) callGrade=Number(saidGrade[1] || saidGrade[2]);
+    if (saidGrade && !spoken) {
       grade.value = saidGrade[1] || saidGrade[2];
       grade.onchange();
     }
-    extras.stop();
-    voice.prepare();
-    if (voice.enabled) voice.unlock();
-    const studyGrade = Number(grade.value) || (audience === "child" ? 4 : 8);
-    context = { ...context, grade:studyGrade, level:level.value };
+    if(!spoken) {
+      extras.stop();
+      voice.prepare();
+      if (voice.enabled) voice.unlock();
+    }
+    const chosenGrade=spoken && callGrade || Number(grade.value);
+    const studyGrade=chosenGrade || (audience==="child"?4:8);
+    const studyContext = { ...(spoken ? lesson : context), grade:studyGrade, level:level.value };
+    if(!spoken)context=studyContext;
     const controller = new AbortController();
     const {signal} = controller;
     request = controller;
-
-    message("user", image ? "Photo attached · " + original : original);
+    if(spoken)callRequest=controller;
+    else message("user", image ? "Photo attached · " + original : original);
 
     const useTools = !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
-    const waiting = message("thinking", "Thinking");
-    waiting.setAttribute("role", "status");
-    const dots = document.createElement("span");
-    dots.className = "orbit-dots";
-    dots.setAttribute("aria-hidden", "true");
-    for (let i = 0; i < 3; i++) dots.append(document.createElement("i"));
-    waiting.append(dots);
+    const waiting = spoken ? null : message("thinking", "Thinking");
+    if(!spoken){
+      waiting.setAttribute("role", "status");
+      const dots = document.createElement("span");
+      dots.className = "orbit-dots";
+      dots.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 3; i++) dots.append(document.createElement("i"));
+      waiting.append(dots);
+      scrollToLatest();
+      field.value = "";
+      resize();
+    }
     voice.thinking(true);
-    scrollToLatest();
-    field.value = "";
-    resize();
 
     // Two waves of dots. Run lookups and inference in parallel with the animation.
     let minimumElapsed = false, pending = "", started = false, received = false;
     let progress = "";
     // Live Voice already waits for silence. Keep the longer pause in typed chat.
-    const minimum = new Promise(resolve => setTimeout(resolve, voice.live ? 520 : 1800));
+    const minimum = new Promise(resolve => setTimeout(resolve, spoken ? 520 : 1800));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
@@ -709,7 +737,7 @@
       clearTimeout(deadline);
     }
     function flush() {
-      if (!minimumElapsed || !pending || request !== controller || signal.aborted) return;
+      if (spoken || !minimumElapsed || !pending || request !== controller || signal.aborted) return;
       const nearEnd = area.scrollHeight - area.scrollTop - area.clientHeight < 54;
       if (!started) {
         started = true;
@@ -726,6 +754,7 @@
       if (nearEnd) scrollToLatest();
     }
     function showProgress(text) {
+      if(spoken)return;
       progress = text;
       if (minimumElapsed && !started && request === controller && !signal.aborted && waiting.firstChild) {
         waiting.firstChild.textContent = text;
@@ -737,10 +766,10 @@
       if (progress) showProgress(progress);
     });
 
-    const history = (active?.messages || []).filter(m => !m.tool).slice(-8)
+    const history = turns.filter(m => !m.tool).slice(-8)
       .map(m => ({ role:m.role, text:m.text.slice(0,900) }));
     const plates=window.NewayPlates;
-    const wordsOnly=plates?.language(context.subject)||plates?.avoid(question);
+    const wordsOnly=plates?.language(studyContext.subject)||plates?.avoid(question);
     const lab = image || wordsOnly ? null : window.orbitLabMatch?.(question,studyGrade);
     let visual;
     async function generate() {
@@ -751,55 +780,55 @@
         if(phrasing?.answer)return {answer:phrasing.answer,tool:"Orbit · Local"};
         if(window.NewayResearch?.explicit?.(question))return {answer:"",tool:"Study help",needsAnswer:true};
         const needHelp=/still.{0,12}(?:confused|don.t|do not|unclear)|don.t understand|do not understand|explain again|(?:show|watch).{0,15}video|^video[.!? ]*$|አልገባኝ|አልተረዳሁ|hin hubanne|hin galle/i.test(question);
-        const last=active?.messages?.filter(m=>m.role==="model").at(-1);
+        const last=turns.filter(m=>m.role==="model").at(-1);
         if(needHelp){
-          const key=plates?.topic(question,context);
+          const key=plates?.topic(question,studyContext);
           const topic=plates?.title(key)||last?.guide?.topic||last?.lessonRef?.topic;
-          const more=topic&&!wordsOnly&&(plates?.orbit(topic,studyGrade,context)||window.orbitVisuals?.(topic,studyGrade));
+          const more=topic&&!wordsOnly&&(plates?.orbit(topic,studyGrade,studyContext)||window.orbitVisuals?.(topic,studyGrade));
           const lesson=more?.sources.find(s=>/^https:\/\/www\.youtube\.com\/watch/.test(s.url));
-          const subject=context.subject||"school lessons";
-          const target=[subject,context.unit||topic,"Grade "+studyGrade,"Ethiopia"].filter(Boolean).join(" ");
+          const subject=studyContext.subject||"school lessons";
+          const target=[subject,studyContext.unit||topic,"Grade "+studyGrade,"Ethiopia"].filter(Boolean).join(" ");
           const am=/Amharic|Environmental Science/i.test(subject)||/[ሀ-ፚ]/.test(question);
           const om=/af[ao]+n\s*orom/i.test(subject);
-          if(last||topic||context.subject)return {tool:am?"ተጨማሪ ማብራሪያ":om?"Ibsa dabalataa":"More help",
+          if(last||topic||studyContext.subject)return {tool:am?"ተጨማሪ ማብራሪያ":om?"Ibsa dabalataa":"More help",
             answer:am?"ቪዲዮውን ካዩ በኋላ ዋናውን ሐሳብ በራስዎ ቃላት ይግለጹ።":om?"Viidiyoo erga ilaaltee booda yaada ijoo jechoota keetiin ibsi.":more?"Follow the labels as you watch. Then close the video and explain the first step in your own words.":"Look for a lesson on this topic, then try explaining one example in your own words.",
             sources:[lesson||{title:am?"የትምህርት ቪዲዮ ይፈልጉ":om?"Viidiyoo barbaadi":"Find a lesson video",url:"https://www.youtube.com/results?search_query="+encodeURIComponent(target)}]};
         }
         const clock = window.orbitClock(question);
         if (clock) return clock;
-        const guideLang=window.NewayResearch?.langOf(question,context.subject);
+        const guideLang=window.NewayResearch?.langOf(question,studyContext.subject);
         const school=await window.newayStudyGuide?.(question,{
-          grade:Number(grade.value), level:context.level, lang:guideLang, previous:last?.lessonRef
+          grade:chosenGrade, level:studyContext.level, lang:guideLang, previous:last?.lessonRef
         },signal);
         signal.throwIfAborted();
         if(school){
           if(school.lessonRef.step==="lesson"&&!wordsOnly)
-            visual=plates?.orbit(question,studyGrade,context)||window.orbitVisuals?.(question,studyGrade);
+            visual=plates?.orbit(question,studyGrade,studyContext)||window.orbitVisuals?.(question,studyGrade);
           return school;
         }
-        const everyday = window.orbitEveryday?.(question, studyGrade, useTools, active?.messages || []);
+        const everyday = window.orbitEveryday?.(question, studyGrade, useTools, turns);
         if (everyday) return everyday;
         const bulletin = await window.orbitBulletin(question, signal);
         if (bulletin) return bulletin;
         if (!wordsOnly && !/^(?:check grammar|correct|proofread|translate)\b/i.test(question) &&
             !(useTools && window.orbitCalculate?.(question)))
-          visual = plates?.orbit(question,studyGrade,context)||window.orbitVisuals?.(question, studyGrade);
+          visual = plates?.orbit(question,studyGrade,studyContext)||window.orbitVisuals?.(question, studyGrade);
         // The general diagram depicts helium-4. A named element has its own model.
         if (lab?.atom && visual?.topic === "Inside an atom of helium-4") visual = null;
       }
       async function localAnswer() {
-        const common = !useTools && window.orbitEveryday?.(question, studyGrade, true, active?.messages || []);
+        const common = !useTools && window.orbitEveryday?.(question, studyGrade, true, turns);
         if (common) return common;
         const element = window.orbitElement?.(question, studyGrade, lab?.atom);
         if (element) return element;
         if (visual) {
-          const localized = window.orbitLanguage?.((/Environmental Science/i.test(context.subject)?"በአማርኛ ":"")+question, visual.topic, studyGrade);
-          const material = await window.orbitBooks(question,context).catch(() => []);
+          const localized = window.orbitLanguage?.((/Environmental Science/i.test(studyContext.subject)?"በአማርኛ ":"")+question, visual.topic, studyGrade);
+          const material = await window.orbitBooks(question,studyContext).catch(() => []);
           signal.throwIfAborted();
           return { tool: "Illustrated guide · Grade " + studyGrade, answer: localized?.explanation || visual.explanation,
             sources:material.slice(0,1).map(({title,url})=>({title,url})) };
         }
-        try { return await window.orbitStudy(question, context, connection, signal); }
+        try { return await window.orbitStudy(question, studyContext, connection, signal); }
         catch (error) {
           if(error.code==="NO_STUDY_MATCH") return {tool:"Study help",answer:"Which lesson or term should I explain?",needsAnswer:true};
           throw error;
@@ -810,7 +839,7 @@
         const backup = () => localAnswer().then(reply => ({
           ...reply, tool:"Offline backup · " + (reply.tool || "Study help")
         }));
-        return window.orbitWithBackup({...context,question,history,audience},connection,signal,backup);
+        return window.orbitWithBackup({...studyContext,question,history,audience},connection,signal,backup);
       }
       const cloudProvider = aiChoice.checked && schoolAllowed() ? aiChoice.dataset.provider : null;
       const info = await checkAi().catch(error => {
@@ -824,8 +853,8 @@
       if (image && (!cloudProvider || !info.vision || photo.image !== image))
         throw Object.assign(new Error("Confirm your photo and check the selected model in Orbit settings."),{code:"VISION_NOT_CONFIGURED"});
       const studySources = !image && /\b(?:textbook|my book|the book|unit \d+|in (?:the |our )?chapter)\b/i.test(question)
-        ? (await window.orbitBooks(question,context).catch(()=>[])).slice(0,2) : [];
-      const input = { ...context, question, history, audience,
+        ? (await window.orbitBooks(question,studyContext).catch(()=>[])).slice(0,2) : [];
+      const input = { ...studyContext, question, history, audience,
         ...(studySources.length ? {excerpts:studySources.map(hit=>hit.text.slice(0,600))} : {}),
         ...(image ? {image, photoConsent:true} : {}),
         useCloud:!!cloudProvider && info.personal, cloudProvider, adultConfirmed:adultConfirmed };
@@ -850,9 +879,9 @@
       const references=window.NewayResearch;
       if (!image && references && (reply.needsAnswer || reply.tool?.endsWith("Live lookup unavailable") ||
           (reply.tool==="Browser AI" && references.uncertain(reply.answer)))) {
-        const lang=references.langOf(question,context.subject);
+        const lang=references.langOf(question,studyContext.subject);
         const extra=await references.resolve({question,lang,signal,
-          context:["Grade "+studyGrade,level.value,context.subject,context.unit].filter(Boolean).join(" · "),
+          context:["Grade "+studyGrade,level.value,studyContext.subject,studyContext.unit].filter(Boolean).join(" · "),
           status:showProgress});
         if(request!==controller)return;
         signal.throwIfAborted();
@@ -872,18 +901,26 @@
         reply.sources=[lab.source,...(reply.sources || [])];
         if (lab.atom) reply.atom=lab.atom[0];
       }
-      if (!started) waiting.remove();
       if(phrasing?.notice)reply.answer=phrasing.notice+"\n\n"+reply.answer;
+      if(spoken){
+        if(!voice.live||document.hidden||!chat.open||signal.aborted)return;
+        turns.push({role:"user",text:original,tool:reply.tool},
+          {role:"model",text:reply.answer,tool:reply.tool,guide:reply.guide,lessonRef:reply.lessonRef});
+        if(turns.length>8)turns.splice(0,turns.length-8);
+        voice.play(reply.answer, null, reply.lang);
+        return;
+      }
+      if (!started) waiting.remove();
       const audioReader=showReply(reply, started ? waiting : undefined);
       remember(original, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
-        if (extras.localName() && !voice.live) audioReader.read();
-        else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);
-      } else if (voice.live && !voice.enabled) voice.textReply();
+        audioReader.read();
+      }
     } catch (error) {
       clearTimeout(deadline);
       if (request !== controller) return;
       voice.thinking(false);
+      if(spoken){voice.endWithNotice("Live paused. Please reconnect to try again.");return}
       voice.stop();
       if (!started) waiting.remove();
       else waiting.classList.add("interrupted");
@@ -894,6 +931,7 @@
     } finally {
       clearTimeout(deadline);
       clearTimeout(finishLimit);
+      if (callRequest === controller)callRequest=null;
       if (request === controller) {
         request = null;
         resize();

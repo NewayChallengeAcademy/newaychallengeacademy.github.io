@@ -676,8 +676,8 @@ body:has(#orbit[open]) {
   border-radius: 16px;
   font-weight: 700;
 }
-#orbit-handsfree, #orbit-mic-pack { color: white; background: var(--blue); }
-#orbit-manual, #orbit-voice-status .orbit-text {
+#orbit-handsfree, #orbit-mic-pack, #orbit-setup-voice { color: white; background: var(--blue); }
+#orbit-voice-status .orbit-text {
   color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -892,3 +892,100 @@ body:has(#orbit[open]) {
 #orbit .orbit-reference form,#orbit .orbit-reference label{display:grid;gap:8px;margin:10px 0}
 #orbit .orbit-reference input,#orbit .orbit-reference select{min-width:0;width:100%;font:inherit;padding:8px;border:1px solid #b7c4e0;border-radius:10px}
 #orbit .orbit-reference button{padding:10px;background:#2147ad;color:white;border-radius:12px}
+
+/* Orbit Live has its own surface. The transcript and composer are never in it. */
+#orbit.voice-call {
+  inset:0; margin:auto; width:min(460px,100vw); height:min(740px,100dvh);
+  max-height:100dvh; isolation:isolate;
+}
+#orbit.voice-call::backdrop {background:#10275469;backdrop-filter:blur(9px)}
+#orbit-call {
+  display:grid; grid-template-rows:minmax(0,1fr) auto;
+  height:100%; overflow:hidden; position:relative;
+  background:radial-gradient(ellipse at 50% 43%,#ceeaff 0,#eef5ff 41%,#fafbff 73%,#fff 100%);
+  --voice-ink:#5684e7; --bar-span:1.75s; --level:.46;
+}
+:root[data-theme="dark"] #orbit-call {
+  background:radial-gradient(ellipse at 50% 43%,#1b427e 0,#0f2244 42%,#0b1429 78%);
+  --voice-ink:#8ccfff;
+}
+#orbit-call-state {
+  position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+}
+#orbit-call .orbit-aura {
+  display:grid; place-items:center; place-self:center;
+  width:min(50vw,35dvh,226px); aspect-ratio:1; position:relative;
+}
+#orbit-call .orbit-aura::before,#orbit-call .orbit-aura::after {
+  content:""; position:absolute; inset:-12%; border-radius:50%;
+  border:1px solid var(--voice-ink); opacity:.25;
+  animation:orbit-breathe 3.6s ease-out infinite;
+}
+#orbit-call .orbit-aura::after {animation-delay:-1.8s}
+#orbit-call .orbit-orb {
+  display:grid; place-items:center; width:100%; height:100%; position:relative;
+  background:
+    radial-gradient(ellipse at 34% 12%,#a7f4ff 0,transparent 37%),
+    radial-gradient(ellipse at 83% 75%,#8965ef 1%,transparent 55%),
+    linear-gradient(160deg,#30b9e4 1%,#325be1 48%,#182d91 96%);
+  border-radius:50%; box-shadow:inset 3px 7px 17px #ffffff6b,inset -6px -8px 13px #1530854d,0 18px 45px #3457df4d;
+  transition:transform .42s ease, filter .3s ease;
+}
+#orbit-call .orbit-orb::before {
+  content:""; position:absolute; inset:-4%; border-radius:50%;
+  border:2px solid transparent; border-top-color:var(--voice-ink); border-bottom-color:#f897c6;
+  opacity:0;
+}
+#orbit-call .orbit-bars {
+  display:flex; align-items:center; justify-content:space-between; width:53%; height:51%;
+}
+#orbit-call .orbit-bars i {
+  display:block; height:100%; width:7.5%; border-radius:999px; background:white;
+  box-shadow:0 1px 5px #19288130; animation:orbit-oscillate var(--bar-span) ease-in-out infinite alternate;
+}
+#orbit-call .orbit-bars i:nth-child(1),#orbit-call .orbit-bars i:nth-child(7){height:38%;animation-delay:-.45s}
+#orbit-call .orbit-bars i:nth-child(2),#orbit-call .orbit-bars i:nth-child(6){height:65%;animation-delay:-1.2s}
+#orbit-call .orbit-bars i:nth-child(3),#orbit-call .orbit-bars i:nth-child(5){height:85%;animation-delay:-.76s}
+#orbit-call .orbit-bars i:nth-child(4){animation-delay:-1.45s}
+#orbit-call .orbit-bars i:nth-child(5){animation-delay:-1.05s}
+#orbit-call .orbit-bars i:nth-child(6){animation-delay:-.32s}
+#orbit-call[data-state="heard"] {--bar-span:.29s;--level:1}
+#orbit-call[data-state="heard"] .orbit-orb {transform:scale(1.07);filter:hue-rotate(-28deg)}
+#orbit-call[data-state="speaking"] {--bar-span:.36s;--level:.95}
+#orbit-call[data-state="speaking"] .orbit-orb {filter:hue-rotate(18deg)}
+#orbit-call[data-state="waiting"] {--bar-span:1s;--level:.32}
+#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-orb::before {
+  opacity:.82; animation:orbit-ring 1.4s linear infinite;
+}
+#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars i {
+  animation:none; height:14%; width:14%; border-radius:50%;
+}
+#orbit-call:is([data-state="thinking"],[data-state="connecting"]) .orbit-bars i:nth-child(2n+1) {display:none}
+#orbit-call[data-state="muted"] .orbit-orb {filter:grayscale(.9); transform:scale(.92)}
+#orbit-call[data-state="muted"] .orbit-bars i, #orbit-call[data-state="muted"] .orbit-aura::before,
+#orbit-call[data-state="muted"] .orbit-aura::after {animation:none; transform:scale(.9)}
+#orbit-call[data-state="muted"] .orbit-bars i {height:10%}
+#orbit-call .orbit-call-actions {
+  display:flex; justify-content:center; gap:clamp(24px,10vw,46px);
+  padding:0 0 max(24px,8dvh,env(safe-area-inset-bottom));
+}
+#orbit #orbit-call .orbit-call-actions button {
+  width:64px; height:64px; display:grid; place-items:center;
+  border:0; padding:0; border-radius:50%; box-shadow:0 5px 24px #17377426;
+}
+#orbit #orbit-call #orbit-end {background:#e33450;color:white}
+#orbit #orbit-call #orbit-mute {background:white;color:#183676}
+#orbit #orbit-call #orbit-mute[aria-pressed="true"] {background:#324970;color:white}
+#orbit-call #orbit-mute[aria-pressed="false"] .orbit-mic-cut {display:none}
+#orbit-call button:focus-visible {outline:3px solid var(--voice-ink); outline-offset:4px}
+#orbit-call button:hover {filter:brightness(.95)}
+@keyframes orbit-breathe {from{opacity:.42;transform:scale(.86)}to{opacity:0;transform:scale(1.48)}}
+@keyframes orbit-oscillate {from{transform:scaleY(.18)}to{transform:scaleY(var(--level))}}
+@keyframes orbit-ring {to{transform:rotate(1turn)}}
+@media(max-width:540px),(max-height:500px){
+  #orbit.voice-call {width:100vw;height:100dvh;border:0;border-radius:0}
+}
+@media(prefers-reduced-motion:reduce){
+  #orbit-call *,#orbit-call *::before,#orbit-call *::after {animation:none!important;transition:none!important}
+  #orbit-call .orbit-bars {transform:scaleY(var(--level))}
+}

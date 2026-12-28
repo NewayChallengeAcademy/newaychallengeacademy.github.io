@@ -36,11 +36,11 @@ from its own page and the school GitHub Pages origin. Browsers may block
 local access from the public website or an index.html opened directly.
 Use the http://127.0.0.1:8765/ window that opens with the reader instead.
 The public website needs Connect once, then it remembers your choice.
-Disconnect switches back to the device voice. The two windows have
+Disconnect stops Qwen3-TTS playback. The two windows have
 separate notes and preferences. Your original notes stay where you saved them.
 
 Only text for English playback is sent to the local reader. The reader has
-no upload or microphone route. Other languages use available device voices.
+no upload or microphone route. Only English playback is supported.
 The speech model can mispronounce words. Check the written answer.
 
 Model information
