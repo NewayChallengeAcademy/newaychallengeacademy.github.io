@@ -259,7 +259,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   // Recognition.install can hang, or finish before available() catches up.
   // Only the readiness check can enable Start live. It never opens the mic.
   const activeSetup=id=>id===generation&&!confirm.hidden&&chat.open;
-  const canDictate=()=>!!Recognition&&typeof Recognition.available==="function";
+  const canDictate=()=>location.protocol!=="file:"&&!/HeadlessChrome/.test(navigator.userAgent)&&!!Recognition&&typeof Recognition.available==="function";
   const canUsePack=()=>!!(window.NewayLiveASR?.supported || (rootScript &&
     window.isSecureContext!==false && navigator.mediaDevices?.getUserMedia &&
     window.Worker && window.WebAssembly && (window.AudioContext||window.webkitAudioContext)));

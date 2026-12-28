@@ -14,9 +14,37 @@
       link.className = "plain-link";
       link.textContent = title;
       link.href = href;
+      link.dataset.studyModel="true";
       shortcut.before(link);
     }
   }
+  const experimentIcon=tab?.querySelector("svg")?.cloneNode(true);
+  function nameActivity(){
+    const id=document.getElementById("sp-book")?.value;
+    const book=window.NEWAY_BOOKS?.find(b=>b.id===id);
+    const study=window.NewayDialogue?.supported(book?.subject);
+    const label=study?(book.subject==="English"?"Stories":"ICT tasks"):"Simulations";
+    if(tab?.lastChild?.nodeType===Node.TEXT_NODE&&tab.lastChild.data!==label){
+      tab.lastChild.data=label;
+      if(experimentIcon){
+        const svg=experimentIcon.cloneNode(true);
+        if(study) {
+          const path=document.createElementNS("http://www.w3.org/2000/svg","path");
+          path.setAttribute("d",book.subject==="English"
+            ?"M4 4h16a1 1 0 011 1v11a1 1 0 01-1 1H10l-5 4v-4H4a1 1 0 01-1-1V5a1 1 0 011-1ZM7 9h10M7 13h6"
+            :"M3 4h18v13H3ZM8 21h8M12 17v4M7 8l3 2.5L7 13m6 0h4");
+          svg.replaceChildren(path);
+        }
+        tab.querySelector("svg")?.replaceWith(svg);
+      }
+    }
+    document.getElementById("sp-explore")?.setAttribute("aria-label",label+" and resources");
+    for(const link of document.querySelectorAll("[data-study-model]"))link.hidden=!!study;
+  }
+  document.addEventListener("DOMContentLoaded",nameActivity);
+  document.addEventListener("change",event=>{
+    if(["sp-grade","sp-book","sp-unit"].includes(event.target.id))nameActivity();
+  });
   const repeat = (count, fn) => Array.from({ length: count }, (_, i) => fn(i)).join("");
   const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
   const word = (x, y, s, size = 17, color = "white") =>
@@ -258,6 +286,17 @@
     const params = new URLSearchParams(location.search);
     // Keep a student's local set and unit title out of the public resource event.
     const resourceCourse = {grade:course.grade, subject:course.subject, bookId:course.bookId};
+    nameActivity();
+    if(window.NewayDialogue?.supported(course.subject)){
+      const book=window.NEWAY_BOOKS.find(b=>b.id===course.bookId);
+      const row=window.NEWAY_UNITS.find(u=>u.bookId===course.bookId&&u.id===course.unitId);
+      const number=window.NewayDialogue.topic(book,row?.number)?row.number:1;
+      const container=document.createElement("div"), resources=document.createElement("div");
+      root.replaceChildren(container,resources);
+      const cleanup=window.NewayDialogue.mount(container,book,number,{inStudy:true});
+      root.dispatchEvent(new CustomEvent("neway:lab",{bubbles:true,detail:{course:resourceCourse,resources}}));
+      return ()=>{cleanup();root.replaceChildren()};
+    }
     const requested = params.get("lab") === "chemistry" ? "atom" : params.get("lab");
     const selectedAtom = atoms.findIndex(([s])=>s.toLowerCase()===params.get("element")?.toLowerCase());
     const models=window.newayLabUI.models(course.subject,course.grade);

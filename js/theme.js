@@ -80,7 +80,8 @@
       notes.title = 'Open notes';
       notes.setAttribute('aria-haspopup','dialog');
     }
-    const pinned = () => !!labNotes && document.body.classList.contains('playing');
+    const small = matchMedia('(max-width:839px)');
+    const pinned = () => small.matches || (!!labNotes && document.body.classList.contains('playing'));
     const trigger = make('button',dock,'th-trigger');
     const badge = make('span',trigger,'th-badge');
     const text = make('span',trigger,'th-label');
@@ -219,7 +220,21 @@
         place();
       };
       arrange();
+      small.addEventListener?.("change",arrange);
       new MutationObserver(arrange).observe(document.body,{attributes:true,attributeFilter:['class']});
+    }
+    if(!labNotes){
+      const host=document.querySelector('.header .navigation');
+      const anchor=host?.querySelector('.header-settings');
+      const arrange=()=>{
+        if(!anchor||!notes)return;
+        const orbit=document.getElementById('orbit-button');
+        close(false);
+        if(small.matches){anchor.before(dock,notes);if(orbit)anchor.before(orbit)}
+        else{document.body.append(dock,notes);if(orbit)document.body.append(orbit)}
+        apply();place();
+      };
+      arrange();small.addEventListener?.('change',arrange);
     }
     window.addEventListener('hashchange',()=>{close(false);requestAnimationFrame(place);});
     window.addEventListener('resize', place);

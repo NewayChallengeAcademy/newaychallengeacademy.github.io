@@ -3,7 +3,23 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
-import io, json, os, threading
+import io, json, os, threading, secrets, time
+from collections import deque
+
+TOKEN = secrets.token_urlsafe(32)
+LIMITS = {"/status":120,"/speak":60,"/api/web-search":18}
+buckets = {}
+limit_lock = threading.Lock()
+def permit(route, origin):
+    with limit_lock:
+        queue=buckets.setdefault((route,origin),deque())
+        now=time.monotonic()
+        while queue and now-queue[0]>=60:
+            queue.popleft()
+        if len(queue)>=LIMITS[route]:
+            return False
+        queue.append(now)
+        return True
 
 API_PATHS = ("/status", "/speak", "/api/web-search")
 
@@ -40,6 +56,13 @@ class Reader(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kw)
     def log_message(self,*args):
         pass
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options","nosniff")
+        self.send_header("X-Frame-Options","DENY")
+        self.send_header("Content-Security-Policy", """default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:8765/status http://127.0.0.1:8765/speak http://127.0.0.1:8765/api/web-search https://www.wikidata.org/w/api.php https://api.dictionaryapi.dev/api/v2/entries/en/ https://cdn.jsdelivr.net/npm/ https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.hf.co https://cas-bridge.xethub.hf.co https://us.aws.cdn.hf.co https://raw.githubusercontent.com/mlc-ai/ https://anrseb.gov.et https://www.anrseb.gov.et; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; form-action 'self'; frame-ancestors 'none'""")
+        self.send_header("Referrer-Policy","strict-origin-when-cross-origin")
+        self.send_header("Permissions-Policy","camera=(self), microphone=(self), geolocation=(), payment=(), usb=(), display-capture=()")
+        super().end_headers()
     def approved(self):
         return self.headers.get("Host") == HOST and self.headers.get("Origin") in ORIGINS
     def response(self, status, kind="text/plain", data=b""):
@@ -47,12 +70,11 @@ class Reader(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", kind)
         self.send_header("Content-Length", str(len(data)))
-        self.send_header("X-Content-Type-Options", "nosniff")
         if self.approved():
             self.send_header("Access-Control-Allow-Origin",self.headers["Origin"])
             self.send_header("Vary","Origin")
             self.send_header("Access-Control-Allow-Methods","POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers","Content-Type")
+            self.send_header("Access-Control-Allow-Headers","Content-Type, X-Neway-CSRF")
             self.send_header("Access-Control-Allow-Private-Network","true")
         self.end_headers()
         if data:
@@ -64,6 +86,10 @@ class Reader(SimpleHTTPRequestHandler):
         if not self.approved(): return self.response(403)
         if self.headers.get_content_type() != "application/json": return self.response(415)
         if self.path not in API_PATHS: return self.response(404)
+        if not permit(self.path,self.headers.get('Origin')): return self.response(429)
+        if self.path!="/status" and not secrets.compare_digest(self.headers.get("X-Neway-CSRF","").encode(),TOKEN.encode()):
+            return self.response(403)
+        self.connection.settimeout(6)
         try:
             n = int(self.headers.get('Content-Length',0))
             if not 0 < n <= 2048: return self.response(413)
@@ -74,7 +100,7 @@ class Reader(SimpleHTTPRequestHandler):
         search = getattr(self.server, "search", None)
         voice = callable(getattr(self.server, "synthesize", None))
         if self.path == "/status":
-            info = {"search": bool(search and search.enabled),
+            info = {"csrf":TOKEN,"search": bool(search and search.enabled),
                     "model": MODEL if voice else None, "voices": VOICES if voice else []}
             return self.response(200, "application/json", json.dumps(info).encode())
         if self.path == "/api/web-search":
@@ -109,7 +135,7 @@ class Reader(SimpleHTTPRequestHandler):
         if f == ROOT: f = ROOT / "index.html"
         if not f.is_relative_to(ROOT) or not f.is_file(): return self.send_error(404)
         if f not in (ROOT/"voice"/"Search.txt", ROOT/"voice"/"Setup.txt") and f.relative_to(ROOT).parts[0] not in ("index.html","games.html","source.html",
-                "audio","css","data","docs","fonts","images","js","pages","README.txt","neway-code.zip"):
+                "manifest.webmanifest","vendor","sw.js","audio","css","data","docs","fonts","images","js","pages","README.txt","neway-code.zip"):
             return self.send_error(404)
         return super().send_head()
 

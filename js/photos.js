@@ -199,10 +199,14 @@
           }
           if(mode==='pen'){const pen=fit(canvas,1600);return window.readNewayInk(mask(pen),pen.width,pen.height,signal)}
           if(!remote||!['online','solve'].includes(mode))throw Error('Unavailable')
-          const res=await fetch(remote,{method:'POST',credentials:'omit',mode:'same-origin',cache:'no-store',redirect:'error',signal,
-            headers:{'Content-Type':'application/json'},body:JSON.stringify({image:pack(canvas),lang,grade:context.grade,subject:context.subject,unit:context.unit,task:mode==='solve'?'explain':'transcribe'})})
+          if(!window.NewayAPI.csrf)throw Error('School session unavailable')
+          const res=await fetch(remote,{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',signal,
+            headers:{'Content-Type':'application/json','X-Neway-CSRF':window.NewayAPI.csrf},body:JSON.stringify({image:pack(canvas),lang,grade:context.grade,subject:context.subject,unit:context.unit,task:mode==='solve'?'explain':'transcribe'})})
           if(!res.ok)throw Error('Unavailable')
-          const data=await res.json()
+          const data=await window.NewayAPI.json(res,96000)
+          const line=(v,n)=>typeof v==='string'&&v.trim().length>0&&v.length<=n
+          if(!data||typeof data!=='object'||Array.isArray(data)||!line(data.text,20000))throw Error('Invalid transcript')
+          if(mode==='solve'&&(!Array.isArray(data.steps)||!data.steps.length||data.steps.length>6||!data.steps.every(v=>line(v,450))||!line(data.answer,500)))throw Error('Invalid explanation')
           if(mode==='solve')await minimum
           if(mode==='solve'&&token===version&&d.open&&!signal.aborted){
             const steps=Array.isArray(data.steps)?data.steps.slice(0,6).filter(x=>typeof x==='string'&&x.trim()):[]

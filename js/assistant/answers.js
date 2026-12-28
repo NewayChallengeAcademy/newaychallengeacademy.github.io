@@ -41,25 +41,15 @@
   };
 
   async function json(response) {
-    const raw = await response.text();
-    let data;
-    try {
-      data = JSON.parse(raw);
-    } catch (error) {
-      // Never render a gateway's HTML or an unexpected page as a model answer.
-      if (!response.ok) throw serviceError(/^\s*</.test(raw) ? null : raw, response);
-      throw failure("INVALID_JSON", error.message, response.status);
-    }
+    const data=await window.NewayAPI.json(response,64000);
+    if(!data||typeof data!=="object"||Array.isArray(data))throw failure("INVALID_JSON","Invalid tutor response");
     if (!response.ok || data?.error) throw serviceError(data, response);
     return data;
   }
 
   window.orbitAvailability = async (signal) => {
-    const info = "file:" === "file:" ?
-      { code: "NO_SERVER", message: "This page has no connection to a hosted AI service." } :
-      await json(await fetch("/api/tutor", { cache:"no-store", redirect:"error", signal }));
-    if (!info || typeof info !== "object") throw failure("INVALID_RESPONSE", "Missing AI provider status.");
-    if (info.available && !info.personal) return { ...info, device:false };
+    // Public Orbit uses local models. School feedback has a separate consent flow.
+    const info={code:"NO_SERVER",message:"This page has no connection to a hosted AI service."};
     let device = false;
     try { device = !!window.LanguageModel && await window.LanguageModel.availability(options) === "available"; }
     catch { /* Local study tools still work if model access is denied. */ }
@@ -82,6 +72,7 @@
       let answer = "";
       for await (const chunk of session.promptStreaming(input.question, {signal})) {
         signal.throwIfAborted();
+        if(typeof chunk!=="string"||answer.length+chunk.length>12000)throw Error("Shorten your question.");
         answer += chunk;
         write(chunk);
       }
@@ -105,6 +96,7 @@
       if (choice?.finish_reason) complete = true;
       const chunk = choice?.delta?.content;
       if (typeof chunk === "string" && chunk) {
+        if(typeof chunk!=="string"||answer.length+chunk.length>12000)throw Error("Shorten your question.");
         answer += chunk;
         write(chunk);
       }
@@ -113,6 +105,7 @@
       while (true) {
         const {value,done} = await reader.read();
         buffer += value || "";
+        if(buffer.length>65536)throw Error("Invalid tutor stream");
         const events = buffer.split(/\r?\n\r?\n/);
         buffer = events.pop();
         for (const event of events) handleEvent(event);
@@ -129,10 +122,10 @@
   window.askOrbit = async (input, info, signal, write) => {
     signal.throwIfAborted();
     let reply;
-    if (info.available && (!info.personal || input.useCloud)) {
+    if (info.available && window.NewayAPI.csrf && (!info.personal || input.useCloud)) {
       const response = await fetch("/api/tutor", {
         method:"POST", redirect:"error", signal,
-        headers:{"Content-Type":"application/json", Accept:"text/event-stream"},
+        headers:{"Content-Type":"application/json","X-Neway-CSRF":window.NewayAPI.csrf, Accept:"text/event-stream"},
         body:JSON.stringify(input),
       });
       reply = response.ok && response.headers.get("content-type")?.includes("text/event-stream")
@@ -150,7 +143,7 @@
     } else {
       throw serviceError(info);
     }
-    if (typeof reply?.answer !== "string" || !reply.answer.trim())
+    if (typeof reply?.answer !== "string" || reply.answer.length>12000 || !reply.answer.trim())
       throw failure("EMPTY_RESPONSE", "The model returned no answer.");
     return reply;
   };

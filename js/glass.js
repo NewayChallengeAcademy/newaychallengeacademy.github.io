@@ -1,120 +1,132 @@
-// The capsule moves between actual tab bounds. The links work even when
-// storage or animation is unavailable. Never delay navigation for an effect.
+// Desktop and touch navigation share the same destinations and motion.
 (() => {
   'use strict';
-  const nav = document.querySelector('.school-tabs');
-  if (!nav) return;
-  const selected = nav.querySelector('[aria-current="page"]');
-  if (!selected) return;
-  const lens = document.createElement('span');
-  lens.className = 'nav-lens';
-  lens.setAttribute('aria-hidden', 'true');
-  nav.prepend(lens);
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
-  const wide = matchMedia('(min-width: 840px)');
-  const links = [...nav.querySelectorAll('a')];
-  const key = 'neway.tab-transition';
-  // Store only the selected and target tab indices for the next navigation.
-  let from;
-  try {
-    const previous = JSON.parse(sessionStorage.getItem(key));
-    sessionStorage.removeItem(key);
-    if (previous && Date.now() - previous.at < 6000 && links[previous.to] === selected) {
-      from = links[previous.from];
+  const nav=document.querySelector('.school-tabs'),menu=document.querySelector('#menu,#navOpen');
+  if(!nav||!menu)return;
+  const mobile=matchMedia('(max-width:839px)'), motion=matchMedia('(prefers-reduced-motion:no-preference)');
+  const original=[...nav.querySelectorAll('a')];
+  const key='neway.tab-transition';
+  const icons=[
+    'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
+    'M2 9 12 3l10 6H2ZM5 12v6m5-6v6m4-6v6m5-6v6M3 21h18',
+    'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2',
+    'M12 6Q7 2 2 5v15q5-3 10 1 5-4 10-1V5q-5-3-10 1v15',
+    'M9 3h6m-5 0v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3M7 14h10',
+    'M4 4h16v16H4zM10 8l6 4-6 4z'
+  ];
+  const labels=['Home','School','Life','Library','Study','Stories'];
+  const dock=document.createElement('nav');
+  dock.className='pocket-tabs';
+  dock.setAttribute('aria-label','Main navigation');
+  for(const [i,old] of original.entries()){
+    const item=old.cloneNode(false);
+    item.setAttribute('aria-label',old.textContent.trim());
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d',icons[i]);
+    icon.append(path);
+    const caption=document.createElement('span');caption.textContent=labels[i];
+    item.append(icon,caption);dock.append(item);
+  }
+  document.body.append(dock);
+  const anchor=document.createComment('menu position');
+  menu.before(anchor);
+  const mount=()=>{
+    menu.classList.toggle('thumb-menu',mobile.matches);
+    if(mobile.matches)dock.append(menu);else anchor.after(menu);
+  };
+  mount();mobile.addEventListener?.('change',mount);
+  const panel=document.querySelector('#school-menu,#side');
+  if(panel){
+    const hint=document.createElement('p');hint.className='menu-hint';
+    hint.textContent='Hold text or a button to magnify it.';
+    panel.querySelector('.drawer-heading,div')?.after(hint);
+    menu.setAttribute('aria-controls',panel.id);menu.setAttribute('aria-haspopup','dialog');
+    panel.addEventListener('click',e=>{
+      if(e.target!==panel)return;
+      const r=panel.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
+    });
+  }
+  let previous;
+  try{
+    const p=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key);
+    if(p&&Date.now()-p.at<5500&&original[p.to]?.hasAttribute('aria-current'))previous=p.from;
+  }catch{}
+  for(const rail of [nav,dock]){
+    const links=[...rail.querySelectorAll('a')],selected=links.find(a=>a.hasAttribute('aria-current'));
+    if(!selected)continue;
+    const lens=document.createElement('span');
+    lens.className='nav-lens';lens.setAttribute('aria-hidden','true');rail.prepend(lens);
+    let anim,active,signature;
+    const ease='cubic-bezier(.22,1,.36,1)';
+    function place(item,flow=false,press=false){
+      if(!item?.offsetWidth||!lens.offsetWidth)return;
+      const box=item.getBoundingClientRect(),area=rail.getBoundingClientRect();
+      const x=box.x-area.x-rail.clientLeft+box.width/2-lens.offsetWidth/2;
+      const y=box.y-area.y-rail.clientTop+box.height/2-lens.offsetHeight/2;
+      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.09:1);
+      const sy=box.height/lens.offsetHeight*(press?1.08:1);
+      const target='translate3d('+x+'px,'+y+'px,0) scale('+sx+','+sy+')';
+      if(signature===target&&item===active)return;
+      const old=active&&flow&&motion.matches&&lens.animate?getComputedStyle(lens).transform:null;
+      if(anim){anim.onfinish=null;anim.cancel();anim=null}
+      active=item;signature=target;
+      lens.style.transform=target;rail.classList.add('has-lens');
+      lens.classList.toggle('flowing',!!old);
+      if(!old)return;
+      // Retarget from the actual sampled frame. Never scale the offset.
+      anim=lens.animate([{transform:old},{transform:target}],{duration:press?170:310,easing:ease,id:'selection-slide'});
+      anim.onfinish=()=>{lens.classList.remove('flowing');anim=null};
     }
-  } catch {}
-  let target = selected, animation, x, w;
-  function place(link, flow) {
-    if (!wide.matches || !link?.offsetWidth) return;
-    const width = link.offsetWidth;
-    const left = link.offsetLeft;
-    const next = left + 'px 0px';
-    if (link === target && x === left && w === width) return;
-    x = left;
-    w = width;
-    const old = lens.style.width && flow && motion.matches && lens.animate ?
-      {translate:getComputedStyle(lens).translate,transform:getComputedStyle(lens).transform,width:getComputedStyle(lens).width} : null;
-    animation?.cancel();
-    lens.classList.remove('flowing');
-    lens.style.width = width + 'px';
-    lens.style.translate = next;
-    target = link;
-    nav.classList.add('has-lens');
-    if (!old) return;
-    lens.classList.add('flowing');
-    // Translation stays in page coordinates even as the rim stretches.
-    animation = lens.animate([old,
-      {transform:'scale(1.13,1.17)',offset:.36},
-      {translate:next,width:width+'px',transform:'scale(1)'}],
-      {duration:340,easing:'cubic-bezier(.23,.72,.25,1)',id:'selection-slide'});
-    animation.onfinish=()=>lens.classList.remove('flowing');
+    if(previous!=null&&links[previous]!==selected)place(links[previous]);
+    place(selected,true);
+    let finger;
+    const under=e=>links.find(link=>{const r=link.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top-15&&e.clientY<=r.bottom+15});
+    rail.addEventListener('pointerdown',e=>{
+      const a=e.target.closest('a');
+      if(!a||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||rail.closest('dialog'))return;
+      finger={id:e.pointerId,x:e.clientX,link:a,drag:false};
+      a.setPointerCapture?.(e.pointerId);place(a,true,true);
+    });
+    rail.addEventListener('pointermove',e=>{
+      if(!finger||e.pointerId!==finger.id)return;
+      if(Math.abs(e.clientX-finger.x)>6)finger.drag=true;
+      const a=under(e);if(a)place(a,true,true);
+    });
+    const release=e=>{
+      if(!finger||e.pointerId!==finger.id)return;
+      const f=finger;finger=null;
+      const dest=e.type==='pointerup'?under(e):null;
+      place(dest||selected,true);
+      if(e.type==='pointerup'&&(f.drag||!dest)){
+        const stop=event=>{if(event.detail){event.preventDefault();event.stopImmediatePropagation();clean()}};
+        const clean=()=>{rail.removeEventListener('click',stop,true);rail.removeEventListener('pointerdown',clean,true)};
+        rail.addEventListener('click',stop,true);rail.addEventListener('pointerdown',clean,true);setTimeout(clean,410);
+        dest?.click();
+      }
+    };
+    for(const name of ['pointerup','pointercancel','lostpointercapture'])rail.addEventListener(name,release);
+    rail.addEventListener('click',e=>{
+      const a=e.target.closest('a');
+      if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      try{sessionStorage.setItem(key,JSON.stringify({from:links.indexOf(selected),to:links.indexOf(a),at:Date.now()}))}catch{}
+    });
+    function enter(e){
+      const a=e.target.closest('a');
+      if(!finger&&a&&!rail.closest('dialog')&&e.pointerType!=='touch')place(a,true);
+    }
+    if(rail===nav)rail.addEventListener('pointerover',enter);
+    rail.addEventListener('focusin',enter);
+    rail.addEventListener('pointerleave',()=>{if(!finger)place(selected,true)});
+    rail.addEventListener('focusout',e=>{if(!finger&&!rail.contains(e.relatedTarget))place(selected,true)});
+    const measure=()=>{if(!finger)place(active||selected)};
+    if(window.ResizeObserver)new ResizeObserver(measure).observe(rail);
+    window.addEventListener('resize',measure,{passive:true});
+    window.addEventListener('pageshow',e=>{if(e.persisted)place(selected)});
+    motion.addEventListener?.('change',()=>{if(!motion.matches)anim?.cancel()});
   }
-  function reset() { place(selected,false); }
-  if (from && from !== selected && motion.matches && wide.matches) {
-    place(from, false);
-    place(selected, true);
-  } else reset();
-  function select(e) {
-    const a = e.target.closest('a');
-    if (!nav.classList.contains('selecting') && wide.matches && a && target !== a && e.pointerType !== 'touch') place(a, true);
-  }
-  nav.addEventListener('pointerover', select);
-  nav.addEventListener('focusin', select);
-  nav.addEventListener('pointerleave', () => {
-    if (target !== selected) place(selected,true);
-  });
-  nav.addEventListener('focusout', e => {
-    if (!nav.contains(e.relatedTarget)) place(selected,true);
-  });
-  nav.addEventListener('click', e => {
-    const a = e.target.closest('a');
-    if (!wide.matches || !a || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
-    try {
-      sessionStorage.setItem(key, JSON.stringify({from:links.indexOf(selected), to:links.indexOf(a), at:Date.now()}));
-    } catch {}
-  });
-  window.addEventListener('resize', reset, {passive:true});
-  window.addEventListener('pageshow', e => { if(e.persisted) reset(); });
-  // The navigation moves between the drawer and header, and between a
-  // full-screen game and the Story Lab. Measure after it is visible again.
-  const onLayout = () => requestAnimationFrame(() => place(target,false));
-  wide.addEventListener?.('change',onLayout);
-  document.fonts?.ready.then(onLayout);
-  if ('ResizeObserver' in window) new ResizeObserver(onLayout).observe(nav);
 })();
-
-// Keep one real menu control, including its focus and keyboard handlers.
-// Move it out of the filtered header, which would otherwise trap fixed positioning.
-(()=>{
- const button=document.querySelector('#menu,#navOpen'), phone=matchMedia('(max-width:839px)');
- if(button){
-   const anchor=document.createComment('menu position');
-   button.before(anchor);
-   const sync=()=>{
-     const low=phone.matches;
-     if(low!==button.classList.contains('thumb-menu')){
-       button.classList.toggle('thumb-menu',low);
-       if(low)document.body.append(button);else anchor.after(button);
-     }
-   };
-   sync();phone.addEventListener?.('change',sync);
-   const sheet=document.querySelector('#school-menu,#side');
-   if(sheet){
-     const hint=document.createElement('p');
-     hint.className='menu-hint';
-     hint.textContent='Hold text or a button to magnify it.';
-     sheet.querySelector('.drawer-heading,div')?.after(hint);
-     button.setAttribute('aria-controls',sheet.id);
-     button.setAttribute('aria-haspopup','dialog');
-   }
-   sheet?.addEventListener('click',e=>{
-     if(e.target!==sheet)return;
-     const r=sheet.getBoundingClientRect();
-     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();
-   });
- }
-})();
-
 // Red and green store the horizontal and vertical sample offsets. The flat
 // middle and steep curved lip are separate, so letters grow most at the rim.
 (() => {
@@ -178,13 +190,14 @@
       };
       fit();window.addEventListener('resize',fit,{passive:true});
     }
-    const nav=document.querySelector('.nav-lens');
+    const nav=document.querySelector('.school-tabs .nav-lens');
     if(nav){
       const fit=glass('tab','--bend-tab',98,40,.027,.18,.67);
       const update=()=>{if(nav.offsetWidth)fit?.(nav.offsetWidth,nav.offsetHeight)};
       update();
       if(window.ResizeObserver)new ResizeObserver(update).observe(nav);
     }
+    glass('pocket','--bend-pocket',54,50,.018,.12,.36);
     glass('slide','--bend-slide',54,35,.015,.18,1.75);
     glass('switch','--bend-switch',66,42,-.04,.13,.13);
     const fitPress=glass('press','--bend-press',132,54,.025,.18,.71);
@@ -192,8 +205,8 @@
   }catch{} // Simple frosted controls still work if a browser blocks canvas.
 })();
 
-// One overlay per active gesture. Native inputs retain their own keyboard,
-// focus, horizontal tracking and input events. A cancelled gesture never
+// One overlay per active gesture. Native inputs retain keyboard and focus support.
+// During a drag, pointer capture owns movement and dispatches input events. A cancelled gesture never
 // leaves a hidden thumb behind.
 (() => {
   'use strict';
@@ -237,24 +250,39 @@
     const x=17+portion*(box.width-34);
     return {x:box.left+(getComputedStyle(input).direction==='rtl'?box.width-x:x),y:box.top+box.height/2};
   }
-  function slider(input){
-    const prior=held.get(input);
-    const current=prior&&getComputedStyle(prior).scale;
+  function slider(input,start){
+    const prior=held.get(input),current=prior&&getComputedStyle(prior).scale;
     prior?.remove();
     const el=sheet('track-lens',input.closest('dialog[open]')||root);
     if(current)el.style.setProperty('--pickup',current);
     el.style.setProperty('--glass-blue',getComputedStyle(input).getPropertyValue('--glass-blue'));
     input.classList.add('lens-grab');held.set(input,el);
-    const position=()=>{const {x,y}=measureSlider(input);move(el,x,y)};
-    position();
+    const before=input.value,rtl=getComputedStyle(input).direction==='rtl';
+    const handle=measureSlider(input);
+    // Gripping the edge of the thumb must not change the current value.
+    const offset=Math.abs(start.clientX-handle.x)<=17 ? start.clientX-handle.x : 0;
+    const position=()=>{const p=measureSlider(input);move(el,p.x,p.y)};
+    const update=p=>{
+      if(!input.isConnected||input.disabled)return;
+      const box=input.getBoundingClientRect(),lo=Number(input.min||0),hi=Number(input.max||100);
+      const u=clamp((p.clientX-offset-box.left-17)/Math.max(1,box.width-34),0,1);
+      const old=input.value;
+      input.valueAsNumber=lo+(hi-lo)*(rtl?1-u:u);
+      if(old!==input.value)input.dispatchEvent(new Event('input',{bubbles:true}));
+      position();
+    };
+    start.preventDefault();
+    input.focus({preventScroll:true});
+    if(!offset)update(start);else position();
     input.addEventListener('input',position);
     window.addEventListener('scroll',position,true);
     return {
-      move:position,
-      end(){
+      move:update,
+      end(e,ok){
+        if(ok)update(e);
+        if(input.value!==before)input.dispatchEvent(new Event('change',{bubbles:true}));
         input.removeEventListener('input',position);
         window.removeEventListener('scroll',position,true);
-        position();
         retire(el,()=>{
           if(held.get(input)===el){input.classList.remove('lens-grab');held.delete(input)}
         });
@@ -388,14 +416,18 @@
   // Keep the native checkbox. Dragging continuously previews a position,
   // then commits exactly once. A short tap uses the standard click event.
   function toggle(e,input){
-    const track=input.closest('.glass-switch');
-    const start=input.checked?1:0;
-    let preview=start,moved=false;
+    const track=input.closest('.glass-switch'),start=input.checked?1:0;
+    let preview=start,moved=false,lastX=e.clientX,lastAt=e.timeStamp,v=0;
     track.classList.add('lifted');
     const position=p=>{
       const dx=p.clientX-e.clientX;
       if(!moved&&Math.abs(dx)<4)return;
-      moved=true;preview=clamp(start+dx/23.4,0,1);
+      moved=true;
+      if(lastX!==p.clientX){
+        v=(p.clientX-lastX)/Math.max(8,p.timeStamp-lastAt);
+        lastX=p.clientX;lastAt=p.timeStamp;
+      }
+      preview=clamp(start+dx/23.4,0,1);
       track.style.setProperty('--sweep',preview);
       track.classList.toggle('preview-on',preview>=.5);
       track.classList.toggle('preview-off',preview<.5);
@@ -403,15 +435,50 @@
     return {
       move:position,
       end(p,ok){
+        if(ok)position(p);
         if(ok&&moved){
           guardClick(input);
-          if(input.checked!==(preview>=.5))input.click();
+          const flick=p.timeStamp-lastAt<90&&Math.abs(v)>.39&&Math.abs(p.clientX-e.clientX)>=7;
+          const desired=flick?v>0:preview>=.5;
+          if(input.checked!==desired)input.click();
         }
         track.classList.remove('lifted','preview-on','preview-off');
         track.style.removeProperty('--sweep');
       }
     };
   }
+  // The native checkbox remains the single source of state for tap,
+  // keyboard, drag, labels and assistive technologies.
+  const settings='input[type=checkbox][role=switch],.glass-switch input[type=checkbox],#orbit-ai,#notify-daily,.st-switch input[type=checkbox]';
+  function syncSwitch(input){
+    if(!input.closest('.glass-switch')){
+      const wrap=document.createElement('span'),grip=document.createElement('span');
+      wrap.className='glass-switch';grip.setAttribute('aria-hidden','true');
+      input.before(wrap);wrap.append(input,grip);
+    }
+    if(input.getAttribute('role')!=='switch')input.setAttribute('role','switch');
+    const checked=String(input.checked);
+    if(input.getAttribute('aria-checked')!==checked)input.setAttribute('aria-checked',checked);
+  }
+  const scanSwitches=node=>{
+    if(!(node instanceof HTMLElement))return;
+    if(node.matches(settings))syncSwitch(node);
+    node.querySelectorAll(settings).forEach(syncSwitch);
+  };
+  scanSwitches(document.body);
+  new MutationObserver(records=>{
+    for(const row of records){
+      if(row.type==='attributes'&&row.target.matches(settings))syncSwitch(row.target);
+      for(const item of row.addedNodes)scanSwitches(item);
+    }
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['checked']});
+  document.addEventListener('change',e=>{if(e.target.matches(settings))syncSwitch(e.target)},true);
+  document.addEventListener('keydown',e=>{
+    if(!e.target.matches(settings)||e.key!=='Enter')return;
+    e.preventDefault();if(!e.repeat)e.target.click();
+  },true);
+  const refresh=()=>requestAnimationFrame(()=>document.querySelectorAll(settings).forEach(syncSwitch));
+  for(const event of ['click','reset','pageshow'])window.addEventListener(event,refresh,true);
   // Drag over adjacent destinations without changing page until release.
   function scrub(e,link,group){
     const targets=[...group.querySelectorAll('a,button')].filter(a=>a.offsetWidth&&!a.disabled);
@@ -606,23 +673,28 @@
     cancelHold();
     if(!e.isPrimary){if(active?.control.reading)end({});return}
     if(active||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    const t=e.target,link=t.closest('a,button'),group=link?.closest('.school-tabs,.news-tabs,.sp-tabs');
+    const t=e.target,link=t.closest('a,button'),group=link?.closest('.news-tabs,.sp-tabs');
+    if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs')&&link!==menu)return;
     let control,node=t;
     if(t.matches('.glass-switch input:enabled'))control=toggle(e,t);
     else if(link===menu&&menu?.classList.contains('thumb-menu'))control=phoneMenu(e,node=menu);
-    else if(!plain.matches&&t.matches('input[type="range"]:enabled'))control=slider(t);
+    else if(!plain.matches&&t.matches('input[type="range"]:enabled'))control=slider(t,e);
     else if(!plain.matches&&t.closest('.ns-circle .ns-drag'))control=circle(node=t.closest('.ns-drag'));
     else if(!plain.matches&&group&&!link.disabled&&!group.closest('dialog')&&!group.closest('.playing'))
       control=scrub(e,node=link,group);
     if(!control){hold(e);return}
     active={id:e.pointerId,control,node};
-    // Capturing a range ourselves would break the native anonymous thumb.
-    if(node.type!=='range')node.setPointerCapture?.(e.pointerId);
+    if(node.isConnected)node.setPointerCapture?.(e.pointerId);
   },true);
   window.addEventListener('pointermove',e=>{
     if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>9)cancelHold();
     if(active&&e.pointerId===active.id)active.control.move(e);
   },{capture:true,passive:true});
+  // A range also receives native touch input even after cancelling pointerdown
+  // on Chromium. Own that gesture from the first contact through release.
+  document.addEventListener('touchstart',e=>{
+    if(e.cancelable&&active?.node===e.target&&e.target.matches?.('input[type=range].lens-grab'))e.preventDefault();
+  },{capture:true,passive:false});
   window.addEventListener('touchmove',e=>{
     if(e.cancelable&&active?.control.reading&&e.touches.length===1)e.preventDefault();
   },{capture:true,passive:false});

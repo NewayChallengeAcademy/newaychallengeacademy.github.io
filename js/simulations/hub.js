@@ -27,7 +27,7 @@
  const worlds=[
   ['Earth',9.81,'#a9e3fb','#62b491','#31785e','#95df91'],
   ['Moon',1.62,'#142d53','#9dabc5','#50597a','#cdd8e9'],
-  ['Mars',3.71,'#ffd4aa','#d77c56','#8d493e','#f8a877'],
+  ['Mars',3.72,'#ffd4aa','#d77c56','#8d493e','#f8a877'],
   ['Venus',8.87,'#fdd77a','#b47952','#824632','#f6b55b']
  ]
  function dropArtwork(i,h,m){
@@ -56,7 +56,7 @@
     ${label(73,24,name+' · '+m+' kg',17)}${label(73,50,'g = '+g+' m/s²',16,'#106c63')}</g>`
  }
  function drop(root){
-  panel(root,'Gravity & free fall','Drop the ball on Earth and on the Moon from the same height. Change just the mass for a second drop. Which measurements change?',
+  panel(root,'Weight on four worlds','Drop the ball on Earth and on the Moon from the same height. Change just the mass for a second drop. Which measurements change?',
    `<label class="hub-control">World<select data-part="world">${worlds.map(([name],i)=>`<option value="${i}">${name}</option>`).join('')}</select></label>
     ${meter('mass','Mass',1,25,1,3)}${meter('height','Starting height',1,40,1,25)}
     <div class="ns-figures">
@@ -207,7 +207,7 @@
   return ()=>{pointer=undefined}
  }
  const custom=[
-  {id:'gravity-drop',title:'Gravity & free fall',subject:'Physics',description:'Drop a ball on four worlds and compare weight, speed and fall time.',draw:()=>dropArtwork(0,27,3),run:drop,keywords:'mass forces motion planet Earth Moon Mars Venus gravity free-fall'},
+  {id:'gravity-scale',title:'Weight on four worlds',subject:'Physics',description:'Drop a ball on four worlds and compare weight, speed and fall time.',draw:()=>dropArtwork(0,27,3),run:drop,keywords:'mass forces motion planet Earth Moon Mars Venus gravity free-fall'},
   {id:'point-plotter',title:'Coordinate point plotter',subject:'Mathematics',description:'Move a point on a grid and draw your own line or quadratic curve.',draw:()=>grid()+curve(x=>x*x/4-4)+marker(4,0),run:plot,keywords:'algebra equations graphs plotter coordinates linear quadratic geometry Cartesian'}
  ]
  const signs={'Mathematics':['π','#ffe08f','math maths ሒሳብ ሂሳብ'],'Physics':['λ','#a0ddfb','ፊዚክስ'],'Chemistry':['Fe','#8adfcb','ኬሚስትሪ'],'Biology':['✿','#aee3a5','ባዮሎጂ'],'Environmental Science':['☀','#ffdca2','አካባቢ ሳይንስ'],'General Science':['⚗','#bcaef8','ሳይንስ'],'Geography':['◎','#8ce3cb','maps ጂኦግራፊ'],'Economics':['↗','#fbc1d7','ኢኮኖሚክስ'],'Agriculture':['♧','#bce7a8','farm'],'Social Studies':['⌖','#ffbd9f','social science'],'Citizenship Education':['⚖','#a7dfed','civics citizenship'],'Performing and Visual Arts':['♫','#f5bfda','pva art music']}
@@ -357,7 +357,7 @@
    }
    const tiles=(rows,cls='')=>`<div class="ns-list"><div class="ns-tiles hub-grid ${cls}">${rows.map(preview).join('')}</div></div>`
    if(home){
-    const featured=custom.map(l=>found.find(e=>e.model.id===l.id)).filter(Boolean)
+    const featured=['gravity-drop','point-plotter'].map(id=>found.find(e=>e.model.id===id)).filter(Boolean)
     cards.innerHTML=(featured.length?`<h2>Featured labs</h2>${tiles(featured,'hub-featured')}`:'')+`<h2>Browse by subject</h2>
      <div class="subjects">${groups().map(s=>{
       const [glyph,tint]=signs[s]||['✦','#cdeadf']

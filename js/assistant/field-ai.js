@@ -517,7 +517,10 @@
         }
       }
     }
-    form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(!q||busy)return;input.value="";respond("question",q)};
+    input.addEventListener("input",()=>input.setCustomValidity(""));
+    form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(busy)return;
+      input.setCustomValidity(window.NewayAPI.checkText(q,input.maxLength));
+      if(!input.reportValidity())return;input.value="";respond("question",q)};
     dialog.showModal();respond(ctx.practiceEnglish?"hint":"explain");
   };
 })();

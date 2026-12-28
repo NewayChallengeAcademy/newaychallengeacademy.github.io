@@ -1105,7 +1105,10 @@
     if(spoken && (!voice.live || photo.attached || document.hidden))return;
     const turns=spoken ? spokenTurns : active?.messages||[];
     const lesson=spoken ? {...context} : context;
-    if (!original || request || !photo.ready || !audience || !chat.open) return;
+    if (request || !photo.ready || !audience || !chat.open) return;
+    const issue=window.NewayAPI.checkText(original,2000);
+    if(issue&&!photo.image&&!spoken){byId("photo-error").textContent=issue;return}
+    if(!original)return;
     byId("photo-error").textContent = "";
     const image = spoken ? null : photo.image;
     // Preserve the submitted message for display and history. Never rewrite an attachment.

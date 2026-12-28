@@ -4,7 +4,7 @@
   const origin='http://127.0.0.1:8765';
   const model='Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice';
   const voices=Object.freeze(['Ryan','Aiden','Serena']);
-  let ready=false, search=false, voice=voices[0], request, generation=0;
+  let csrf="", ready=false, search=false, voice=voices[0], request, generation=0;
   try {
     const previous=localStorage.getItem('neway.qwen.voice');
     if(voices.includes(previous))voice=previous;
@@ -28,6 +28,7 @@
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
         credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:controller.signal
       };
+      if(path==='/speak')options.headers['X-Neway-CSRF']=csrf;
       let response=await fetch(origin+path,options);
       // Cancelled HTTP requests can leave a short inference running on
       // the local CPU. Retry only a busy response, for under 8s of backoff.
@@ -48,8 +49,10 @@
   async function connect(){
     disconnect();
     const id=generation;
-    const info=await post('/status',{},12000,r=>r.json());
+    const info=await post('/status',{},12000,r=>window.NewayAPI.json(r,2048));
     if(id!==generation)throw new DOMException('Cancelled','AbortError');
+    if(!/^[A-Za-z0-9_-]{32,100}$/.test(info?.csrf||'')||!Array.isArray(info.voices))throw Error('Update and reconnect your local reader.');
+    csrf=info.csrf;
     if(info.model!==model||!voices.every(v=>info.voices?.includes(v)))throw Error('Check your reader version');
     search=info.search===true;
     // A confirmed school search connection lasts for this tab, independent

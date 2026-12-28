@@ -60,9 +60,16 @@
   async function request(url,signal,post){
     const opts={cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal};
     if(post)Object.assign(opts,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(post)});
+    if(post){
+      const loopback=url===local+'/api/web-search';
+      const token=loopback?await window.NewayAPI.localToken(signal):window.NewayAPI.csrf;
+      if(!token)throw Error('Search session unavailable');
+      opts.headers['X-Neway-CSRF']=token;
+      if(!loopback)opts.credentials='same-origin';
+    }
     const res=await fetch(url,opts);
     if(!res.ok||Number(res.headers?.get?.('content-length'))>1800000)throw Error('Source unavailable');
-    return res.json();
+    return window.NewayAPI.json(res,1800000);
   }
   async function host(query,signal){
     if(typeof window.fieldWebSearch==='function'){

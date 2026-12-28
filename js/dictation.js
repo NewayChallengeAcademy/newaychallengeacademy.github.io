@@ -130,7 +130,7 @@
       stop();privacy.textContent='';start.hidden=true;
       if(!Recognition||window.isSecureContext===false){say(t.unsupported);return}
       local=false;say(t.checking,true);
-      if(typeof Recognition.available==='function'){
+      if(location.protocol!=='file:'&&!/HeadlessChrome/.test(navigator.userAgent)&&typeof Recognition.available==='function'){
         try{
           const state=await Promise.race([
             Recognition.available({langs:[locales[select.value]],processLocally:true}),

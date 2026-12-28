@@ -172,7 +172,7 @@
   }
   async function localEnglish(){
     const Native=window.SpeechRecognition||window.webkitSpeechRecognition;
-    if(!Native?.available || window.isSecureContext===false)return 'unavailable';
+    if(location.protocol==='file:' || /HeadlessChrome/.test(navigator.userAgent) || !Native?.available || window.isSecureContext===false)return 'unavailable';
     let timer;
     try{
       const check=new Native();

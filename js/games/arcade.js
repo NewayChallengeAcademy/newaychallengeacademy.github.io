@@ -137,12 +137,30 @@ function chooseSubject(){
  $('search').value=filters.get(grade+"/"+stream)||'';$('search').oninput=filter;filter()
 }
 function chooseUnit(){
+ const dialogueUnit=window.NewayDialogue?.supported(book.subject)
  const us=unitsFor(book),links=fieldLinks(book.reflection?'Citizenship Education':book.subject,grade),gallery=window.newayLabUI?.previews(book)||''
  app.innerHTML=`<section class="board">${heading(2)}<div class="sectionHead"><div><div class="overline">Grade ${grade} · Choose a unit${gallery?" or simulation":""}</div><h1>${esc(book.subject)}</h1></div>${ext(book.pdfUrl||book.sourceUrl,book.pdfUrl?'Textbook':'Book source')}</div>
  ${gallery}${(['Mathematics','Physics'].includes(book.subject)&&grade>=(book.subject==='Mathematics'?7:9))?`<button class="soft path-hub" data-jump="hub/${book.subject==='Mathematics'?'point-plotter':'gravity-drop'}/${book.id}">${ico('grid')} ${book.subject==='Mathematics'?'Coordinate point plotter':'Gravity &amp; free fall'} ${ico('arrow')}</button>`:''}${gallery?'<h2 class="ns-lesson-title">Units</h2>':''}
- <div class="unitGrid">${us.map(u=>{let n=u.questions.filter((_,i)=>points[keyAt(u,i)]).length;return `<button class="unit" data-jump="unit/${book.id}/${u.number}"><span class="badge" style="--tint:${colors[(u.number-1)%12]}">${u.number}</span><span><strong>${esc(u.title)}</strong><small>Unit ${u.number} · Level ${u.number} · ${n}/${u.questions.length} complete${u.extra?' · Supplemental':''}</small><progress class="path-progress" aria-label="Unit ${u.number} progress" value="${n}" max="${u.questions.length}"></progress></span><div class="push"></div>${ico('arrow')}</button>`}).join('')}</div>
- <h2>Extra Study Tools &amp; Simulations</h2><p class="muted">${esc(book.subject)} study sites · Each opens in a new tab.</p>
+ <div class="unitGrid">${us.map(u=>{let n=dialogueUnit?window.NewayDialogue.completed(book,u.number):u.questions.filter((_,i)=>points[keyAt(u,i)]).length;const count=dialogueUnit?9:u.questions.length;return `<button class="unit" data-jump="unit/${book.id}/${u.number}"><span class="badge" style="--tint:${colors[(u.number-1)%12]}">${u.number}</span><span><strong>${esc(window.NewayDialogue?.topic(book,u.number)||u.title)}</strong><small>Unit ${u.number} · Level ${u.number} · ${n}/${count} complete${dialogueUnit&&n===9?" · ✓ Mastered":""}${u.extra?' · Supplemental':''}</small><progress class="path-progress" aria-label="Unit ${u.number} progress" value="${n}" max="${count}"></progress></span><div class="push"></div>${ico('arrow')}</button>`}).join('')}</div>
+ <h2>Extra Study Tools${dialogueUnit?"":" &amp; Simulations"}</h2><p class="muted">${esc(book.subject)} study sites · Each opens in a new tab.</p>
  <div class="resources">${links.map(l=>`<a class="repo" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span><strong>${esc(l.title)}</strong><small>${esc(l.description)}</small></span><div class="push"></div>${ico('ext')}</a>`).join('')}</div></section>`
+}
+function dialogue(start){
+ app.innerHTML=`<section class="board">${heading(3)}<div id="d16-host"></div></section>`
+ $('askTop').hidden=false
+ if(start!=null)try{history.replaceState(null,'','#unit/'+book.id+'/'+unit.number)}catch{}
+ labCleanup=window.NewayDialogue.mount($('d16-host'),book,unit.number,{
+  start,
+  onSelect(i,step,title){
+   curr={grade,subject:book.subject,lang:'en',bookId:book.id,unit:window.NewayDialogue.topic(book,unit.number),unitNumber:unit.number,id:keyAt(unit,i),topic:title,lesson:{question:step.line,answer:step.answer,hint:step.hint,explanation:step.why},unitLessons:unit.questions,extra:true,bookOnly:true}
+  },
+  onComplete(i,fresh){
+   chime(true)
+   if(!fresh)return
+   points=readScores();points[keyAt(unit,i)]=1
+   try{localStorage.setItem(scoreKey,JSON.stringify(points))}catch{}
+  }
+ })
 }
 function chooseTopic(){
  app.innerHTML=`<section class="board">${heading(3)}<div class="overline">Unit ${unit.number} · Level ${unit.number}</div><h1>${esc(unit.title)}</h1>
@@ -204,6 +222,7 @@ function route(){
  if(state==='birthday'&&window.birthdayStory)return birthday()
  if(state==='hub'&&window.newayHub){
   const ref=books.find(b=>b.id===num)
+  if(ref&&window.NewayDialogue?.supported(ref.subject)){book=ref;grade=ref.grade;return chooseUnit()}
   labCleanup=window.newayHub.mount(app,{lab:id,grade:ref?.grade,book:ref,openStory:()=>nav('birthday'),context:info=>{
    labContext=paths.assist(info)
    $('askTop').hidden=!labContext
@@ -219,6 +238,7 @@ function route(){
  if(state==='grade'&&Number(id)>=1&&Number(id)<=12&&Number.isInteger(+id)){grade=+id;return chooseSubject()}
  if(!['subject','unit','play','sim'].includes(state)||!(book=books.find(b=>b.id===id)))return home()
  grade=book.grade;if(state==='sim')return lab(num);if(state==='subject'||!(unit=unitsFor(book).find(u=>u.number===Number(num))))return chooseUnit()
+ if(window.NewayDialogue?.supported(book.subject))return dialogue(state==='play'&&/^[0-8]$/.test(item)?+item:undefined)
  if(state!=='play'||!/^\d+$/.test(item)||!unit.questions[+item])return chooseTopic()
  if(book.reflection)return reading()
  play(+item)

@@ -3,6 +3,7 @@
  const registry=window.newaySims=Object.create(null)
  const esc=v=>String(v??'').replace(/[&<>"']/g,s=>({'<':'&lt;','>':'&gt;','&':'&amp;',"'":'&#39;','"':'&quot;'}[s]))
  const models=(subject,grade)=>{
+   if(['English','ICT','Information Technology'].includes(subject))return []
    const list=registry[subject]?.(+grade)||[]
    return subject==='Mathematics'?[window.newayCircle,...list]:list
  }

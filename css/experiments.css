@@ -1,0 +1,102 @@
+/* These labs use the site's native sliders, settings switches and theme. */
+#gravity>.nx-dual,#gravity>.nx-modes{grid-column:1/-1;min-width:0;width:100%}
+#gravity>.nx-modes{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+#gravity>.nx-modes button{font-size:.9rem;min-height:44px;flex:0 1 auto;padding-inline:10px}
+#gravity>[hidden]{display:none!important}
+:where(.nx-drop,.nx-stage){
+ --nx-panel:#ffffffba;--nx-line:#284f7429;--nx-info:#e0f4ee;--nx-dusk:#e8eef8;
+ container-type:inline-size;overflow-wrap:anywhere;
+}
+:root[data-theme=dark] :where(.nx-drop,.nx-stage){
+ --nx-panel:#13243dc9;--nx-line:#a4c7eb3c;--nx-info:#133f3e;--nx-dusk:#253756;
+}
+.ns:is(.nx-drop,.nx-stage) {font-family:var(--ui,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+.ns:is(.nx-drop,.nx-stage) :is(p,small,label,button,select,legend){font-family:inherit;letter-spacing:normal}
+.ns:is(.nx-drop,.nx-stage) button{min-height:44px}
+.ns:is(.nx-drop,.nx-stage) button:disabled{cursor:default;opacity:.48}
+.ns:is(.nx-drop,.nx-stage) .ns-heading{gap:8px;margin-bottom:16px}
+.ns:is(.nx-drop,.nx-stage) .ns-heading h2{font:680 clamp(22px,4cqi,32px)/1.12 var(--ui,system-ui,sans-serif);letter-spacing:-.035em;color:var(--ns-ink)}
+.ns:is(.nx-drop,.nx-stage) .ns-heading small{font-size:13px;font-weight:650}
+.nx-layout{display:grid;grid-template-areas:"scene world" "scene objects" "scene info";grid-template-columns:1.1fr 1fr;gap:15px 24px;align-items:start}
+.nx-visual{grid-area:scene;display:grid;gap:13px}
+.ns.nx-drop .nx-note{min-height:calc(3lh + 24px)}
+.nx-sky{position:relative;border-radius:20px;overflow:hidden}
+.nx-sky svg{display:block;width:100%;height:auto;overflow:hidden}
+.nx-conditions{grid-area:world;display:grid;gap:7px}
+.nx-conditions label,.nx-item label,.nx-stage label{font-weight:650;font-size:15px;display:block;line-height:1.4}
+.nx-conditions .nx-world,.nx-stage .nx-world{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.ns:is(.nx-drop,.nx-stage) select{
+ appearance:auto!important;background:var(--nx-panel);background-image:none!important;color:var(--ns-ink);border:1px solid var(--nx-line);
+ border-radius:12px;padding:8px;min-height:44px;width:100%;height:auto;font-size:15px;line-height:1.15;
+}
+:root body .ns:is(.nx-drop,.nx-stage) select{background-image:none!important}
+.ns:is(.nx-drop,.nx-stage) .nx-world select{width:min(200px,70%)}
+.ns:is(.nx-drop,.nx-stage) select option{background:var(--pane,#fff);color:var(--ns-ink)}
+.nx-conditions>p,.nx-item>small,.nx-help p{margin:0;color:var(--ns-detail);font-size:14px;line-height:1.4}
+.nx-help p{margin:10px 0}
+.nx-conditions>p{margin:1px 0 7px}
+.ns :is(.nx-conditions,.nx-item,.nx-board) input[type=range]{margin:0}
+.ns:is(.nx-drop,.nx-stage) .ns-control>span{gap:4px;flex-wrap:wrap}
+.ns:is(.nx-drop,.nx-stage) .ns-control output{font-size:14px;font-weight:620;padding:4px 7px}
+.ns:is(.nx-drop,.nx-stage) .nx-switch{display:flex;min-height:44px;justify-content:space-between;align-items:center;gap:12px;font-weight:620;font-size:14px;cursor:pointer}
+.ns .nx-conditions .nx-switch{background:var(--nx-info);color:var(--ns-ink);font-size:16px;padding:11px 14px;border-radius:16px}
+.nx-options,.nx-actions{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;justify-content:space-between}
+.nx-actions button{flex:auto}
+.nx-objects{grid-area:objects;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nx-item,.nx-reading,.nx-board{background:var(--nx-panel);border:1px solid var(--nx-line);border-radius:16px;padding:13px;min-inline-size:0;margin:0}
+.nx-item legend{font-size:14px;font-weight:650;color:var(--ns-ink);padding:0 5px}
+.nx-item>small{font-size:13px;display:block}
+.nx-item label+label{margin-top:8px}
+.nx-help{grid-area:info}
+.ns .nx-help summary{display:list-item;padding-block:9px;font-size:15px;min-height:44px;cursor:pointer;font-weight:620}
+.ns .nx-help a{text-decoration:underline;color:inherit}
+.nx-readings{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nx-reading>strong{display:block;font-size:15px;line-height:1.3}
+.nx-reading>span{display:block;color:var(--ns-sea);font-size:15px;font-weight:680;margin:4px 0 8px}
+.nx-reading>div{display:flex;justify-content:space-between;gap:3px;flex-wrap:wrap;font-size:14px;line-height:1.6}
+.nx-reading b{font-weight:600;white-space:nowrap}
+.nx-reading small{font-size:13px;color:var(--ns-detail)}
+.ns:is(.nx-drop,.nx-stage) .nx-note{font-weight:520;font-size:15px;line-height:1.46;color:var(--ns-ink);background:var(--nx-info);border-radius:15px;margin:0;padding:12px 14px}
+.nx-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:840px){
+ .nx-layout{grid-template-columns:1fr;grid-template-areas:"world" "scene" "objects" "info";gap:13px}
+ .nx-conditions{gap:3px}
+ .nx-visual{gap:9px}
+ .nx-sky svg{max-height:350px}
+ .nx-conditions>p{font-size:13px}
+}
+@container (max-width:480px){
+ .nx-item,.nx-reading{padding:10px}
+ .nx-objects,.nx-readings{gap:8px}
+ .ns.nx-drop .nx-item select{font-size:14px;padding:6px 4px}
+ .nx-actions{gap:5px}
+ .ns.nx-drop .nx-actions button{font-size:14px;padding:6px}
+ .nx-reading>div{display:block;margin-top:5px;line-height:1.35}
+ .nx-reading b,.nx-reading small{display:block}
+ .ns:is(.nx-drop,.nx-stage) .nx-switch{gap:6px}
+ .ns .nx-item .ns-control>span{flex-direction:column;align-items:start}
+ .nx-reading>span,.nx-reading strong{font-size:14px}
+ .nx-item>small{font-size:12px}
+}
+@container (max-width:315px){
+ .ns .nx-options .nx-switch{width:100%}
+ .nx-objects{grid-template-columns:1fr}
+ .ns .nx-item .ns-control>span{flex-direction:row;align-items:center}
+ .ns.nx-drop .nx-actions button{font-size:13px;padding:5px}
+}
+
+.nx-rehearsal{display:grid;grid-template-columns:1.2fr 1fr;gap:16px;align-items:start}
+.nx-reel,.nx-stage .nx-board{display:grid;gap:12px}
+.ns.nx-stage .nx-board>strong{font-size:16px;line-height:1.4;font-weight:620;color:var(--ns-ink)}
+.ns.nx-stage .nx-board>:is(p,small){font-size:14px;line-height:1.43;color:var(--ns-detail);margin:0}
+.nx-stage .nx-board>small:empty{display:none}
+.nx-strip{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.ns.nx-stage .nx-strip button{padding:4px 0 8px;position:relative;min-width:0;min-height:44px;font-size:15px;border-radius:12px}
+.nx-strip button.nx-cued::after{content:"";position:absolute;bottom:4px;left:calc(50% - 3px);height:6px;width:6px;background:currentColor;border-radius:50%;opacity:.8}
+.nx-stage .nx-note{min-height:90px}
+@container (max-width:740px){
+ .nx-rehearsal{grid-template-columns:1fr}
+ .nx-stage .nx-board,.nx-reel{gap:9px}
+ .nx-strip{gap:3px}
+ .nx-stage .nx-note{min-height:72px}
+}

@@ -2,39 +2,42 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:8765/status http://127.0.0.1:8765/speak http://127.0.0.1:8765/api/web-search https://www.wikidata.org/w/api.php https://api.dictionaryapi.dev/api/v2/entries/en/ blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self'">
-    <meta name="referrer" content="no-referrer">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/ https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/ https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' blob: data: http://127.0.0.1:8765/status http://127.0.0.1:8765/speak http://127.0.0.1:8765/api/web-search https://www.wikidata.org/w/api.php https://api.dictionaryapi.dev/api/v2/entries/en/ https://cdn.jsdelivr.net/npm/ https://huggingface.co https://cdn-lfs.huggingface.co https://cdn-lfs-us-1.hf.co https://cas-bridge.xethub.hf.co https://us.aws.cdn.hf.co https://raw.githubusercontent.com/mlc-ai/ https://anrseb.gov.et https://www.anrseb.gov.et; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; form-action 'self'">
+    <link rel="manifest" href="../manifest.webmanifest">
+    <link rel="apple-touch-icon" href="../images/icons/app-192.png">
+    <script defer src="../js/api.js?v=studio16"></script>
+    <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="stylesheet" href="../css/photos.css">
   <link rel="stylesheet" href="../css/dictation.css">
   <link rel="stylesheet" href="../css/additions.css">
-  <script defer src="../js/dictation.js"></script>
+  <script defer src="../js/dictation.js?v=studio16"></script>
   <script defer src="../js/assistant/plates.js?v=glass10"></script>
   <script defer src="../js/ocr/reader.js"></script>
-  <script defer src="../js/photos.js?v=multimodal1"></script>
+  <script defer src="../js/photos.js?v=studio16"></script>
     <meta name="description" content="Explore Ethiopian curriculum textbooks by grade, language and subject. Open a book or choose practice activities.">
     <link rel="canonical" href="https://newaychallengeacademy.github.io/pages/library.html">
     <script defer src="../js/local/phi.js?v=glass10"></script>
     <script defer src="../js/local/quick.js?v=glass10"></script>
     <script defer src="../js/local/speech.js?v=glass10"></script>
-    <script defer src="../js/local/qwen.js?v=glass10"></script>
+    <script defer src="../js/local/qwen.js?v=studio16"></script>
     <script defer src="../data/topics.js?v=reader2"></script>
     <script defer src="../js/assistant/phrasing.js?v=glass10"></script>
-    <script defer src="../js/assistant/research.js?v=glass10"></script>
-    <script defer src="../js/local/controls.js?v=glass10"></script>
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <script defer src="../js/assistant/research.js?v=studio16"></script>
+    <script defer src="../js/local/controls.js?v=studio16"></script>
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
-    <script src="../js/theme.js?v=mist13"></script>
+    <script src="../js/theme.js?v=studio16"></script>
     <title>Library · Neway Challenge Academy</title>
     <script defer src="../js/offline.js"></script>
-    <script defer src="../data/book-links.js"></script>
+    <script defer src="../data/book-links.js?v=studio16"></script>
     <link rel="icon" href="../images/logo.jpg" />
     <link rel="stylesheet" href="../css/styles.css" />
-    <link rel="stylesheet" href="../css/library.css" />
+    <link rel="stylesheet" href="../css/library.css?v=studio16" />
     <link rel="stylesheet" href="../css/orbit.css?v=glass10" />
     <script src="../js/site.js?v=lens14" defer></script>
-    <script src="../js/assistant/voice.js?v=glass10" defer></script>
+    <script src="../js/assistant/voice.js?v=studio16" defer></script>
     <script src="../data/school-data.js" defer></script>
-    <script src="../js/assistant/answers.js?v=glass10" defer></script>
+    <script src="../js/assistant/answers.js?v=studio16" defer></script>
     <script src="../js/assistant/orbit-math.js?v=glass10" defer></script>
     <script src="../js/assistant/orbit-grammar.js?v=glass10" defer></script>
     <script src="../js/assistant/orbit-books.js?v=glass10" defer></script>
@@ -49,19 +52,24 @@
     <script src="../js/assistant/orbit-photo.js?v=glass10" defer></script>
     <script src="../js/assistant/orbit-bulletin.js?v=glass10" defer></script>
     <script defer src="../js/assistant/lessons.js?v=glass10"></script>
-    <script src="../js/assistant/orbit.js?v=glass10" defer></script>
-    <script src="../data/catalog.js" defer></script>
+    <script src="../js/assistant/orbit.js?v=studio16" defer></script>
+    <script src="../data/catalog.js?v=studio16" defer></script>
     <script src="../js/edition-policy.js" defer></script>
     <script src="../js/book-covers.js" defer></script>
     <script src="../js/quiz/coverage.js?v=plus1" defer></script>
-    <script src="../js/library.js" defer></script>
-    <script src="../js/downloads.js" defer></script>
+    <script src="../js/library.js?v=studio16" defer></script>
+    <script src="../js/downloads.js?v=studio16" defer></script>
   <link rel="stylesheet" href="../css/notebook-lock.css?v=orbit9"><script defer src="../js/notes/notebook-lock.js?v=orbit9"></script><link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=orbit9"></script><link rel="stylesheet" href="../css/navigation.css?v=glass10">    <link rel="stylesheet" href="../css/device.css?v=glass10">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
     <link rel="stylesheet" href="../css/theme-panels.css">
     <link rel="stylesheet" href="../css/glass.css?v=lens14">
-    <script src="../js/glass.js?v=lens14" defer></script>
+    <script src="../js/glass.js?v=studio16" defer></script>
+    <link rel="stylesheet" href="../css/continuity.css?v=studio16">
+    <link rel="preload" href="../fonts/dm-sans.ttf" as="font" type="font/ttf" crossorigin>
+    <script blocking="render" defer src="../js/continuous.js?v=studio16"></script>
+    <script defer src="../js/progress.js?v=studio16"></script>
+    <script defer src="../js/install.js?v=studio16"></script>
 </head>
   <body class="library-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -127,17 +135,7 @@
         </div>
         <p class="language-note">
           Afaan Oromoo is taught at Neway from Grade 1.
-          <button id="afaan-books" class="text-button">Find Afaan Oromoo books ↗</button> ·
-          <a id="afaan-grade-seven" href="https://ethiopiatemari.com/download/textbook/24"
-            >Grade 7: Afaan Oromoo as a second language (PDF)</a
-          >
-          ·
-          <a
-            href="https://ethiopiatemari.com/textbook-detail.php?slug=grade-7-afaan-oromoo-kutaa-7"
-            target="_blank"
-            rel="noopener noreferrer"
-            >Ethiopia Temari source ↗</a
-          >
+          <button id="afaan-books" class="text-button">Find Afaan Oromoo books ↗</button>
         </p>
         <p class="download-help">
           Our illustrated covers may look different from the printed books. Check the language
@@ -150,7 +148,7 @@
         <div id="books" class="books"></div>
         <button id="more-books" class="button outline">Show more books ↓</button>
         <p class="resource-note" id="library-footer">
-          <span id="pdf-total"></span> textbook PDFs and excerpts across Grades 1–12.
+          <span id="pdf-total"></span> textbook records across Grades 1–12.
           <a href="library.html?view=uploads">Textbook upload checklist ↗</a>
         </p>
         <aside class="ny-sponsor" data-sponsor-slot="library-end" aria-label="School sponsor space"><small>School sponsor</small><span>Space available</span></aside>
@@ -163,31 +161,8 @@
         Textbooks can vary by region and by language course. Compare the title page and contents
         with your class book. E.C. means Ethiopian calendar and G.C. means Gregorian calendar.
       </p>
-      <p>If a PDF won’t open on your phone, choose Download PDF or use the original source.</p>
-      <a href="https://kehulum.com/student-textbook/new" target="_blank" rel="noopener noreferrer"
-        >Kehulum ↗</a
-      >
-      <a href="https://ethiopiatemari.com/textbooks" target="_blank" rel="noopener noreferrer"
-        >Ethiopia Temari ↗</a
-      >
-      <a href="https://temari.et/study/grade-7-amharic" target="_blank" rel="noopener noreferrer"
-        >Temari · Grade 7 Amharic ↗</a
-      >
-      <a href="https://selectacademy.edu.et/library/" target="_blank" rel="noopener noreferrer"
-        >Select Academy textbook library ↗</a
-      >
-      <a
-        href="https://anrseb.gov.et/downloads/new-textbooks/"
-        target="_blank"
-        rel="noopener noreferrer"
-        >Amhara Education Bureau ↗</a
-      >
-      <a
-        href="https://lts.stjohn.edu.et/find-borrow-request/moe-textbooks"
-        target="_blank"
-        rel="noopener noreferrer"
-        >St. John school textbook collection ↗</a
-      >
+      <p>Where available, publisher links open the education bureau. Compare local copies and confirm permission before saving a PDF.</p>
+      <a href="https://anrseb.gov.et/downloads/new-textbooks/" target="_blank" rel="noopener noreferrer">Amhara Education Bureau ↗</a>
     </dialog>
     <footer id="contact">
       <div class="wrap">

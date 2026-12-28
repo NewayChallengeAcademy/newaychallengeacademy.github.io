@@ -188,7 +188,7 @@
       );
       button.addEventListener("click", () => start(unit));
       // Personal practice sets consist of plain text, never external links.
-      const sourceURL = !unit.local && window.newayExternalURL(unit.sourceUrl);
+      const sourceURL = !unit.local && unit.sourceUrl && window.newayPublisherPDF(unit.bookId, unit.sourceUrl);
       if (sourceURL) {
         const wrapper = el("div"),
           ref = el(
@@ -460,9 +460,9 @@
     $("explanation").textContent = item.explanation;
     const b = currentBook();
     $("read-book").hidden = !!b.reflection;
-    $("read-book").textContent = b.referenceCopy?.partial
-      ? "Open textbook excerpt ↗"
-      : "Revisit your textbook ↗";
+    $("read-book").textContent = window.newayPublisherPDF(b.id)
+      ? "Open the bureau textbook ↗"
+      : "Check this book in the library ↗";
     // Prepare an editable question. Nothing is sent until the student presses Send.
     $("ask-tutor").hidden = !!currentUnit().local;
     $("ask-tutor").onclick = currentUnit().local ? null : () => {
@@ -476,8 +476,7 @@
         subject: b.subject,
       });
     };
-    const reading = b.referenceCopy?.url || (window.newayCurrentEdition(b) && b.pdfUrl);
-    $("read-book").href = window.newayExternalURL(reading) ||
+    $("read-book").href = window.newayPublisherPDF(b.id) ||
       "library.html?grade=" + encodeURIComponent(b.grade);
     $("next-question").textContent =
       state.index === state.deck.length - 1 ? "See my results ✦" : "Next question →";
@@ -488,6 +487,14 @@
     const item = state.deck[state.index],
       correct = Q.grade(item, selected);
     state.records.push({ id: item.id, answer: selected, correct });
+    if(correct&&!currentUnit().local){
+      const u=currentUnit();
+      window.dispatchEvent(new CustomEvent("neway:study-progress",{detail:{
+        id:"practice-"+String(item.id).replace(/[^a-zA-Z0-9_.-]/g,"-").slice(0,130),
+        bookId:u.bookId,unitNumber:u.number,href:"pages/practice.html?book="+encodeURIComponent(u.bookId),
+        mastered:state.records.length===state.deck.length&&score()===state.records.length&&!state.review
+      }}));
+    }
     state.deck.splice(
       state.index + 1,
       state.deck.length - state.index - 1,
