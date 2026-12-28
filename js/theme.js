@@ -4,7 +4,10 @@
   const root = document.documentElement;
   const key = 'neway.appearance.v1';
   const positionKey = 'neway.appearance.position.right';
+  const glassKey = 'neway.appearance.glass.v1';
   const scheme = window.matchMedia?.('(prefers-color-scheme: dark)');
+  const solidMode = window.matchMedia?.('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)');
+  const systemSolid = () => !!solidMode?.matches;
   const tint = document.querySelector('meta[name="theme-color"]');
   const daylight = tint?.content || '#fffdf6';
   const titles = {auto:'Auto', light:'Light', dark:'Dark'};
@@ -18,25 +21,36 @@
   const valid = v => v === 'dark' || v === 'light' ? v : 'auto';
   const system = () => scheme?.matches ? 'dark' : 'light';
   let preference = valid(read(key,'auto'));
+  let glass = read(glassKey,'on') !== 'off';
   let refresh;
   function apply() {
     const mode = preference === 'auto' ? system() : preference;
     root.dataset.theme = mode;
     root.dataset.appearance = preference;
+    const material = glass && !systemSolid() ? 'on' : 'off';
+    const changed = root.dataset.glass !== material;
+    root.dataset.glass = material;
+    if (changed) window.dispatchEvent(new Event('neway:glasschange'));
     if (tint) tint.content = mode === 'dark' ? '#0e1726' : daylight;
     refresh?.(mode);
   }
   apply();
-  if (scheme?.addEventListener) scheme.addEventListener('change',apply);
-  else scheme?.addListener?.(apply);
+  for (const query of [scheme,solidMode]) {
+    if (query?.addEventListener) query.addEventListener('change',apply);
+    else query?.addListener?.(apply);
+  }
   window.addEventListener('storage', event => {
-    if (event.key === key || event.key === null) {
-      preference = valid(event.newValue);
+    if (event.key === key || event.key === glassKey || event.key === null) {
+      preference = valid(read(key,'auto'));
+      glass = read(glassKey,'on') !== 'off';
       apply();
     }
   });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) preference = valid(read(key, preference));
+    if (event.persisted) {
+      preference = valid(read(key, preference));
+      glass = read(glassKey,glass ? 'on' : 'off') !== 'off';
+    }
     apply();
   });
 
@@ -108,6 +122,21 @@
         close(true);
       });
     }
+    // Use the same native, draggable switch as the science tools.
+    const effects = make('label',menu,'th-glass-setting');
+    make('span',effects,'th-name','Glass effects');
+    const track = make('span',effects,'glass-switch');
+    const checkbox = make('input',track,'th-glass-input');
+    checkbox.type = 'checkbox';
+    checkbox.setAttribute('role','switch');
+    checkbox.setAttribute('aria-label','Glass effects');
+    const grip = make('span',track,'');
+    grip.setAttribute('aria-hidden','true');
+    checkbox.addEventListener('change',() => {
+      glass = checkbox.checked;
+      save(glassKey,glass ? 'on' : 'off');
+      apply();
+    });
     const note = make('div',menu,'th-note');
     note.setAttribute('aria-live','polite');
     refresh = mode => {
@@ -116,7 +145,10 @@
       trigger.title = pinned() ? 'Change theme' : 'Change theme · Drag to move';
       badge.replaceChildren(svg(mode));
       text.textContent = titles[preference];
-      note.textContent = 'Device is set to '+titles[system()]+'.';
+      checkbox.checked = root.dataset.glass === 'on';
+      checkbox.setAttribute('aria-checked',String(checkbox.checked));
+      checkbox.disabled = systemSolid();
+      note.textContent = systemSolid() ? 'Solid controls follow your device accessibility settings.' : 'Device is set to '+titles[system()]+'.';
     };
     apply();
 
@@ -199,9 +231,9 @@
       if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
       e.preventDefault();
       if (menu.hidden) return open();
-      const list = Object.values(options);
+      const list = [...Object.values(options), ...(checkbox.disabled ? [] : [checkbox])];
       let n = list.indexOf(document.activeElement);
-      n = e.key==='Home'?0:e.key==='End'?2:(n+(e.key==='ArrowDown'?1:2))%3;
+      n = e.key==='Home'?0:e.key==='End'?list.length-1:(n+(e.key==='ArrowDown'?1:list.length-1)+list.length)%list.length;
       list[n].focus({preventScroll:true});
     });
     // Keep story choices unobstructed. In full-screen play the two

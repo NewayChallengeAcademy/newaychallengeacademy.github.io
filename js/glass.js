@@ -69,7 +69,7 @@
       const sy=box.height/lens.offsetHeight*(press?1.08:1);
       const target='translate3d('+x+'px,'+y+'px,0) scale('+sx+','+sy+')';
       if(signature===target&&item===active)return;
-      const old=active&&flow&&motion.matches&&lens.animate?getComputedStyle(lens).transform:null;
+      const old=active&&flow&&motion.matches&&document.documentElement.dataset.glass!=='off'&&lens.animate?getComputedStyle(lens).transform:null;
       if(anim){anim.onfinish=null;anim.cancel();anim=null}
       active=item;signature=target;
       lens.style.transform=target;rail.classList.add('has-lens');
@@ -212,7 +212,8 @@
   'use strict';
   const root=document.body, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
   const fixed=matchMedia('(prefers-reduced-motion:reduce)');
-  const plain=matchMedia('(forced-colors:active), (prefers-reduced-transparency:reduce)');
+  const plain=matchMedia('(forced-colors:active), (prefers-reduced-transparency:reduce), (prefers-contrast:more)');
+  const isPlain=()=>plain.matches||document.documentElement.dataset.glass==='off';
   const menu=document.querySelector('#menu,#navOpen');
   const held=new WeakMap();
   // Use an independent text/track layer where SVG backdrop filters are
@@ -662,7 +663,7 @@
     if(selection&&!selection.isCollapsed&&selection.containsNode(node,true))return;
     const timer=setTimeout(()=>{
       pending=null;
-      if(!node.isConnected||active)return;
+      if(!node.isConnected||active||isPlain())return;
       active={id:e.pointerId,node,control:magnify(e)};
       root.classList.add('magnifying');
       if(node.setPointerCapture)try{node.setPointerCapture(e.pointerId)}catch{}
@@ -672,7 +673,7 @@
   document.addEventListener('pointerdown',e=>{
     cancelHold();
     if(!e.isPrimary){if(active?.control.reading)end({});return}
-    if(active||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    if(active||isPlain()||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     const t=e.target,link=t.closest('a,button'),group=link?.closest('.news-tabs,.sp-tabs');
     if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs')&&link!==menu)return;
     let control,node=t;
@@ -699,6 +700,8 @@
     if(e.cancelable&&active?.control.reading&&e.touches.length===1)e.preventDefault();
   },{capture:true,passive:false});
   window.addEventListener('pointerup',e=>end(e,true),true);
+  window.addEventListener('neway:glasschange',()=>{if(isPlain())end({})});
+  plain.addEventListener?.('change',()=>{if(isPlain())end({})});
   for(const ev of ['pointercancel','lostpointercapture','pagehide','resize','blur'])window.addEventListener(ev,e=>{
     if(ev==='blur'&&e.target!==window)return;
     if(ev==='lostpointercapture'&&e.target!==active?.node)return;
@@ -740,4 +743,30 @@
      else for(const el of record.addedNodes)if(el.nodeType===1&&el.namespaceURI==='http://www.w3.org/1999/xhtml')scan(el);
    }
  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['max','min','value','aria-valuetext']});
+})();
+
+// Under pointer/touch, move a small specular highlight across a real control.
+// Existing SVG displacement handles optical depth. No device motion permission.
+(()=>{
+ const query='#theme-dock .th-trigger,#field-shortcut,#orbit-button,.header-settings,.pocket-tabs .thumb-menu,.pocket-tabs a,.stage-icon,.badge,.glass-switch';
+ const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ let item,point,frame=0;
+ const clear=()=>{if(item){item.style.removeProperty('--glint-x');item.style.removeProperty('--glint-y')}item=null};
+ document.addEventListener('pointermove',e=>{
+   if(root.dataset.glass==='off'||reduce.matches)return clear();
+   const target=e.target instanceof Element?e.target.closest(query):null;
+   if(target!==item){clear();item=target}
+   if(!item)return;
+   point=[e.clientX,e.clientY];
+   if(!frame)frame=requestAnimationFrame(()=>{
+     frame=0;if(!item||!point)return;
+     const r=item.getBoundingClientRect();if(!r.width||!r.height)return;
+     item.style.setProperty('--glint-x',Math.max(0,Math.min(100,(point[0]-r.left)/r.width*100))+'%');
+     item.style.setProperty('--glint-y',Math.max(0,Math.min(100,(point[1]-r.top)/r.height*100))+'%');
+   });
+ },{passive:true});
+ document.addEventListener('pointerout',e=>{if(item&&!(e.relatedTarget instanceof Node&&item.contains(e.relatedTarget)))clear()},{passive:true});
+ window.addEventListener('neway:glasschange',clear);
+ window.addEventListener('blur',clear);
+ document.addEventListener('pointercancel',clear,{passive:true});
 })();
