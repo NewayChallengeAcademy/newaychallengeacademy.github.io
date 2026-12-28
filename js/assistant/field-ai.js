@@ -403,9 +403,25 @@
       scroll();
       const el=document.createElement("div");el.className="fai-reply";
       try {
+        // Exact exercises, including intentional misspellings, take priority.
+        const direct=kind==="question"&&exact(query,lessons,lang);
+        if(kind==="question"&&!direct){
+          const phrasing=window.NewayPhrasing?.prepare(query,lang);
+          if(phrasing?.notice)element(el,"p",phrasing.notice);
+          if(phrasing?.answer){
+            await pause(540);
+            if(dialog.open)element(el,"p",phrasing.answer);
+            return;
+          }
+          query=phrasing?.question||query;
+          if(window.NewayResearch?.explicit?.(query)){
+            await pause(540);
+            if(dialog.open)await extend(el,query,status);
+            return;
+          }
+        }
         let picked=active, searchQuery=query;
         if(kind==="question"){
-          const direct=exact(query,lessons,lang);
           const phrase=normalized(query).replace(/^please /,"").replace(/[, ]+please$/,"");
           const plate=plates?.topic(query,ctx);
           if(!confusion.test(phrase)&&!commands.some(([,test])=>test.test(phrase)))currentPlate=plate;

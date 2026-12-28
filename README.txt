@@ -19,6 +19,14 @@ Choose Play stories, then Simulations. Every grade and subject offered
 has 10 activities or more. See docs/Labs.md for the complete list.
 
 AI and voice
+Orbit and Book AI understand short greetings such as "hey what are doing".
+Try "good moring" or "what is photosyntesis?" to see a suggested correction
+and the reply together. Your own message stays as typed. Corrections work
+locally for common English mistakes. Exact lesson exercises keep their wording.
+Explicit search requests use approved terms and display the actual source.
+Google and Google AI Mode are not built into this download. Google results
+require a configured school search service. No sign-in details go in this ZIP.
+
 From the menu, open AI & voice. Load Phi-4-mini for questions the built-in
 helper cannot answer. The model is optional and downloads separately.
 For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,

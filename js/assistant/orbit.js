@@ -654,10 +654,13 @@
 
   byId("form").onsubmit = async (event) => {
     event.preventDefault();
-    const question = field.value.trim();
-    if (!question || request || !photo.ready || !audience || !chat.open) return;
+    const original = field.value.trim();
+    if (!original || request || !photo.ready || !audience || !chat.open) return;
     byId("photo-error").textContent = "";
     const image = photo.image;
+    // Preserve the submitted message for display and history. Never rewrite an attachment.
+    const phrasing = !image && window.NewayPhrasing?.prepare(original, window.NewayResearch?.langOf(original,context.subject));
+    const question = phrasing?.question || original;
     const saidGrade = question.match(/(?:\b(?:grade|class|kutaa)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|[1-9])(?:st|nd|rd|th)?\s*(?:grade|ኛ\s*ክፍል))/i);
     if (saidGrade) {
       grade.value = saidGrade[1] || saidGrade[2];
@@ -672,7 +675,7 @@
     const {signal} = controller;
     request = controller;
 
-    message("user", image ? "Photo attached · " + question : question);
+    message("user", image ? "Photo attached · " + original : original);
 
     const useTools = !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
     const waiting = message("thinking", "Thinking");
@@ -730,6 +733,8 @@
       if (audienceRestricted && /\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(question))
         throw Object.assign(Error("Please ask a safe school question. A trusted adult can help with sensitive topics."), {code:"SCHOOL_SAFETY"});
       if (!image) {
+        if(phrasing?.answer)return {answer:phrasing.answer,tool:"Orbit · Local"};
+        if(window.NewayResearch?.explicit?.(question))return {answer:"",tool:"Study help",needsAnswer:true};
         const needHelp=/still.{0,12}(?:confused|don.t|do not|unclear)|don.t understand|do not understand|explain again|(?:show|watch).{0,15}video|^video[.!? ]*$|አልገባኝ|አልተረዳሁ|hin hubanne|hin galle/i.test(question);
         const last=active?.messages?.filter(m=>m.role==="model").at(-1);
         if(needHelp){
@@ -840,8 +845,9 @@
         if (lab.atom) reply.atom=lab.atom[0];
       }
       if (!started) waiting.remove();
+      if(phrasing?.notice)reply.answer=phrasing.notice+"\n\n"+reply.answer;
       const audioReader=showReply(reply, started ? waiting : undefined);
-      remember(question, reply);
+      remember(original, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
         if (extras.localName()) audioReader.read();
         else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);

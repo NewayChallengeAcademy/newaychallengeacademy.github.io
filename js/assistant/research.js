@@ -24,8 +24,14 @@
   const langOf=(q,s='')=>/[\u1200-\u135a]|amharic/i.test(q)||/amharic|environmental science/i.test(s)?'am':
     /af[ao]+n\s*orom|\b(maal|maali|maalidha|akkam|eessa|maaliif|naaf ibsi)\b/i.test(q+' '+s)?'om':'en';
   const norm=x=>String(x||'').normalize('NFC').toLowerCase().replace(/[’]/g,"'").replace(/\s+/g,' ').trim();
+  // An explicit search uses the same public-term filter as automatic lookups.
+  // Do not use a local model's output as a substitute for a cited search result.
+  const searchStart=/^(?:(?:can you|could you|please)\s+)*(?:(?:use\s+)?google(?:\s+ai\s+mode)?(?:\s+(?:to\s+)?search)?|search(?:\s+(?:on|with))?(?:\s+google(?:\s+ai\s+mode)?)?|look up)(?:\s+for)?(?:\s*[:,]\s*|\s+)/i;
+  const searchEnd=/\s+(?:on|using|with)\s+google(?:\s+ai\s+mode)?[.?!]*$/i;
+  const explicit=q=>searchStart.test(norm(q))||searchEnd.test(norm(q));
   function plan(question,lang){
     let q=norm(question);
+    if(explicit(q))q=q.replace(searchStart,'').replace(searchEnd,'').trim();
     if(!q||q.length>180||/[<>{}@:/\\=]|\d[\d ().+-]{4,}\d|(?:www\.)|\b(i am|i live|my|me at|name is|school id|password|secret|private|email|phone|home address|account number|friend|classmate|diagnose|dose|symptoms|hurt|kill|adult|porn|suicide|drugs|betting)\b/i.test(q))return null;
     let intent=/\bcapital(?: city)?\b|ዋና ከተማ/.test(q)?'capital':/\b(population|how many people|inhabitants)\b/.test(q)?'population':
       /\b(chemical symbol|symbol for|symbol of)\b/.test(q)?'symbol':/\b(invented|inventor|discovered|discoverer)\b/.test(q)?'discovery':
@@ -168,6 +174,8 @@
   async function resolve({question,lang='en',context='',signal,status,skipAI=false}){
     if(!Object.hasOwn(words,lang))lang='en';
     const messages=words[lang],q=plan(question,lang);
+    const requested=explicit(question);
+    if(requested)skipAI=true;
     const factual=q&&['capital','symbol','population','birth','discovery','location'].includes(q.intent);
     const current=/\b(?:latest|current|today|right now|this week|this year|tonight)\b/i.test(question)&&!/electric current|current account/i.test(question);
     // Retry the configured provider on every eligible miss, even if an earlier
@@ -185,6 +193,10 @@
     if(q&&navigator.onLine!==false&&!signal?.aborted){
       status?.(messages[2]);
       const found=await search(q,signal);
+      if(found&&requested&&/\bgoogle\b/i.test(question)){
+        const message={en:'Google results weren’t available. I used the source linked below.',am:'የጉግል ውጤት ስላልተገኘ ከታች ያለውን ምንጭ ተጠቅሜአለሁ።',om:'Bu’aan Google hin argamne. Madda armaan gadii fayyadame.'};
+        return {...found,answer:found.answer+'\n\n'+message[lang]};
+      }
       if(found)return found;
     }
     if(factual&&!current&&!skipAI&&window.NewayPhi?.ready&&!signal?.aborted&&q.intent!=='population'){
@@ -192,9 +204,16 @@
       const answer=await window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,signal).catch(()=>null);
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
     }
-    return {tool:messages[1],answer:messages[0],sources:[]};
+    let answer=messages[0];
+    if(lang==='en'){
+      if(!q)answer=requested?'I can check approved school topics. Try a short term like “quasar” or a question like “What is the capital of Kenya?”':
+        'I’m not sure what you mean yet. Can you say it another way or give me an example?';
+      else if(navigator.onLine===false)answer='You’re offline. I couldn’t check “'+q.topic+'” online. Try again after you reconnect.';
+      else answer='I couldn’t confirm a source for “'+q.topic+'”. Can you add the subject or a sentence from your book?';
+    }
+    return {tool:messages[1],answer,sources:[]};
   }
-  window.NewayResearch=Object.freeze({resolve,uncertain,langOf,plan,enabled:true,
+  window.NewayResearch=Object.freeze({resolve,uncertain,langOf,plan,explicit,enabled:true,
     get provider(){
       if(window.newaySearchEndpoint||typeof window.fieldWebSearch==='function')return 'school';
       if(window.NewayQwen?.searchReady)return 'google';
