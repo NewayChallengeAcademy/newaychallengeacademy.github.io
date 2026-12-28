@@ -8,7 +8,7 @@ API_PATHS = ("/status", "/speak", "/api/web-search")
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1:8765"
-ORIGINS = {"http://" + HOST, "https://abenezerlambebo6-boop.github.io"}
+ORIGINS = {"http://" + HOST, "https://newaychallengeacademy.github.io"}
 MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 VOICES = ("Ryan", "Aiden", "Serena")
 guard = threading.Lock()
@@ -92,7 +92,7 @@ class Reader(SimpleHTTPRequestHandler):
         if f == ROOT: f = ROOT / "index.html"
         if not f.is_relative_to(ROOT) or not f.is_file(): return self.send_error(404)
         if f not in (ROOT/"voice"/"Search.txt", ROOT/"voice"/"Setup.txt") and f.relative_to(ROOT).parts[0] not in ("index.html","games.html","source.html",
-                "audio","css","data","docs","fonts","images","js","pages","README.txt"):
+                "audio","css","data","docs","fonts","images","js","pages","README.txt","neway-code.zip"):
             return self.send_error(404)
         return super().send_head()
 

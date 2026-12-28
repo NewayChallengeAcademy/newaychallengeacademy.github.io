@@ -106,8 +106,8 @@ your device as it changes. Your browser remembers the choice when it can.
 Hosting
 The ZIP contents are a static website. Upload the files inside the ZIP
 so index.html sits at the publishing root. No build step or API key is
-needed. The canonical links and sitemap use the existing project address
-https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/
+needed. The canonical links and sitemap use the planned school address
+https://newaychallengeacademy.github.io/
 If you change hosts, replace that address in the HTML, robots.txt and
 sitemap.xml. A project folder's robots.txt does not control other sites
 on the same host. Announcements link to the school's channel. The hosted
