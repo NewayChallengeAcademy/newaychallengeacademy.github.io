@@ -7,13 +7,76 @@
   const errorText = 'The voice pack could not start. Try again on a stable connection or use the device reader.';
   const modelFiles = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/';
   const say = (fn, ...args) => { try { fn?.(...args); } catch {} };
-  const packURL='https://huggingface.co/'+PACK+'/resolve/main/onnx/model_quantized.onnx';
   let tts, version=0;
-  async function cached() {
-    try {
-      const cache=await caches.open('transformers-cache');
-      return (await cache.keys()).some(key=>key.url===packURL);
-    } catch {return false}
+  const packKey='kokoro-82m-v1-q8';
+  const isPack=url=>url.startsWith('https://huggingface.co/'+PACK+'/resolve/')&&
+    /\/onnx\/model_(?:quantized|q8)\.onnx(?:[?#]|$)/i.test(url);
+  // Transformer builds can change their cache key or add a query string.
+  async function storedModel(){
+    try{
+      const names=typeof caches.keys==='function'?await caches.keys():[];
+      for(const name of new Set(['transformers-cache',...names.filter(n=>/transformers/i.test(n))])){
+        const cache=await caches.open(name);
+        const entry=(await cache.keys()).find(key=>isPack(key.url));
+        if(entry)return {cache,entry};
+      }
+    }catch{}
+    return null;
+  }
+  // Keep a private fallback only if the runtime did not retain its model.
+  // The file is a fixed, versioned public weight blob. No text is stored.
+  function modelDB(action,blob){
+    return new Promise((resolve,reject)=>{
+      const open=indexedDB.open('neway-voice-cache-v1',1);
+      open.onupgradeneeded=()=>open.result.createObjectStore('weights');
+      open.onerror=open.onblocked=()=>reject(Error('Storage unavailable'));
+      open.onsuccess=()=>{
+        const db=open.result;
+        try{
+          const tx=db.transaction('weights',action==='put'?'readwrite':'readonly');
+          const store=tx.objectStore('weights');
+          const request=action==='put'?store.put(blob,packKey):action==='has'?store.count(packKey):store.get(packKey);
+          tx.oncomplete=()=>resolve(request.result);
+          tx.onabort=tx.onerror=()=>reject(Error('Storage unavailable'));
+        }catch(error){reject(error)}finally{db.close()}
+      };
+    });
+  }
+  async function cached(){
+    if(await storedModel())return true;
+    return !!(await modelDB('has').catch(()=>false));
+  }
+
+  // Intercept weights only inside our dedicated worker. Never modify page
+  // networking. A missing cache on restore cannot trigger another download.
+  async function loadWorker(saved,progress){
+    const original=self.fetch;
+    let copy;
+    self.fetch=async(input,...args)=>{
+      const url=String(input?.url||input);
+      if(!isPack(url)){
+        if(saved&&/\.onnx(?:[?#]|$)/i.test(url))throw Error('Saved model missing');
+        return original.call(self,input,...args);
+      }
+      const cachedEntry=await storedModel();
+      if(cachedEntry){
+        const response=await cachedEntry.cache.match(cachedEntry.entry);
+        if(response?.ok)return response;
+      }
+      const blob=await modelDB('get').catch(()=>null);
+      if(blob?.size>50000000)return new Response(blob,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(blob.size)}});
+      if(saved)throw Error('Saved model missing');
+      const result=await original.call(self,input,...args);
+      if(result.ok)copy=result.clone().blob().catch(()=>null);
+      return result;
+    };
+    try{
+      await loadPack(progress);
+      if(copy&&!(await storedModel())){
+        const blob=await copy;
+        if(blob?.size>50000000)await modelDB('put',blob).catch(()=>{});
+      }
+    }finally{self.fetch=original}
   }
 
   // The browser build caches model files in Cache Storage, and the voice
@@ -72,17 +135,7 @@
     self.onmessage = async ({data:{id, kind, text, voice, speed, saved}}) => {
       try {
         if (kind === 'load') {
-          if (saved) {
-            // Guard only this private worker. If the browser evicted the model
-            // between the cache check and inference, never redownload it here.
-            const fetchFile=self.fetch.bind(self);
-            self.fetch=(input,...args)=>{
-              const url=String(input?.url||input);
-              if (/\.onnx(?:[?#]|$)/i.test(url))throw Error('Saved model missing');
-              return fetchFile(input,...args);
-            };
-          }
-          await loadPack((fraction,label) => self.postMessage({id,fraction,label}));
+          await loadWorker(saved,(fraction,label) => self.postMessage({id,fraction,label}));
           self.postMessage({id,ok:true});
         } else if (kind === 'generate') {
           const clip = await generate(text,voice,speed);
