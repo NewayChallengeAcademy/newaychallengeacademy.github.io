@@ -185,3 +185,185 @@
  :root body:not(.playing) #bar #profile{width:42px;min-width:42px}
  :root body:not(.playing) #bar .header-settings{width:42px;min-width:42px}
 }
+
+/* Aurora glass refresh: use the existing Neway contours and optical gesture
+   engine, keep the content and school brand independent of the material. */
+@media screen {
+ :root {
+   --aurora-solid:#f5f9fc;
+   --aurora-ink:#18344e;
+   --aurora-panel:rgba(245,251,252,.86);
+   --aurora-control:rgba(238,248,250,.63);
+   --aurora-inner:rgba(255,255,255,.72);
+   --aurora-outline:#8ca4b54d;
+   --aurora-rule:#647f9a35;
+   --aurora-glint:rgba(255,255,255,.77);
+   --aurora-sheen:radial-gradient(ellipse at var(--glint-x,18%) var(--glint-y,0%),var(--aurora-glint),transparent 68%);
+   --aurora-glaze:linear-gradient(145deg,#ffffff35,transparent 45%,#4596a61a);
+   --aurora-lift:inset 0 1px 1px #ffffffe6,inset 0 -1px 1px #54759040,0 5px 16px #17385729;
+   --aurora-green:#238451;
+ }
+ :root[data-theme=dark] {
+   --aurora-solid:#182b40;
+   --aurora-ink:#edf7ff;
+   --aurora-panel:rgba(17,34,51,.86);
+   --aurora-control:rgba(36,59,78,.66);
+   --aurora-inner:rgba(35,53,73,.76);
+   --aurora-outline:#b5d3e755;
+   --aurora-rule:#a7c7dd40;
+   --aurora-glint:rgba(168,223,240,.24);
+   --aurora-glaze:linear-gradient(145deg,#a6c7e82b,transparent 50%,#060d1f20);
+   --aurora-lift:inset 0 1px 1px #d5efff6b,inset 0 -1px 1px #071a2c9c,0 5px 17px #0010225c;
+   --aurora-green:#268b57;
+ }
+
+ /* Appearance controls are the same accessible switch as simulation settings. */
+ :root #theme-dock .th-glass-setting {
+   display:flex;align-items:center;justify-content:space-between;gap:8px;
+   min-height:52px;margin:5px 2px 0;padding:5px 8px;border-top:1px solid var(--aurora-rule);
+   font:650 14px/1.3 var(--ui);color:var(--aurora-ink);cursor:pointer;
+ }
+ :root #theme-dock .th-glass-setting:has(:disabled){cursor:default}
+ :root #theme-dock .th-glass-setting .glass-switch {flex-shrink:0}
+ :root #theme-dock .th-panel {max-height:min(370px,calc(100dvh - 100px - env(safe-area-inset-bottom)));overflow:auto}
+ /* The mobile header/dock is a top-level glass layer. Don't blur its children
+    again: the icon tiles catch highlights, not another backdrop sample. */
+ :root[data-glass=on][data-theme] body :is(#theme-dock .th-trigger,#field-shortcut,.header-settings) {
+   color:var(--aurora-ink);background:var(--aurora-sheen),var(--aurora-glaze),var(--aurora-control);
+   border-color:var(--aurora-outline);box-shadow:var(--aurora-lift);
+ }
+ :root[data-glass=on] #theme-dock .th-panel {
+   background:var(--aurora-glaze),var(--aurora-panel);color:var(--aurora-ink);
+   border:1px solid var(--aurora-outline);box-shadow:var(--aurora-lift),0 14px 30px #13294720;
+   -webkit-backdrop-filter:blur(24px) saturate(148%);backdrop-filter:blur(24px) saturate(148%);
+ }
+ :root[data-glass=on] #theme-dock .th-badge {
+   border-radius:22.45%;corner-shape:superellipse(1.77747);
+   background:linear-gradient(145deg,#d5f7de,#c7e1f0b8);color:#145b51;
+   box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #2478584d;
+ }
+ :root[data-glass=on][data-theme=dark] #theme-dock .th-badge {
+   background:linear-gradient(145deg,#406966,#29465f);color:#e0fff4;
+   box-shadow:inset 0 1px 1px #b4e8dc66,inset 0 -1px 1px #061b2e80;
+ }
+ :root :is(.stage-icon,.badge,.ns-icon,.nl-mark,.th-badge,.orbit-top button,
+    .fn-bar button,.drawer-heading button,.icon,.nl-close,.nl-play,.pocket-tabs a svg,.pocket-tabs .thumb-menu svg) {
+   border-radius:22.45%;corner-shape:superellipse(1.77747);
+ }
+ :root[data-glass=on] :is(.stage-icon,.badge,.ns-icon,.nl-mark,.orbit-top button,
+    .fn-bar button,.drawer-heading button,.icon,.nl-close,.nl-play) {
+   background-image:var(--aurora-sheen),var(--aurora-glaze);
+   box-shadow:inset 0 1px 1px var(--aurora-glint),inset 0 -1px 1px var(--aurora-rule),0 2px 5px #1939511c;
+ }
+ :root[data-glass=on] #orbit-button {
+   /* Keep the original Orbit symbol. Give its existing blue shell a layered
+      tint instead of a flat fill, without drawing a replacement logo. */
+   background:radial-gradient(ellipse at var(--glint-x,18%) var(--glint-y,0%),#bbf8ff95,transparent 70%),
+      linear-gradient(135deg,#3e7ccdda,#16458ee0);
+   border-color:#c3f3ff7d;box-shadow:var(--aurora-lift);
+ }
+ :root[data-glass=on] #orbit-button img {mix-blend-mode:normal;filter:none}
+ :root[data-glass=on] .glass-switch::before {
+   background:linear-gradient(150deg,#ffffff42,transparent 52%,#1b405426),#788b9b;
+   box-shadow:inset 0 1px 1px #fff8,inset 0 -1px 2px #0e2c4f45,0 1px 4px #14273b18;
+ }
+ :root[data-glass=on] .glass-switch:has(:checked):not(.preview-off)::before,
+ :root[data-glass=on] .glass-switch.preview-on::before {
+   background:var(--aurora-sheen),linear-gradient(145deg,#69c590a8,transparent 65%,#145e4c80),var(--aurora-green);
+ }
+ :root[data-glass=on] .glass-switch:not(.lifted)>span {
+   background:linear-gradient(145deg,#fff,#e6f7f0);
+   box-shadow:0 2px 6px #12312845,inset 0 1px 1px #fff,inset 0 -1px 1px #7eb4a65e;
+ }
+ :root[data-glass=on] .glass-switch.lifted>span {
+   background-image:var(--aurora-sheen),var(--glass-skin);
+ }
+
+ /* One optical sheet in Notes; the text remains high-contrast and editable.
+    Keep the vault and the existing local note storage untouched. */
+ :root[data-glass=on][data-theme] #field-notes-drawer {
+   --ink:var(--aurora-ink);--fn-line:var(--aurora-rule);
+   background:var(--aurora-glaze),var(--aurora-panel);
+   color:var(--aurora-ink);border:1px solid var(--aurora-outline);box-shadow:var(--aurora-lift),-16px 0 45px #122a4930;
+   -webkit-backdrop-filter:blur(25px) saturate(145%);backdrop-filter:blur(25px) saturate(145%);
+ }
+ :root[data-glass=on][data-theme] #field-notes-drawer::backdrop {background:#0c203c29;backdrop-filter:none}
+ :root[data-glass=on][data-theme] #field-notes-drawer .fn-bar {
+   background:transparent;color:var(--aurora-ink);border-bottom:1px solid var(--aurora-rule);
+ }
+ :root[data-glass=on][data-theme] #field-notes-drawer .fn-bar button {
+   color:var(--aurora-ink);background:var(--aurora-inner);border-color:var(--aurora-outline);
+ }
+ :root[data-glass=on][data-theme] #field-notes-drawer :is(.nv-card,.fn-paper) {
+   background:var(--aurora-inner);border-color:var(--aurora-rule);box-shadow:none;backdrop-filter:none;
+ }
+ :root[data-glass=on] #field-notes-drawer [data-fn=title],:root[data-glass=on] #study-notes #nt-title {background:transparent}
+ :root[data-glass=on][data-theme] #field-notes-drawer [data-fn=body] {
+   background:repeating-linear-gradient(transparent 0 26px,var(--aurora-rule) 26px 27px);
+ }
+ :root[data-glass=on][data-theme] #study-notes .nt-grid section {
+   background:var(--aurora-glaze),var(--aurora-panel);border-color:var(--aurora-rule);box-shadow:var(--aurora-lift);
+ }
+ :root[data-glass=on][data-theme] #study-notes #nt-body {
+   background:repeating-linear-gradient(transparent 0 calc(1.8em - 1px),var(--aurora-rule) calc(1.8em - 1px) 1.8em) local;
+ }
+ :root[data-glass=on][data-theme] #notes-panel {background:var(--aurora-panel);border-color:var(--aurora-rule)}
+ @media(max-width:839px) {
+   :root[data-glass=on] body .pocket-tabs :is(a,button) svg {
+     box-sizing:content-box;width:20px;height:20px;padding:3px;
+     background:var(--aurora-sheen),var(--aurora-glaze),var(--aurora-control);
+     box-shadow:inset 0 1px 1px var(--aurora-glint),inset 0 -1px 1px var(--aurora-rule);
+     filter:none;
+   }
+   :root[data-glass=on] body .header .navigation :is(#theme-dock .th-trigger,#field-shortcut,.header-settings,#orbit-button),
+   :root[data-glass=on] body .pocket-tabs .nav-lens {
+      -webkit-backdrop-filter:none;backdrop-filter:none;
+   }
+   :root[data-glass=on] body .pocket-tabs>.thumb-menu:is(#menu,#navOpen) {
+     background:transparent;box-shadow:none;
+   }
+   :root[data-glass=on] body .pocket-tabs>.thumb-menu:is(#menu,#navOpen) svg {
+     background:var(--aurora-sheen),var(--aurora-glaze),var(--aurora-control);
+   }
+ }
+ @media(prefers-reduced-motion:no-preference) {
+   :root[data-glass=on] #theme-dock .th-panel:not([hidden]) {animation:aurora-expand .2s cubic-bezier(.22,.8,.27,1);transform-origin:bottom center}
+   @media(max-width:839px){:root[data-glass=on] #theme-dock .th-panel:not([hidden]){transform-origin:top center}}
+   @keyframes aurora-expand{from{opacity:0;transform:scale(.95) translateY(4px)}to{opacity:1;transform:none}}
+ }
+ @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+   :root[data-glass=on][data-theme] :is(#field-notes-drawer,#theme-dock .th-panel,#theme-dock .th-trigger,#field-shortcut,.header-settings) {background-color:var(--aurora-solid)}
+ }
+ /* No transparency requested: quiet, opaque chrome with the same positions,
+    native interactions and rounded silhouettes. Keep the on/off color. */
+ :root[data-glass=off] {
+   --pane:#f5f9fc;--paper-fog:#f5f9fc;--panel:#f5f9fc;--hover-fog:#f5f9fc;
+   --rail:#e2eaf2;--lens:#fff;--frost-key:#e4ebf4;--dock-tint:#f5f9fc;--dock-base:#fff;
+ }
+ :root[data-glass=off][data-theme=dark] {
+   --pane:#182b40;--paper-fog:#182b40;--panel:#182b40;--hover-fog:#263d54;
+   --rail:#20354c;--lens:#35506e;--frost-key:#28405d;--dock-tint:#182b40;--dock-base:#35506e;
+ }
+ :root[data-glass=off][data-theme] body :is(.header,#bar:not(.playing *),.school-tabs,.pocket-tabs,.nav-lens,
+    .header-settings,#theme-dock .th-trigger,#theme-dock .th-panel,#field-shortcut,#orbit-button,
+    #field-notes-drawer,#school-menu,#side,#school-greeting,.sp-tabs,.sp-controls,.news-tabs,.orbit-toolbar,
+    #orbit-rail,.filters,.quiz-setup,.discovery-tile,.glass-switch>span,.orbit-capsule) {
+   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+ }
+ :root[data-glass=off] :is(#theme-dock .th-trigger,#field-shortcut,.header-settings,#theme-dock .th-panel) {
+   background:var(--aurora-solid)!important;box-shadow:none!important;
+ }
+ :root[data-glass=off] body .pocket-tabs {background:var(--aurora-solid)}
+ :root[data-glass=off] .index-body .discovery-tile {background:var(--tile-light)}
+ :root[data-glass=off] .liquid-object {display:none!important}
+ :root[data-glass=off] .glass-switch>span {background:#fff;box-shadow:0 1px 3px #18314738}
+ :root[data-glass=off] .glass-switch::before {background:#788b9b}
+ :root[data-glass=off] .glass-switch:has(:checked)::before {background:var(--aurora-green)}
+ :root[data-glass=off] .pocket-tabs .nav-lens::before,:root[data-glass=off] .glass-switch>span::after {display:none}
+ :root[data-glass=off] body :is(#theme-dock .th-trigger,#field-shortcut):active {scale:1}
+ :root[data-glass=off] :is(#field-notes-drawer,#school-menu,#side,#school-greeting)::backdrop {backdrop-filter:none}
+ @media(forced-colors:active) {
+   :root[data-glass=off] .glass-switch::before {background:GrayText}
+   :root[data-glass=off] .glass-switch:has(:checked)::before {background:Highlight}
+ }
+}
