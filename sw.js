@@ -1,4 +1,4 @@
-const CACHE='neway-shell-12803a54f277c123';
+const CACHE='neway-shell-f89eec7f1a937ce8';
 const FILES={
  "audio/quick/THIRD-PARTY.txt": "sha256-KyJjSSTxh6jO6Vte8Eje4TzWRKxWhQGYeBiWP2rvAWE=",
  "audio/quick/engine.js": "sha256-w8YYR6EEuzGmkUuQJgChADgJqt25PtPO3qG4tM0Qcxg=",
@@ -376,6 +376,17 @@ const mime={html:'text/html',js:'text/javascript',mjs:'text/javascript',css:'tex
 function optional(path){
   return /^(audio\/|images\/(?!icons\/app-)|js\/ocr\/(?:english[12]|engine|wasm1)\.js$|js\/note-ink\/(?:words|weights)\.js$)/.test(path);
 }
+// The news gallery ships each photo in a JPEG and a high-resolution WebP.
+// If the legacy JPEG is unavailable, reuse that same verified school photo.
+// A different event, crop or unrelated placeholder is never substituted.
+async function galleryCopy(cache,name){
+ const match=/^images\/(?:news\/)?([a-z0-9-]+)\.jpg$/.exec(name);
+ if(!match)return;
+ const original='images/clear/'+match[1]+'.webp';
+ if(!Object.hasOwn(FILES,original))return;
+ const photo=await cache.match(urlFor(original));
+ if(photo?.ok&&photo.headers.get('Content-Type')?.split(';')[0]==='image/webp')return photo;
+}
 async function announce(percent,missing=''){
  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
  for(const item of windows)item.postMessage({kind:'neway-cache',percent,missing});
@@ -451,7 +462,10 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    const todo=failures;
    failures=[];
    for(const name of todo){
-     try{await put(name,await download(urlFor(name),FILES[name]))}catch{failures.push(name)}
+     try{
+       const copy=await galleryCopy(store,name);
+       await put(name,copy||await download(urlFor(name),FILES[name]));
+     }catch{failures.push(name)}
    }
  }
  const critical=failures.filter(p=>!optional(p));
@@ -471,7 +485,11 @@ function status(retry){
    const keys=new Set((await cache.keys()).map(r=>r.url));
    const missing=Array.from(assets.keys()).filter(url=>!keys.has(url));
    if(retry)for(const url of missing.slice(0,10)){
-     try{await cache.put(url,await download(url,assets.get(url)));keys.add(url)}catch{}
+     try{
+       const copy=await galleryCopy(cache,url.slice(base.length));
+       await cache.put(url,copy||await download(url,assets.get(url)));
+       keys.add(url);
+     }catch{}
    }
    const remaining=missing.filter(url=>!keys.has(url)).map(url=>url.slice(base.length));
    const core=remaining.some(p=>!optional(p));
@@ -497,7 +515,7 @@ self.addEventListener('fetch',event=>{
    const cache=await caches.open(CACHE);
    const stored=await cache.match(key);
    if(stored)return stored;
-   const res=await download(key,assets.get(key));
+   const res=await galleryCopy(cache,key.slice(base.length))||await download(key,assets.get(key));
    await cache.put(key,res.clone());return res;
  })());
 });
