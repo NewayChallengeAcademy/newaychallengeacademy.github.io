@@ -1,6 +1,10 @@
 ORBIT ENGLISH VOICES | Credits and licenses
 ============================================
 
+The welcome recording was rendered with Kokoro-82M v1.0, af_heart.
+https://huggingface.co/hexgrad/Kokoro-82M
+The model is not bundled in this folder.
+
 Kitten TTS Nano v0.8 int8 by KittenML • Apache 2.0
 https://huggingface.co/KittenML/kitten-tts-nano-0.8-int8
 Model, voices, config. Built on the StyleTTS 2 architecture.

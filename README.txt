@@ -9,6 +9,16 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
+Using the glass controls
+On a phone, tap Menu to navigate. Hold and drag Menu over a word to
+magnify it, then release. On desktop, drag down from a navigation tab
+to use the same lens. Slide sideways between tabs to choose a page.
+Open Study tools and choose Focus & labs. Drag Height to set the release height.
+Tap or slide Distance marks to show how far each ball has fallen.
+The glass also follows the handle in Circle lab. Arrow keys still
+adjust the sliders and Space toggles a focused switch.
+Effects vary by browser and accessibility settings.
+
 Finding things
 The settings gear in the top corner opens the full AI & voice page.
 Open School life for News & events and the campus gallery. Choose Practice under a Library book
@@ -91,8 +101,8 @@ devices with limited memory.
 
 Welcome and Live Voice
 Choose Enter website to hear a short neural welcome. Close skips the
-greeting. Listen lets you hear it first. The greeting uses a bundled
-audio clip and needs no model download or microphone permission.
+greeting. Listen lets you hear it first. The bundled recording uses Kokoro Heart.
+It needs no model download or microphone permission.
 
 Orbit Quick is the default English neural voice. It comes with the ZIP.
 On the web, approximately 20 MB of compressed school assets load automatically.

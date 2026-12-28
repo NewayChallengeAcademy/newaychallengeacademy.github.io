@@ -43,7 +43,7 @@
     if (!old) return;
     lens.classList.add('flowing');
     animation = lens.animate([{...old,scale:'1 1'},
-      {scale:'1.13 .92',offset:.42},{scale:'.985 1.035',offset:.82},
+      {scale:'1.31 1.26',offset:.32},{scale:'.98 .97',offset:.79},
       {transform:next,width:width+'px',scale:'1 1'}],
       {duration:425,easing:'cubic-bezier(.22,.75,.25,1)',id:'selection-slide'});
     animation.onfinish=()=>lens.classList.remove('flowing');
@@ -55,7 +55,7 @@
   } else reset();
   function select(e) {
     const a = e.target.closest('a');
-    if (wide.matches && a && target !== a && e.pointerType !== 'touch') place(a, true);
+    if (!nav.classList.contains('selecting') && wide.matches && a && target !== a && e.pointerType !== 'touch') place(a, true);
   }
   nav.addEventListener('pointerover', select);
   nav.addEventListener('focusin', select);
@@ -105,70 +105,411 @@
      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)sheet.close();
    });
  }
- // Scroll and dragging are native. Only the pressed appearance changes.
- const release=()=>document.querySelectorAll('.range-held').forEach(el=>el.classList.remove('range-held'));
- document.addEventListener('pointerdown',e=>{
-   if(e.target.matches('input[type="range"]')&&e.isPrimary)e.target.classList.add('range-held');
- },true);
- for(const ev of ['pointerup','pointercancel','blur'])window.addEventListener(ev,release,true);
+})();
 
- // Shared, static optical maps. The pixel shift increases towards the
- // perimeter then returns to zero at the rim. Text and symbols paint last.
- if(!window.CSS?.supports('backdrop-filter','url(#rim-wide)'))return;
- function mount(){
-  if(document.getElementById('rim-wide'))return;
+// Red and green store the horizontal and vertical sample offsets. The flat
+// middle and steep curved lip are separate, so letters grow most at the rim.
+(() => {
+  'use strict';
+  if (!window.CSS?.supports('backdrop-filter','url(#rim-wide)') ||
+      matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce)').matches) return;
   const add=(parent,type,props)=>{
-   const el=document.createElementNS('http://www.w3.org/2000/svg',type);
-   for(const [name,value] of Object.entries(props))el.setAttribute(name,value);
-   parent.append(el);return el;
+    const el=document.createElementNS('http://www.w3.org/2000/svg',type);
+    for(const [name,value] of Object.entries(props))el.setAttribute(name,value);
+    parent.append(el);return el;
   };
   const svg=add(document.body,'svg',{width:0,height:0,'aria-hidden':true,style:'position:fixed;pointer-events:none'});
   const defs=add(svg,'defs',{});
-  const maps={};
-  for(const [id,w,h,scale] of [['rim-wide',208,104,28],['rim-key',112,112,21],['rim-tab',208,104,21],['rim-slide',128,92,12]]){
-   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
-   const ctx=canvas.getContext('2d');if(!ctx)return;
-   const pixels=ctx.createImageData(w,h);
-   for(let i=0;i<w*h;i++){
-     const x=i%w+.5-w/2,y=Math.floor(i/w)+.5-h/2;
-     const dx=x-Math.max((h-w)/2,Math.min((w-h)/2,x));
-     const r=Math.hypot(dx,y);
-     const t=Math.max(0,Math.min(1,(h*.5-r)/(h*.29)));
-     const power=-126*Math.sin(Math.PI*t)/(r||1);
-     const j=i*4;
-     pixels.data[j]=128+dx*power;pixels.data[j+1]=128+y*power;pixels.data[j+3]=255;
-   }
-   const filter=add(defs,'filter',{id,x:0,y:0,filterUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
-   ctx.putImageData(pixels,0,0);
-   const im=add(filter,'feImage',{href:canvas.toDataURL(),preserveAspectRatio:'none',result:'slope'});
-   // SVG percentages on filter images may resolve to the page viewport.
-   // Give the image the actual backdrop bounds in CSS pixels.
-   maps[id]=(width,height)=>{
-     for(const node of [filter,im]){node.setAttribute('width',width);node.setAttribute('height',height)}
-   };
-   maps[id](w/2,h/2);
-   add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'slope',scale,xChannelSelector:'R',yChannelSelector:'G'});
+  function glass(tag,prop,w,h,zoom,lip,flare){
+    // Draw at double resolution, then map the field into local CSS pixels.
+    const c=document.createElement('canvas');
+    c.width=w*2;c.height=h*2;
+    const ctx=c.getContext('2d');
+    if(!ctx)return;
+    const map=ctx.createImageData(c.width,c.height);
+    const span=Math.max(0,(w-h)*.5),R=h*.5;
+    const reach=Math.max(w*.5*zoom+R*lip,R*(zoom+flare))+.5;
+    for(let j=0,n=0;j<c.height;j++){
+      const y=(j+.5)*.5-R;
+      for(let i=0;i<c.width;i++,n+=4){
+        const x=(i+.5)*.5-w*.5;
+        const dx=x-Math.max(-span,Math.min(span,x));
+        const u2=Math.min(1,(dx*dx+y*y)/(R*R));
+        const edge=u2*u2*u2;
+        const lateral=tag==='slide'?Math.pow(Math.abs(dx/R),2.8):1;
+        // The field is continuous around the semicircular ends. The
+        // vertical component wraps a horizontal line up both side walls.
+        map.data[n]=127.5-127.5*(x*zoom+dx*lip*edge)/reach;
+        map.data[n+1]=127.5-127.5*y*(zoom+flare*edge*u2*lateral)/reach;
+        map.data[n+3]=255;
+      }
+    }
+    ctx.putImageData(map,0,0);
+    const id='rim-'+tag;
+    const filter=add(defs,'filter',{id,x:0,y:0,filterUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
+    const field=add(filter,'feImage',{href:c.toDataURL(),preserveAspectRatio:'none',result:'slope'});
+    const resize=(width,height)=>{
+      for(const node of [filter,field]){
+        node.setAttribute('width',width);node.setAttribute('height',height);
+      }
+    };
+    resize(w,h);
+    add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'slope',scale:2*reach,xChannelSelector:'R',yChannelSelector:'G'});
+    if(['loupe','press','slide','switch'].includes(tag))add(filter,'feGaussianBlur',{stdDeviation:tag==='switch'?.42:.32});
+    document.documentElement.style.setProperty(prop,'url("#'+id+'")');
+    return resize;
   }
-  const fit=(id,el)=>{
-    if(!el)return;
-    const update=()=>{if(el.offsetWidth)maps[id](el.offsetWidth,el.offsetHeight)};
-    update();
-    if(window.ResizeObserver)new ResizeObserver(update).observe(el);
+  try{
+    glass('key','--bend-key',46,46,.07,.34,.58);
+    const button=document.querySelector('#menu,#navOpen');
+    if(button){
+      const normal=glass('wide','--bend',105,50,.10,.285,.56);
+      const active=glass('loupe','--bend-loupe',148,86,.20,.19,.49);
+      const fit=()=>{
+        normal?.(innerWidth<360?54:105,50);
+        active?.(innerWidth<360?128:148,86);
+      };
+      fit();window.addEventListener('resize',fit,{passive:true});
+    }
+    const nav=document.querySelector('.nav-lens');
+    if(nav){
+      const fit=glass('tab','--bend-tab',98,40,.027,.18,.67);
+      const update=()=>{if(nav.offsetWidth)fit?.(nav.offsetWidth,nav.offsetHeight)};
+      update();
+      if(window.ResizeObserver)new ResizeObserver(update).observe(nav);
+    }
+    glass('slide','--bend-slide',54,35,.015,.18,1.75);
+    glass('switch','--bend-switch',66,42,-.04,.13,.13);
+    const fitPress=glass('press','--bend-press',132,54,.025,.18,.71);
+    document.addEventListener('glass-size',e=>fitPress?.(e.detail.w,e.detail.h));
+  }catch{} // Simple frosted controls still work if a browser blocks canvas.
+})();
+
+// One overlay per active gesture. Native inputs retain their own keyboard,
+// focus, horizontal tracking and input events. A cancelled gesture never
+// leaves a hidden thumb behind.
+(() => {
+  'use strict';
+  const root=document.body, clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+  const fixed=matchMedia('(prefers-reduced-motion:reduce)');
+  const plain=matchMedia('(forced-colors:active), (prefers-reduced-transparency:reduce)');
+  const menu=document.querySelector('#menu,#navOpen');
+  const held=new WeakMap();
+  // Use an independent text/track layer where SVG backdrop filters are
+  // missing or parsed without being composited by the browser.
+  const portable=!document.documentElement.style.getPropertyValue('--bend-slide')||!CSS.supports('selector(:-webkit-any(a))')||CSS.supports('-webkit-touch-callout','none');
+  if(portable)root.classList.add('portable-glass');
+  const sheet=(kind,parent)=>{
+    const el=document.createElement('span');
+    el.className='liquid-object '+kind;
+    el.setAttribute('aria-hidden','true');
+    parent.append(el);
+    return el;
   };
-  if(button){
-    const menuFit=()=>maps['rim-wide'](innerWidth<360?54:105,50);
-    menuFit();window.addEventListener('resize',menuFit,{passive:true});
+  function move(el,x,y){
+    const pixel=v=>Math.round(v*devicePixelRatio)/devicePixelRatio;
+    el.style.transform='translate3d('+pixel(x)+'px,'+pixel(y)+'px,0) translate(-50%,-50%)';
   }
-  fit('rim-tab',document.querySelector('.nav-lens'));
-  maps['rim-key'](46,46);
-  maps['rim-slide'](32,23);
-  document.documentElement.style.setProperty('--bend-tab','url("#rim-tab")');
-  document.documentElement.style.setProperty('--bend-slide','url("#rim-slide")');
-  // Resolve SVG fragments in the current document, not relative to the stylesheet.
-  document.documentElement.style.setProperty('--bend','url("#rim-wide")');
-  document.documentElement.style.setProperty('--bend-key','url("#rim-key")');
- }
- try{mount()}catch{} // Native frosted blur remains available without SVG filters.
+  function retire(el,done){
+    el.classList.add('setting');
+    const end=()=>{el.remove();done?.()};
+    if(fixed.matches)end();else setTimeout(end,195);
+  }
+  function measureSlider(input){
+    const box=input.getBoundingClientRect(), min=Number(input.min||0), max=Number(input.max||100);
+    const portion=clamp((input.valueAsNumber-min)/(max-min||1),0,1);
+    const x=17+portion*(box.width-34);
+    return {x:box.left+(getComputedStyle(input).direction==='rtl'?box.width-x:x),y:box.top+box.height/2};
+  }
+  function slider(input){
+    held.get(input)?.remove();
+    const el=sheet('track-lens',input.closest('dialog[open]')||root);
+    input.classList.add('lens-grab');held.set(input,el);
+    const position=()=>{const {x,y}=measureSlider(input);move(el,x,y)};
+    position();
+    input.addEventListener('input',position);
+    window.addEventListener('scroll',position,true);
+    return {
+      move:position,
+      end(){
+        input.removeEventListener('input',position);
+        window.removeEventListener('scroll',position,true);
+        position();
+        retire(el,()=>{
+          if(held.get(input)===el){input.classList.remove('lens-grab');held.delete(input)}
+        });
+      }
+    };
+  }
+  // The circle diagram replaces its SVG content as the radius changes.
+  // Follow the mathematical handle after that redraw, even on diagonal drags.
+  function circle(frame){
+    const el=sheet('circle-lens',frame.closest('dialog[open]')||root);
+    let tick;
+    const align=()=>{
+      const handle=frame.querySelector('circle[fill="#ffbc42"]');
+      if(!handle)return;
+      const b=handle.getBoundingClientRect();
+      move(el,b.left+b.width/2,b.top+b.height/2);
+    };
+    const schedule=()=>{cancelAnimationFrame(tick);tick=requestAnimationFrame(align)};
+    frame.classList.add('liquid-drag');align();schedule();
+    return {move:schedule,end(){
+      cancelAnimationFrame(tick);align();frame.classList.remove('liquid-drag');retire(el);
+    }};
+  }
+  // Holding the phone menu lifts a clear reading lens. A tap still opens
+  // the ordinary drawer. A drag works as a magnifier and returns on release.
+  function magnify(e,button){
+    const start=button.getBoundingClientRect();
+    const el=sheet('reading-lens',root);
+    const ox=start.left+start.width/2,oy=start.top+start.height/2;
+    const draw=portable?inkLens(el):null;
+    move(el,ox,oy);draw?.(ox,oy);button.classList.add('reading');
+    let dragged=false;
+    const position=p=>{
+      const dx=p.clientX-e.clientX,dy=p.clientY-e.clientY;
+      if(!dragged && Math.hypot(dx,dy)<5)return;
+      dragged=true;
+      const x=clamp(ox+dx,el.offsetWidth/2+3,innerWidth-el.offsetWidth/2-3);
+      const y=clamp(oy+dy,46,innerHeight-46);
+      move(el,x,y);
+      draw?.(x,y);
+    };
+    return {
+      move:position,
+      end(p,ok){
+        if(ok&&dragged)guardClick(button);
+        el.classList.add('returning');
+        move(el,ox,oy);
+        button.classList.remove('reading');
+        retire(el);
+      }
+    };
+  }
+  function guardClick(node){
+    const block=e=>{
+      if(!e.detail)return;
+      e.preventDefault();e.stopImmediatePropagation();
+      node.removeEventListener('click',block,true);
+    };
+    node.addEventListener('click',block,true);
+    const release=()=>{
+      node.removeEventListener('click',block,true);
+      window.removeEventListener('pointerdown',release,true);
+    };
+    window.addEventListener('pointerdown',release,true);
+    setTimeout(release,350);
+  }
+  // Keep the native checkbox. Dragging continuously previews a position,
+  // then commits exactly once. A short tap uses the standard click event.
+  function toggle(e,input){
+    const track=input.closest('.glass-switch');
+    const start=input.checked?1:0;
+    let preview=start,moved=false;
+    const marble=track.querySelector("span");marble.classList.remove("settling");
+    track.classList.add('lifted');
+    const position=p=>{
+      const dx=p.clientX-e.clientX;
+      if(!moved&&Math.abs(dx)<4)return;
+      moved=true;preview=clamp(start+dx/23.4,0,1);
+      track.style.setProperty('--sweep',preview);
+      track.classList.toggle('preview-on',preview>=.5);
+      track.classList.toggle('preview-off',preview<.5);
+    };
+    return {
+      move:position,
+      end(p,ok){
+        if(ok&&moved){
+          guardClick(input);
+          if(input.checked!==(preview>=.5))input.click();
+        }
+        track.classList.remove('lifted','preview-on','preview-off');
+        track.style.removeProperty('--sweep');
+        marble.classList.add("settling");
+      }
+    };
+  }
+  // Drag over adjacent destinations without changing page until release.
+  function scrub(e,link,group){
+    const targets=[...group.querySelectorAll('a,button')].filter(a=>a.offsetWidth&&!a.disabled);
+    const start=link.getBoundingClientRect();
+    const el=sheet('select-lens',root);
+    const w=Math.round(start.width*1.37),h=Math.round(start.height*1.35);
+    el.style.width=w+'px';el.style.height=h+'px';
+    document.dispatchEvent(new CustomEvent('glass-size',{detail:{w,h}}));
+    const draw=group.matches('.school-tabs,.news-tabs')?inkLens(el,targets):null;
+    let reader=null;
+    const horizontal=targets.every(a=>Math.abs(a.getBoundingClientRect().top-start.top)<4);
+    group.classList.add('selecting');
+    const range=group.getBoundingClientRect();
+    let moved=false,destination=link;
+    const cx=start.x+start.width/2,cy=start.y+start.height/2;
+    function position(p){
+      const dx=p.clientX-e.clientX,dy=p.clientY-e.clientY;
+      if(Math.hypot(dx,dy)>5)moved=true;
+      // Pull down from the desktop rail to read a word through the lens.
+      if(!reader&&group.matches('.school-tabs')&&p.clientY>range.bottom+24){
+        reader=magnify(e,link);
+        el.remove();group.classList.remove('selecting');
+      }
+      if(reader){reader.move(p);return}
+      const x=clamp(cx+dx,range.left+start.width*.35,range.right-start.width*.35);
+      const y=horizontal?cy:clamp(cy+dy,range.top+start.height/2,range.bottom-start.height/2);
+      move(el,x,y);draw?.(x,y);
+      if(moved){
+        destination=null;
+        for(const a of targets){
+          const b=a.getBoundingClientRect();
+          if(p.clientX>=b.left-2&&p.clientX<=b.right+2&&p.clientY>=b.top-4&&p.clientY<=b.bottom+4){
+            destination=a;break;
+          }
+        }
+      }
+    }
+    position(e);
+    return {
+      move:position,
+      end(p,ok){
+        if(ok)position(p);
+        if(reader){reader.end(p,ok);return}
+        group.classList.remove('selecting');
+        retire(el);
+        if(moved&&ok){
+          guardClick(group);
+          destination?.click();
+        }
+      }
+    };
+  }
+  // A small continuous resampling field keeps the letters smooth at the
+  // rim, including in browsers which accept url() but skip backdrop SVG.
+  // Only the content under this one gesture is drawn. No page screenshot,
+  // form values, notes or document copies are collected or persisted.
+  function inkLens(el,links){
+    const c=document.createElement('canvas'),src=document.createElement('canvas');
+    const w=el.offsetWidth,h=el.offsetHeight,scale=devicePixelRatio>1.5 && w*h<15000 ? 3 : 2,W=w*scale,H=h*scale;
+    if(!w||!h||w*h>32000)return;
+    c.width=src.width=W;c.height=src.height=H;
+    const out=c.getContext('2d'),ctx=src.getContext('2d',{willReadFrequently:true});
+    if(!ctx||!out)return;
+    const pixels=out.createImageData(W,H),dest=pixels.data;
+    const lookup=new Float32Array(2*W*H);
+    const r=H/2,span=Math.max(0,W/2-r),zoom=links ? .024 : .2;
+    // Each output pixel gathers ink from the source. Use continuous
+    // coordinates at the rim so thin letter strokes never snap by a pixel.
+    for(let y=0,i=0;y<H;y++){
+      const dy=y+.5-r;
+      for(let x=0;x<W;x++){
+        const dx=x+.5-W*.5,nx=dx-clamp(dx,-span,span);
+        const d=clamp((nx*nx+dy*dy)/(r*r),0,1);
+        const lip=d*d*d;
+        lookup[i++]=clamp(x-zoom*dx-nx*.18*lip,0,W-1.001);
+        lookup[i++]=clamp(y-dy*(zoom+(links ? .72 : .49)*lip),0,H-1.001);
+      }
+    }
+    ctx.scale(scale,scale);
+    ctx.textBaseline='middle';
+    el.append(c);
+    const night=document.documentElement.dataset.theme==='dark';
+    const color=links?(night?'#b6dcff':'#114cb5'):(night?'#eff6ff':'#141b25');
+    const lines=links?.map(node=>{
+      const style=getComputedStyle(node),b=node.getBoundingClientRect();
+      return {x:b.x+b.width*.5,y:b.y+b.height*.5,text:node.textContent.trim(),style};
+    });
+    function paint(text,style,x,y){
+      ctx.font=style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
+      ctx.letterSpacing=style.letterSpacing==='normal'?'0px':style.letterSpacing;
+      ctx.fillText(style.textTransform==='uppercase'?text.toUpperCase():text,x,y+parseFloat(style.fontSize)*.07);
+    }
+    function sample(left,top){
+      // Only used for the reading lens without native backdrop refraction.
+      // Use actual DOM word positions, including responsive line wraps.
+      const nodes=new Set(),range=document.createRange();
+      for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=25){
+        const item=document.elementFromPoint(left+x,top+y);
+        if(item?.closest('main,article,section,footer,header')&&!item.closest('dialog,[contenteditable],input,textarea,select'))
+          nodes.add(item);
+      }
+      let visible=false;
+      ctx.textAlign='left';
+      for(const item of nodes){
+        const style=getComputedStyle(item);
+        for(const node of item.childNodes){
+          if(node.nodeType!==3||!node.data.trim()||node.length>3500)continue;
+          for(const m of node.data.matchAll(/\S+/gu)){
+            range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
+            const b=range.getBoundingClientRect();
+            if(!b.width||b.right<left||b.left>left+w||b.top>top+h||b.bottom<top)continue;
+            paint(m[0],style,b.left-left,b.top-top+b.height/2);visible=true;
+          }
+        }
+      }
+      return visible;
+    }
+    let raf;
+    function draw(x,y){
+      if(!el.isConnected||el.classList.contains('setting'))return;
+      const left=x-w*.5,top=y-h*.5;
+      ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';
+      if(lines){
+        ctx.textAlign='center';
+        for(const line of lines)paint(line.text,line.style,line.x-left,line.y-top);
+      }else if(!sample(left,top)){
+        el.classList.remove('inked');return;
+      }
+      const a=ctx.getImageData(0,0,W,H).data;
+      // Bilinear alpha sampling on a supersampled grid.
+      for(let i=0,j=3;i<lookup.length;j+=4){
+        const u=lookup[i++],v=lookup[i++],ix=u|0,iy=v|0;
+        const q=4*(iy*W+ix)+3,t=q+4*W;
+        const f=u-ix,g=v-iy;
+        dest[j]=(a[q]*(1-f)+a[q+4]*f)*(1-g)+(a[t]*(1-f)+a[t+4]*f)*g;
+      }
+      out.putImageData(pixels,0,0);
+      out.globalCompositeOperation='source-in';out.fillStyle=color;
+      out.fillRect(0,0,W,H);out.globalCompositeOperation='source-over';
+      el.classList.add('inked');
+    }
+    return (x,y)=>{
+      cancelAnimationFrame(raf);
+      raf=requestAnimationFrame(()=>draw(x,y));
+    };
+  }
+
+  let active;
+  const end=(e,ok=false)=>{
+    if(!active||(e.pointerId!=null&&e.pointerId!==active.id))return;
+    const a=active;active=null;
+    a.control.end(e,ok);
+    if(a.node.hasPointerCapture?.(a.id))a.node.releasePointerCapture(a.id);
+  };
+  document.addEventListener('pointerdown',e=>{
+    if(active||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    const t=e.target,link=t.closest('a,button'),group=link?.closest('.school-tabs,.news-tabs,.sp-tabs');
+    let control,node=t;
+    if(t.matches('.glass-switch input:enabled'))control=toggle(e,t);
+    else if(plain.matches)return;
+    else if(t.matches('input[type="range"]:enabled'))control=slider(t);
+    else if(t.closest('.ns-circle .ns-drag'))control=circle(node=t.closest('.ns-drag'));
+    else if(link===menu&&menu?.classList.contains('thumb-menu'))control=magnify(e,node=menu);
+    else if(group&&!link.disabled&&!group.closest('dialog')&&!group.closest('.playing'))
+      control=scrub(e,node=link,group);
+    if(!control)return;
+    active={id:e.pointerId,control,node};
+    // Capturing a range ourselves would break the native anonymous thumb.
+    if(node.type!=='range')node.setPointerCapture?.(e.pointerId);
+  },true);
+  window.addEventListener('pointermove',e=>{
+    if(active&&e.pointerId===active.id)active.control.move(e);
+  },{capture:true,passive:true});
+  window.addEventListener('pointerup',e=>end(e,true),true);
+  for(const ev of ['pointercancel','lostpointercapture','pagehide','resize','blur'])window.addEventListener(ev,e=>{
+    if(ev==='blur'&&e.target!==window)return;
+    end(e);
+  },true);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)end({})});
+  document.addEventListener('dragstart',e=>{if(active)e.preventDefault()});
 })();
 
 // Fill follows native sliders, including newly mounted labs and linked fields.
@@ -177,7 +518,7 @@
  const paint=el=>{
    const lo=Number(el.min||0), hi=Number(el.max||100);
    const ratio=hi>lo?(el.valueAsNumber-lo)/(hi-lo):0;
-   el.style.setProperty('--level','calc('+ratio*100+'% + '+(16-32*ratio)+'px)');
+   el.style.setProperty('--level','calc('+ratio*100+'% + '+(17-34*ratio)+'px)');
  };
  const scan=node=>{
    if(node.matches?.(selector))paint(node);

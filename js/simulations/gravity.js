@@ -21,7 +21,24 @@
     get("drop-lanes").append(lane);
     return { name, g, lane, ball:lane.querySelector("i"), time:lane.querySelector("span") };
   });
+  // Mark metres already travelled, independent of gravity and animation speed.
+  const guides=get("fall-guides");
+  function updateMarks(){
+    worlds.forEach(({lane})=>{
+      const track=lane.querySelector(".drop-track");
+      track.querySelectorAll("b").forEach(mark=>mark.remove());
+      if(!guides?.checked)return;
+      for(const fraction of [.25,.5,.75]){
+        const mark=document.createElement("b");
+        mark.style.top=fraction*100+"%";
+        mark.textContent=Number(height.value)*fraction+" m";
+        track.append(mark);
+      }
+    });
+  }
+  guides?.addEventListener("change",updateMarks);
   function reset() {
+    updateMarks();
     cancelAnimationFrame(animation);
     running = false;
     choice = -1;

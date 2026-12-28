@@ -117,10 +117,11 @@
     document.body.append(greeting);
     const listen = greeting.querySelector(".outline");
     const label = listen.querySelector("span");
-    // Pre-rendered Kitten TTS audio can start directly inside the Enter gesture.
+    // The welcome is pre-rendered using the same Kokoro Heart (af_heart) voice
+    // in AI & voice. Listen and Enter work before any model is downloaded.
     const clip = new Audio();
     clip.preload = "auto";
-    clip.src = window.newayAssetPrefix + "audio/speech/welcome.mp3";
+    clip.src = window.newayAssetPrefix + "audio/speech/welcome.mp3?v=heart14";
     let entered=false, heard=false, playing=false, sequence=0;
     function silence(){
       ++sequence;

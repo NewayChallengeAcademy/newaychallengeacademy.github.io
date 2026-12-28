@@ -39,7 +39,7 @@
     <link rel="stylesheet" href="../css/orbit.css?v=glass10" />
     <link rel="stylesheet" href="../css/notebook-lock.css?v=orbit9" />
     <script src="../js/notes/notebook-lock.js?v=orbit9" defer></script>
-    <script src="../js/site.js?v=glass10" defer></script>
+    <script src="../js/site.js?v=lens14" defer></script>
     <script src="../js/assistant/voice.js?v=glass10" defer></script>
     <script src="../data/school-data.js" defer></script>
     <script src="../js/assistant/answers.js?v=glass10" defer></script>
@@ -87,15 +87,15 @@
     <link rel="stylesheet" href="../css/home.css">
     <link rel="stylesheet" href="../css/tools.css">
     <script src="../js/tools.js" defer></script>
-    <script src="../js/simulations/gravity.js" defer></script>
+    <script src="../js/simulations/gravity.js?v=lens14" defer></script>
     <script src="../js/study-space.js?v=glass10" defer></script>
   <link rel="stylesheet" href="../css/field-notes.css"><script defer src="../js/notes/field-notes.js?v=orbit9"></script><link rel="stylesheet" href="../css/navigation.css?v=glass10">    <link rel="stylesheet" href="../css/device.css?v=glass10">
     <link rel="stylesheet" href="../css/theme.css">
     <link rel="stylesheet" href="../css/theme-school.css">
     <link rel="stylesheet" href="../css/theme-lab.css">
     <link rel="stylesheet" href="../css/theme-panels.css">
-    <link rel="stylesheet" href="../css/glass.css?v=mist13">
-    <script src="../js/glass.js?v=mist13" defer></script>
+    <link rel="stylesheet" href="../css/glass.css?v=lens14">
+    <script src="../js/glass.js?v=lens14" defer></script>
 </head>
   <body class="space-body">
     <a class="skip" href="#main">Skip to content</a>
@@ -199,6 +199,9 @@
           <p>Which world will the ball land on first? Pick your prediction, then release all three balls from the same height.</p>
           <label for="drop-height">Height <output id="height-label">10 m</output></label>
           <input id="drop-height" type="range" min="1" max="40" value="10" />
+          <label class="guide-toggle">Distance marks
+            <span class="glass-switch"><input id="fall-guides" type="checkbox" role="switch" checked aria-controls="drop-lanes"><span aria-hidden="true"></span></span>
+          </label>
           <div id="worlds" role="group" aria-label="My prediction">
             <button type="button" aria-pressed="false">Earth</button>
             <button type="button" aria-pressed="false">Moon</button>
