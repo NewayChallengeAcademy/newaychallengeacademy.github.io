@@ -60,8 +60,8 @@
                 <option value="advanced">Go deeper</option>
               </select></label>
             </div>
-            <button type="button" class="nl-entry" data-neway-settings>Local AI &amp; six voices</button>
-            <h2>Device voice</h2>
+            <button type="button" class="nl-entry" data-neway-settings>AI &amp; voice</button>
+            <h2>Speaking voice</h2>
             <div id="orbit-azure-settings" hidden>
             <p id="orbit-provider-status" role="status"></p>
             <button type="button" id="orbit-plan-check" class="text-button" hidden>Check voices again</button>
@@ -176,7 +176,7 @@
           </button>
           </div>
           <small id="orbit-storage" role="status"></small>
-          <small id="orbit-privacy">Chats save in this browser. Keep personal details private.</small>
+          <small id="orbit-privacy">Chats save here. Only listed study terms can be checked online. See AI &amp; voice.</small>
         </div>
       </div>
     </dialog>`,
@@ -239,8 +239,11 @@
     const text = field.value.trim();
     if (text && !request) voice.play(text, byId("draft"));
   };
+  window.addEventListener("neway:phi-change",updateEngine);
   function updateEngine() {
     const source = aiChoice.checked && schoolAllowed() ? connection?.provider :
+      window.NewayPhi?.ready ? window.NewayPhi.label :
+      window.NewayPhi?.restoring ? "Loading Phi-4-mini…" :
       connection?.device ? "Browser AI" : "";
     engine.textContent = source || (connection?.available ? "Local answers" : "Local answers");
     engine.dataset.ready = String(!!source);
@@ -282,7 +285,7 @@
     resize();
     byId("privacy").textContent = aiChoice.checked
       ? "Questions and recent messages go to " + connection.provider + "."
-      : "Chats save in this browser. Keep personal details private.";
+      : "Chats save here. Only listed study terms can be checked online. See AI & voice.";
   }
   aiChoice.onchange = () => {
     if (!schoolAllowed()) aiChoice.checked = false;
@@ -439,7 +442,7 @@
     log.replaceChildren();
     byId("welcome").hidden = !!active;
     for (const item of active?.messages || []) {
-      if (item.role === "model") showReply({ answer: item.text, sources: item.sources, tool: item.tool, guide: item.guide, atom:item.atom, lookup:item.lookup }, null, true);
+      if (item.role === "model") showReply({ answer: item.text, sources: item.sources, tool: item.tool, guide: item.guide, atom:item.atom }, null, true);
       else message("user", item.text);
     }
     scrollToLatest();
@@ -449,7 +452,7 @@
       active = { id: window.crypto?.randomUUID?.() || String(Date.now()), messages: [] };
     active.messages.push(
       { role: "user", text: question, tool: reply.tool },
-      { role: "model", text: reply.answer, sources: reply.sources, tool: reply.tool, guide: reply.guide, atom:reply.atom, lookup:reply.lookup },
+      { role: "model", text: reply.answer, sources: reply.sources, tool: reply.tool, guide: reply.guide, atom:reply.atom },
     );
     active.context = context;
     chats = [active, ...chats.filter((item) => item.id !== active.id)].slice(0, 20);
@@ -628,8 +631,6 @@
       const figure=window.orbitAtomCard(reply.atom);
       if(figure)bubble.append(figure);
     }
-    if(reply.lookup)
-      bubble.append(window.orbitReference(reply.lookup));
     for (const source of reply.sources || []) {
       if (!source || guide?.sources.some(s => s.url === source.url)) continue;
       if (!source || typeof source.url!=="string" || !/^(?:https:\/\/|\/(?:api\/book|study\.html)\?|news\.html)/i.test(source.url)) continue;
@@ -673,7 +674,7 @@
 
     message("user", image ? "Photo attached · " + question : question);
 
-    const useTools = !aiChoice.checked && !connection?.device;
+    const useTools = !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
     const waiting = message("thinking", "Thinking");
     waiting.setAttribute("role", "status");
     const dots = document.createElement("span");
@@ -770,7 +771,7 @@
         }
         try { return await window.orbitStudy(question, context, connection, signal); }
         catch (error) {
-          if(error.code==="NO_STUDY_MATCH") return {tool:"Local search",answer:"Try searching Google for this topic. Check the words below and leave out personal details before searching.",lookup:question};
+          if(error.code==="NO_STUDY_MATCH") return {tool:"Study help",answer:"Which lesson or term should I explain?",needsAnswer:true};
           throw error;
         }
       }
@@ -817,6 +818,16 @@
       await minimum;
       if (request !== controller) return;
       signal.throwIfAborted();
+      const references=window.NewayResearch;
+      if (!image && references && (reply.needsAnswer || reply.tool?.endsWith("Live lookup unavailable") ||
+          (reply.tool==="Browser AI" && references.uncertain(reply.answer)))) {
+        const lang=references.langOf(question,context.subject);
+        const extra=await references.resolve({question,lang,signal,
+          context:["Grade "+studyGrade,level.value,context.subject,context.unit].filter(Boolean).join(" · "),
+          status:text=>{if(!started && waiting.firstChild)waiting.firstChild.textContent=text}});
+        if(signal.aborted || request!==controller)return;
+        Object.assign(reply,extra,{lang});
+      }
       voice.thinking(false);
 
       if (image) photo.reset();
@@ -828,24 +839,11 @@
         reply.sources=[lab.source,...(reply.sources || [])];
         if (lab.atom) reply.atom=lab.atom[0];
       }
-      if (reply.tool?.endsWith("Book & practice search") || (reply.tool==="Browser AI" && /(?:I (?:don.t know|cannot answer|am not sure|don.t understand)|I.m not sure)/i.test(reply.answer))) reply.lookup=question;
-      // The built-in answer has priority. Keep the original Google form even
-      // when an optional explanation is available. Never send notes or chat history.
-      if (reply.lookup && !reply.tool?.endsWith("Book & practice search") &&
-          !image && window.NewayPhi?.ready && !started && !signal.aborted) {
-        waiting.firstChild.textContent="Thinking on this device";
-        const more=await extras.backup(question,"Grade "+studyGrade+" • "+level.value+" • "+(context.subject||"")+" • "+(context.unit||""),signal);
-        if (signal.aborted || request!==controller) return;
-        if (more) {
-          reply.tool=window.NewayPhi.label+" · Check with your book";
-          reply.answer=more;
-        }
-      }
       if (!started) waiting.remove();
       const audioReader=showReply(reply, started ? waiting : undefined);
       remember(question, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
-        if (window.NewayQwen?.ready || window.NewaySpeech?.ready) audioReader.read();
+        if (extras.localName()) audioReader.read();
         else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);
       }
     } catch (error) {

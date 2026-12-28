@@ -22,8 +22,11 @@ AI and voice
 From the menu, open AI & voice. Load Phi-4-mini for questions the built-in
 helper cannot answer. The model is optional and downloads separately.
 For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,
-run voice/Start-reader.cmd with Python 3.12 installed. Choose Connect in
-the window it opens. The website alone cannot run this Python service.
+run voice/Start-reader.cmd with Python 3.12 installed. The local window
+connects automatically. On the public site, choose Connect once while
+the local reader is running. The Python service runs on your computer.
+Kokoro is the smaller browser download. Preview becomes available when
+the named voice is active. Device voice means your browser is reading.
 Each optional engine may use several GB of RAM. Start one at a time on
 devices with limited memory.
 
@@ -77,8 +80,12 @@ on the same host. Announcements link to the school's channel. The hosted
 server's live sync and push notifications are not included in this copy.
 
 Optional downloads
-The school helper and Google search link work without extra models.
-Online books, external links and Google need a connection.
+The school helper works without extra models. For an unanswered question,
+background references can supply an answer with a source inside chat.
+Only approved study terms are sent. The services see your IP address.
+Turn this off under AI & voice > Background references.
+The browser can use Wikidata and Free Dictionary API. Google results
+require a configured school service. See voice/Search.txt.
 Kokoro uses a roughly 92 MB model plus its engine and six English voice
 files. Without it, the browser tries its own reader. Browser and OS voice
 availability vary by language. Optional Phi-4-mini (3.8B) requires 16-bit WebGPU and about
@@ -87,8 +94,8 @@ availability vary by language. Optional Phi-4-mini (3.8B) requires 16-bit WebGPU
 generated locally and may be wrong. Confirm answers with your textbook.
 These extras need a compatible browser and an internet connection to load.
 HTTPS hosting is recommended. On a local file, browser restrictions can
-prevent a model or its cache from loading. Reopening a model on a new
-page may reuse cached files. Never enter private information in a chat.
+prevent a model or its cache from loading. Selected models reconnect from cache
+on a new page when possible. Never enter private information in a chat.
 Notes and history stay with the current browser and website address.
 Keep your old copy for access to notes stored there.
 
@@ -134,8 +141,9 @@ How the learning files fit together
   Language explanations use text. Science topics can show a source
   figure or local illustration. Extra help opens a matching video or
   a topic-specific video search if no direct clip is available.
-  This static edition offers a Google search link. For your own server
-  configure window.newaySearchEndpoint before js/assistant/field-ai.js.
-  The optional same-origin HTTPS handler receives a JSON POST with
-  topic, subject, grade and lang, then returns answer, url and title.
+  Optional school deployment on your own HTTPS server
+  Configure window.newaySearchEndpoint before js/assistant/research.js.
+  The same-origin handler receives JSON fields topic, lang and intent.
+  Return JSON fields answer, title and url with a verifiable HTTPS source.
+  Restrict incoming topics and keep all credentials on the server.
   No credentials are needed for the included activities.

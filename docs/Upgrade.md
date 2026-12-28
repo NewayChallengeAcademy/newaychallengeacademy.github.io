@@ -18,6 +18,12 @@ The optional WebLLM connector uses [Phi-4-mini 3.8B, 4-bit](https://huggingface.
 
 The [Qwen3-TTS reader](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice) is optional. It runs locally as a CPU service and uses preset voices for English. See [setup](../voice/Setup.txt) for requirements. The model downloads separately. Other languages use the device reader when a matching voice is installed.
 
+## Automatic activation and references
+
+A successful Phi or Kokoro download activates immediately. On a new page, the browser checks its cache before reloading a previously selected model. A cancelled question leaves the tutor enabled. Unload switches the model off. Preview plays only the selected, connected voice. The separate Qwen3-TTS service connects in the window it opens. On the public site, use Connect once while that service is running.
+
+For unanswered questions, Orbit and Book AI can check a listed topic and show a source without opening a new tab. A school can configure [Google results through SerpApi](../voice/Search.txt). The standalone site uses [Wikidata](https://www.wikidata.org/) and [Free Dictionary API](https://dictionaryapi.dev/) for supported terms. External providers can see a study term and the connecting IP address. The search feature excludes raw questions, photos, chat history and notes. Switch it off under **AI & voice → Background references**.
+
 ## Practice and simulations
 
 Select any round length from 10 to 40. Practice prioritizes the chosen unit and labels any questions drawn from other units in the same grade and subject. The extra material is for practice and does not claim to reproduce official exam papers. The [simulation catalogue](Labs.md) lists the full set. The history workshops draw on the [Grade 10 history textbook](https://anrseb.gov.et/wp-content/uploads/New_Text_Books/Grade10/G10-History-STB-2023-ANRSEB.pdf) and the [African Union overview](https://au.int/en/overview).

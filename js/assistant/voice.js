@@ -58,7 +58,7 @@ window.orbitVoice = function (get, resize, reportError) {
     if (readerLabel.textContent !== label) {
       readerLabel.textContent = label;
       readerLabel.dataset.provider = !reader ? "none" : reader.provider ? "azure"
-        : speaker.value.startsWith("local:") ? "device" : "browser";
+        : reader.localModel ? "local-ai" : speaker.value.startsWith("local:") ? "device" : "browser";
       readerLabel.dispatchEvent(new Event("change"));
     }
     const offered = adultConfirmed && cloudVoices.get(cloudChoice());
@@ -97,6 +97,13 @@ window.orbitVoice = function (get, resize, reportError) {
       }
       groups.get(groupLabel).append(new Option(title, id));
     }
+    const localName=window.NewayExtras?.localName?.();
+    if(localName){
+      add('Local AI voice','reader',localName,{
+        label:localName,lang:'en',localModel:true,
+        info:'Previews and English replies use '+localName+'. Change the voice in AI & voice.'
+      });
+    }
     if (cloud.checked) {
       for (const [id, title] of cloudVoices) {
         const group = id.startsWith("f") ? "Female" : "Male";
@@ -121,6 +128,8 @@ window.orbitVoice = function (get, resize, reportError) {
     }
     // Only choose a local reader automatically. Losing a selected reader
     // must not cause a different voice to take over an active conversation.
+    if(localName){current='reader';needsSelection=false}
+    else if(current==='reader'){current='';needsSelection=false}
     if (current && !readers.has(current)) {
       needsSelection = true;
       if (speaking) warn(problem("voice-unavailable", "The selected reader is no longer available."));
@@ -265,6 +274,7 @@ window.orbitVoice = function (get, resize, reportError) {
     try { mic?.abort(); } catch {}
     const wasPlaying = speaking;
     speaking = null;
+    if(wasPlaying?.localModel)window.NewaySpeech.stop();
     wasPlaying?.controller?.abort();
     if (wasPlaying?.native) synth?.cancel();
     for (const sound of sounds) {
@@ -508,7 +518,15 @@ window.orbitVoice = function (get, resize, reportError) {
   }
   async function speak(job) {
     try {
-      if (job.provider) await playCloud(job);
+      if(job.localModel){
+        voiceLabel('Preparing · '+job.label);
+        await window.NewayExtras.playSelected(job.parts.join(' '),{
+          speed:Number(browserSpeed),
+          onstart(){if(job===speaking){voiceLabel('Speaking · '+job.label);animate('speaking')}},
+          onend(){if(job===speaking)finish()},
+          onerror(){if(job===speaking){warn(problem('voice-unavailable','Cannot play '+job.label+'. Check AI & voice.'));populateVoices()}}
+        });
+      } else if (job.provider) await playCloud(job);
       else playBrowser(job);
     } catch (error) {
       if (job !== speaking) return;
@@ -708,7 +726,10 @@ window.orbitVoice = function (get, resize, reportError) {
     needsSelection = false;
     dismissed = true;
     preferredCloud = cloudVoices.has(speaker.value) ? speaker.value : "";
-    if (speaker.value.startsWith("local:")) preferred = speaker.value;
+    if (speaker.value.startsWith("local:")){
+      preferred = speaker.value;
+      window.NewayExtras?.useDevice?.(preferred);
+    }
     save();
     describeVoice();
     resize();
@@ -780,6 +801,11 @@ window.orbitVoice = function (get, resize, reportError) {
   });
   get("stop").onclick = stop;
 
+  window.addEventListener('neway:voice-change',()=>{
+    if(speaking)stop();
+    populateVoices();
+    resize();
+  });
   populateVoices();
   fill();
   return {

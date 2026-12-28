@@ -87,22 +87,3 @@
     return card;
   };
 })();
-
-// Readers review the public topic before looking it up. No automatic search.
-window.orbitReference = function(query){
-  const form=document.createElement('form');
-  form.action="https://www.google.com/search";
-  form.method="get"; form.target="_blank"; form.rel="noopener noreferrer";
-  form.style="display:grid;gap:8px;margin-top:12px";
-  form.innerHTML='<label>Search topic<input type="search" name="q" required maxlength="160" autocomplete="off" style="display:block;width:100%;padding:10px;border-radius:9px;border:1px solid #7185ac;background:white;color:#102042" placeholder="Enter a public topic"></label><input type="hidden" name="safe" value="active"><small>Only the text above goes to Google when you press Search. Internet required.</small><button type="submit" style="border:none;padding:10px;background:#2452ce;color:white;border-radius:10px">Search Google ↗</button>';
-  const field=form.querySelector("input");
-  const privateText=/@|https?:|\d[\d ()+-]{6,}\d|\b(?:my name|my address|password|phone number|i live|my email)\b/i;
-  if(!privateText.test(query)&&query.length<=160)field.value=query.trim();
-  field.oninput=()=>field.setCustomValidity("");
-  form.onsubmit=e=>{
-    if(privateText.test(field.value)||!field.value.trim()){
-      e.preventDefault();field.setCustomValidity("Enter a topic without private details.");field.reportValidity();
-    }
-  };
-  return form;
-};

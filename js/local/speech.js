@@ -1,13 +1,20 @@
-// No downloads at page load. The model, voice files and WASM are requested
-// only after the listener selects the optional voice pack.
+// Download Kokoro on request. A previously activated voice can resume from
+// Cache Storage. Never start a model download just because a new page opened.
 (() => {
   'use strict';
-  const PACK = 'onnx-community/Kokoro-82M-ONNX';
+  const PACK = 'onnx-community/Kokoro-82M-v1.0-ONNX';
   const ids = new Set(['af_heart','af_bella','af_sky','am_michael','am_adam','am_onyx']);
   const errorText = 'The voice pack could not start. Try again on a stable connection or use the device reader.';
   const modelFiles = 'https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/voices/';
   const say = (fn, ...args) => { try { fn?.(...args); } catch {} };
-  let tts;
+  const packURL='https://huggingface.co/'+PACK+'/resolve/main/onnx/model_quantized.onnx';
+  let tts, version=0;
+  async function cached() {
+    try {
+      const cache=await caches.open('transformers-cache');
+      return (await cache.keys()).some(key=>key.url===packURL);
+    } catch {return false}
+  }
 
   // The browser build caches model files in Cache Storage, and the voice
   // vectors in kokoro-voices. Prepare those six small files on the same click.
@@ -29,6 +36,7 @@
     }
   }
   async function loadPack(progress) {
+    const token=version;
     progress(.01, 'Opening the voice library…');
     const {KokoroTTS} = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
     progress(.03, 'Checking for a saved voice pack…');
@@ -44,7 +52,9 @@
       }
     });
     if (typeof model?.generate !== 'function') throw new Error(errorText);
+    if(token!==version)throw new DOMException('Cancelled','AbortError');
     await cacheVoices(progress);
+    if(token!==version)throw new DOMException('Cancelled','AbortError');
     tts = model;
   }
   async function generate(text, voice, speed) {
@@ -59,9 +69,19 @@
 
   // This file doubles as its own worker. A slow CPU does not block the page.
   if (typeof document === 'undefined') {
-    self.onmessage = async ({data:{id, kind, text, voice, speed}}) => {
+    self.onmessage = async ({data:{id, kind, text, voice, speed, saved}}) => {
       try {
         if (kind === 'load') {
+          if (saved) {
+            // Guard only this private worker. If the browser evicted the model
+            // between the cache check and inference, never redownload it here.
+            const fetchFile=self.fetch.bind(self);
+            self.fetch=(input,...args)=>{
+              const url=String(input?.url||input);
+              if (/\.onnx(?:[?#]|$)/i.test(url))throw Error('Saved model missing');
+              return fetchFile(input,...args);
+            };
+          }
           await loadPack((fraction,label) => self.postMessage({id,fraction,label}));
           self.postMessage({id,ok:true});
         } else if (kind === 'generate') {
@@ -79,7 +99,12 @@
   const pending = new Map();
 
   function release() {
+    version++;
     ready = false;
+    loading=null;
+    sequence=Promise.resolve();
+    try { tts?.model?.dispose?.()?.catch?.(()=>{}); }catch{}
+    tts=null;
     worker?.terminate();
     worker = null;
     for (const task of pending.values()) task.reject(new Error(errorText));
@@ -106,7 +131,8 @@
       if (data.ok) task.resolve(data.clip);
       else task.reject(new Error(errorText));
     };
-    worker.onerror = worker.onmessageerror = release;
+    const owner=worker;
+    worker.onerror = worker.onmessageerror = () => { if(worker===owner)release(); };
   }
   function bounded(job, milliseconds, message) {
     let timer;
@@ -114,7 +140,11 @@
       timer = setTimeout(() => reject(new Error(message)), milliseconds);
     })]).finally(() => clearTimeout(timer));
   }
-  function load(onProgress) {
+  function unload(){
+    stop();release();
+    if(context){ try{context.close()?.catch?.(()=>{});}catch{} context=null; }
+  }
+  function load(onProgress, saved=false) {
     if (ready) {
       say(onProgress, 1, 'Voices ready');
       return Promise.resolve();
@@ -123,21 +153,27 @@
     if (!AudioEngine || typeof WebAssembly !== 'object') {
       return Promise.reject(new Error('Use your browser reader on this device.'));
     }
+    const token=version;
     let highest = 0, closed = false;
     function progress(p, label) {
-      if (closed || !Number.isFinite(p) || p < highest) return;
+      if (token!==version || closed || !Number.isFinite(p) || p < highest) return;
       highest = Math.min(1, p);
       say(onProgress, highest, label);
     }
     connect();
-    progress(0, 'Preparing the download…');
-    loading = bounded(run('load', {}, progress), 300000, errorText).then(() => {
+    if(saved && !worker)return Promise.resolve(false);
+    progress(0, saved?'Opening saved voices…':'Preparing the download…');
+    const task = bounded(run('load', {saved}, progress), 300000, errorText).then(() => {
+      if(token!==version)throw Error('Cancelled');
       ready = true;
       progress(1,'Voices ready');
+      return true;
     }).catch(() => {
+      if(token!==version)throw new DOMException('Stopped','AbortError');
       release();
       throw new Error(errorText);
-    }).finally(() => { closed = true; loading = null; });
+    }).finally(() => { closed = true; if(loading===task)loading = null; });
+    loading=task;
     return loading;
   }
 
@@ -184,8 +220,10 @@
       voice.lang = lang;
       voice.rate = job.speed;
       const code = lang.toLowerCase().split('-')[0];
-      const selected = synth.getVoices?.().find(v => v.localService && v.lang.toLowerCase().split(/[-_]/)[0] === code);
-      if (selected) voice.voice = selected;
+      const available=(synth.getVoices?.()||[]).filter(v=>v.localService && v.lang.toLowerCase().split(/[-_]/)[0]===code);
+      const selected = available.find(v=>'local:'+v.lang+':'+(v.voiceURI||v.name)===job.options.device) || available[0];
+      if(!selected)return reject(unavailable);
+      voice.voice = selected;
       const timer = setTimeout(() => { clean(); synth.cancel(); reject(unavailable); }, 90000);
       function clean() {
         clearTimeout(timer);
@@ -230,9 +268,11 @@
     const job = {options,speed,playing:false};
     active = job;
     const qwen=window.NewayQwen;
-    let useQwen=qwen?.ready && /^en(?:-|_|$)/i.test(options.lang || 'en');
-    let usePack = ready && ids.has(options.voice) && /^en(?:-|_|$)/i.test(options.lang || 'en');
+    const mode=options.engine;
+    let useQwen=(!mode||mode==='qwen')&&qwen?.ready && /^en(?:-|_|$)/i.test(options.lang || 'en');
+    let usePack = (!mode||mode==='kokoro') && ready && ids.has(options.voice) && /^en(?:-|_|$)/i.test(options.lang || 'en');
     try {
+      if(options.strict && !useQwen && !usePack)throw Error('Connect this voice before previewing it.');
       for (const chunk of chunks) {
         if (active !== job) return;
         const lang = language(chunk, options.lang);
@@ -251,6 +291,7 @@
             qwen.disconnect();
             job.cancel=null;
             useQwen=false;
+            if(options.strict)throw Error('Qwen3-TTS could not play. Check the local reader.');
             say(options.onfallback, 'Qwen3-TTS unavailable. Switching reader.');
           }
         }
@@ -274,9 +315,11 @@
               sequence = Promise.resolve();
             }
             usePack = false;
+            if(options.strict)throw Error('Kokoro could not play this voice. Check your connection.');
             say(options.onfallback, 'Using the device reader for this message.');
           }
         }
+        if(options.strict)throw Error('This voice reads English only.');
         if (active === job) await browserClip(job,chunk,lang);
       }
       finish(job);
@@ -284,6 +327,6 @@
       finish(job, error instanceof Error ? error : new Error('The reader could not play this message.'));
     }
   }
-  window.NewaySpeech = Object.freeze({load, speak, stop, get ready() { return ready; }});
-  window.addEventListener('pagehide', stop);
+  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, get ready() { return ready; }});
+  window.addEventListener('pagehide', unload);
 })();

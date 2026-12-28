@@ -7,8 +7,8 @@ Windows
 1. Extract the whole Neway ZIP. Install 64-bit Python 3.12 if needed.
 2. Open the voice folder and double-click Start-reader.cmd. The first run
    will ask before installing packages and downloading the open model.
-3. Wait for the browser to open. In Neway, open AI & voice, choose Connect
-   under Qwen3-TTS, choose a speaker and press Preview. Use the speaker
+3. The local window connects automatically when the model is ready.
+   In AI & voice, choose a Qwen3-TTS speaker and press Preview. Use the speaker
    next to an English answer to read it aloud.
 4. Leave the terminal open while listening. Press Ctrl+C to shut it down.
 
@@ -35,7 +35,8 @@ The local server binds to 127.0.0.1 port 8765. It accepts speech requests
 from its own page and the school GitHub Pages origin. Browsers may block
 local access from the public website or an index.html opened directly.
 Use the http://127.0.0.1:8765/ window that opens with the reader instead.
-Reconnect when you change pages. The public site and local window have
+The public website needs Connect once, then it remembers your choice.
+Disconnect switches back to the device voice. The two windows have
 separate notes and preferences. Your original notes stay where you saved them.
 
 Only text for English playback is sent to the local reader. The reader has

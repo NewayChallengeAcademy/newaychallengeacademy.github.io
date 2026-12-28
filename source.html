@@ -2,7 +2,7 @@
 <html lang="en" data-school-root>
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:8765/status http://127.0.0.1:8765/speak blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self' https://www.google.com">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; media-src 'self' blob: data:; connect-src 'self' http://127.0.0.1:8765/status http://127.0.0.1:8765/speak http://127.0.0.1:8765/api/web-search https://www.wikidata.org/w/api.php https://api.dictionaryapi.dev/api/v2/entries/en/ blob: data: https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co https://raw.githubusercontent.com; worker-src 'self' blob:; object-src 'none'; frame-src 'none'; form-action 'self'">
     <meta name="referrer" content="no-referrer">
   <link rel="stylesheet" href="css/photos.css">
   <link rel="stylesheet" href="css/dictation.css">
@@ -13,10 +13,12 @@
   <script defer src="js/photos.js?v=multimodal1"></script>
     <meta name="description" content="Explore the files behind the Neway school website.">
     <meta name="robots" content="noindex,follow">
-    <script defer src="js/local/phi.js?v=plus1"></script>
-    <script defer src="js/local/speech.js?v=plus1"></script>
-    <script defer src="js/local/qwen.js"></script>
-    <script defer src="js/local/controls.js?v=plus1"></script>
+    <script defer src="js/local/phi.js?v=reader2"></script>
+    <script defer src="js/local/speech.js?v=reader2"></script>
+    <script defer src="js/local/qwen.js?v=reader2"></script>
+    <script defer src="data/topics.js?v=reader2"></script>
+    <script defer src="js/assistant/research.js?v=reader2"></script>
+    <script defer src="js/local/controls.js?v=reader2"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="js/theme.js"></script>
@@ -26,8 +28,8 @@
     <link rel="icon" href="images/logo.jpg" />
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="stylesheet" href="css/orbit.css" />
-    <script src="js/site.js?v=48r1" defer></script>
-    <script src="js/assistant/voice.js?v=multimodal1" defer></script>
+    <script src="js/site.js?v=reader2" defer></script>
+    <script src="js/assistant/voice.js?v=reader2" defer></script>
     <script src="data/school-data.js" defer></script>
     <script src="js/assistant/answers.js" defer></script>
     <script src="js/assistant/orbit-math.js" defer></script>
@@ -40,10 +42,10 @@
     <script src="js/assistant/orbit-visuals.js" defer></script>
     <script src="js/assistant/orbit-languages.js" defer></script>
     <script src="js/note-ink/reader.js" defer></script>
-    <script src="js/assistant/orbit-lab.js" defer></script>
+    <script src="js/assistant/orbit-lab.js?v=reader2" defer></script>
     <script src="js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="js/assistant/orbit-bulletin.js" defer></script>
-    <script src="js/assistant/orbit.js?v=plus1" defer></script>
+    <script src="js/assistant/orbit.js?v=reader2" defer></script>
   <link rel="stylesheet" href="css/notebook-lock.css"><script defer src="js/notes/notebook-lock.js"></script><link rel="stylesheet" href="css/field-notes.css"><script defer src="js/notes/field-notes.js?v=multimodal1"></script><link rel="stylesheet" href="css/navigation.css">    <link rel="stylesheet" href="css/device.css">
     <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/theme-school.css">
@@ -96,6 +98,10 @@
       <section><h2>Appearance</h2><div><a href="js/theme.js" target="_blank" rel="noopener noreferrer">js/theme.js</a><a href="css/theme.css" target="_blank" rel="noopener noreferrer">css/theme.css</a><a href="css/theme-lab.css" target="_blank" rel="noopener noreferrer">css/theme-lab.css</a><a href="css/theme-school.css" target="_blank" rel="noopener noreferrer">css/theme-school.css</a><a href="css/theme-panels.css" target="_blank" rel="noopener noreferrer">css/theme-panels.css</a></div></section>
       <section><h2>Device AI and voice</h2><div>
         <a href="voice/Setup.txt" target="_blank" rel="noopener noreferrer">voice/Setup.txt ↗</a>
+        <a href="js/assistant/research.js" target="_blank" rel="noopener noreferrer">js/assistant/research.js ↗</a>
+        <a href="data/topics.js" target="_blank" rel="noopener noreferrer">data/topics.js ↗</a>
+        <a href="voice/Search.txt" target="_blank" rel="noopener noreferrer">voice/Search.txt ↗</a>
+        <a href="voice/school_search.py" target="_blank" rel="noopener noreferrer">voice/school_search.py ↗</a>
         <a href="voice/reader.py" target="_blank" rel="noopener noreferrer">voice/reader.py ↗</a>
         <a href="voice/requirements.txt" target="_blank" rel="noopener noreferrer">voice/requirements.txt ↗</a>
         <a href="docs/Labs.md" target="_blank" rel="noopener noreferrer">docs/Labs.md ↗</a>

@@ -1,12 +1,16 @@
-// Only the local reader receives text. Connection is opt-in on each page.
+// Only the local reader receives text. Connection starts in the local reader window or after choosing Connect.
 (() => {
   'use strict';
   const origin='http://127.0.0.1:8765';
   const model='Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice';
   const voices=Object.freeze(['Ryan','Aiden','Serena']);
-  let ready=false, voice=voices[0], request;
+  let ready=false, search=false, voice=voices[0], request, generation=0;
+  try {
+    const previous=localStorage.getItem('neway.qwen.voice');
+    if(voices.includes(previous))voice=previous;
+  } catch {}
   function cancel(){ request?.abort(); request=null; }
-  function disconnect(){ cancel();ready=false; }
+  function disconnect(){ generation++;cancel();ready=false; }
   async function post(path,data,timeout,read){
     cancel();
     const controller=request=new AbortController();
@@ -27,8 +31,11 @@
   }
   async function connect(){
     disconnect();
+    const id=generation;
     const info=await post('/status',{},12000,r=>r.json());
+    if(id!==generation)throw new DOMException('Cancelled','AbortError');
     if(info.model!==model||!voices.every(v=>info.voices?.includes(v)))throw Error('Check your reader version');
+    search=!!info.search;
     ready=true;
   }
   async function generate(text,context,speed){
@@ -43,7 +50,13 @@
   }
   window.NewayQwen=Object.freeze({
     connect,disconnect,cancel,generate,voices,
-    select(name){if(voices.includes(name))voice=name},
+    local:window.location?.origin===origin,
+    select(name){
+      if(!voices.includes(name))return;
+      voice=name;
+      try{localStorage.setItem('neway.qwen.voice',voice)}catch{}
+    },
+    get searchReady(){return ready&&search},
     get ready(){return ready},get voice(){return voice}
   });
   window.addEventListener('pagehide',disconnect);

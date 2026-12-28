@@ -15,7 +15,6 @@
  reset.addEventListener('click',()=>setDuration(duration/60));
  document.addEventListener('visibilitychange',()=>{if(deadline)tick();});
  if(deadline){timer=setInterval(tick,250);tick();}else paint();
- const question=document.getElementById('question'),google=document.getElementById('google-external');question?.addEventListener('input',()=>{google.href='https://www.google.com/search?q='+encodeURIComponent(question.value.trim());});
  const progress=document.createElement('div');progress.className='reading-progress';progress.setAttribute('aria-hidden','true');document.body.append(progress);let queued=false;const update=()=>{const range=document.documentElement.scrollHeight-innerHeight;progress.style.transform='scaleX('+(range>0?scrollY/range:0)+')';queued=false;};addEventListener('scroll',()=>{if(!queued){queued=true;requestAnimationFrame(update);}},{passive:true});addEventListener('resize',update);update();
  if('IntersectionObserver' in window){const observer=new IntersectionObserver(items=>items.forEach(item=>{if(item.isIntersecting){item.target.classList.add('discovered');observer.unobserve(item.target);}}),{threshold:.08});document.querySelectorAll('.discovery-tile').forEach(el=>observer.observe(el));}
 })();

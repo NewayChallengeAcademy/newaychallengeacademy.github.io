@@ -1,46 +1,25 @@
-// The page supplies the current lesson. No chat history is stored or sent.
-// Optional host search hook: fieldWebSearch({topic,subject,grade,lang,signal})
-// returns a Promise for {answer,url,title}. Only curriculum metadata is shared.
+// Questions stay local. Only approved study terms can be checked online.
 (() => {
   "use strict";
   let current;
-  // Optional self-hosting: set window.newaySearchEndpoint to a same-origin
-  // HTTPS route before loading this file. This is idle until Search online.
-  if(!window.fieldWebSearch && window.newaySearchEndpoint) {
-    try{
-      const endpoint=new URL(window.newaySearchEndpoint,location.href);
-      if(endpoint.protocol==="https:" && endpoint.origin===location.origin &&
-          !endpoint.username&&!endpoint.password){
-        window.fieldWebSearch=async ({topic,subject,grade,lang,signal})=>{
-          const result=await fetch(endpoint.href,{
-            method:"POST",mode:"same-origin",credentials:"omit",redirect:"error",
-            headers:{"Content-Type":"application/json"},cache:"no-store",signal,
-            body:JSON.stringify({topic,subject,grade,lang})
-          });
-          if(!result.ok)throw Error("Search unavailable");
-          return result.json();
-        };
-      }
-    }catch{} // Files and public static sites keep the direct search link.
-  }
   const locale = {
     en: {
       related:"A related exercise in this unit", back:"Back to my lesson", missing:"There isn’t a diagram for this example.",
       heading:"Book AI", close:"Close", thinking:"Thinking", book:"From this lesson", clue:"Start here", answer:"Answer", because:"How it works", hint:"Give me a hint",
-      more:"I still don’t understand", example:"Another example", explain:"Explain this", placeholder:"Ask about this lesson…", send:"Ask", grade:"Grade", video:"Watch a lesson", youtube:"Find a lesson on YouTube", web:"Search online", google:"Search Google",
-      no:"I couldn’t match that to this unit. Try a key word from the book, or look up the lesson topic.", offline:"Online search is unavailable. Try Google when you’re connected.", external:"Only this public topic is shared when you open a link or search online.", source:"Web source", figure:"Illustration for this lesson", original:"Open the textbook diagram", retry:"Try this first. Then compare your answer.", show:"Show the solution", videoTip:"Watch for this idea in the video, then try the example again.", search:"Topic", look:"Look up this topic", noMore:"Here’s the same problem in smaller steps."
+      more:"I still don’t understand", example:"Another example", explain:"Explain this", placeholder:"Ask about this lesson…", send:"Ask", grade:"Grade", video:"Watch a lesson", youtube:"Find a lesson on YouTube",
+      no:"I couldn’t match that to this unit. Try a key word from the book.", source:"Web source", figure:"Illustration for this lesson", original:"Open the textbook diagram", retry:"Try this first. Then compare your answer.", show:"Show the solution", videoTip:"Watch for this idea in the video, then try the example again.", search:"Topic", noMore:"Here’s the same problem in smaller steps."
     },
     am: {
       related:"ከዚህ ምዕራፍ ተዛማጅ መልመጃ", back:"ወደ ትምህርቴ ልመለስ", missing:"ለዚህ ምሳሌ ሥዕል የለም።",
       heading:"የመጽሐፍ ረዳት", close:"ዝጋ", thinking:"በማሰብ ላይ", book:"ከዚህ ትምህርት", clue:"እዚህ ይጀምሩ", answer:"መልስ", because:"ማብራሪያ", hint:"ፍንጭ ስጠኝ",
-      more:"አሁንም አልገባኝም", example:"ሌላ ምሳሌ", explain:"አብራራልኝ", placeholder:"ስለ ትምህርቱ ይጠይቁ…", send:"ጠይቅ", grade:"ክፍል", video:"ቪዲዮውን ይመልከቱ", youtube:"ትምህርቱን በዩቲዩብ ይፈልጉ", web:"በኢንተርኔት ፈልግ", google:"በጉግል ፈልግ",
-      no:"በዚህ ምዕራፍ ውስጥ ተዛማጅ መልስ አላገኘሁም። ከመጽሐፉ ቁልፍ ቃል ይጠቀሙ ወይም ርዕሱን ይፈልጉ።", offline:"አሁን መፈለግ አልተቻለም። ኢንተርኔት ሲኖር ጉግልን ይሞክሩ።", external:"ሊንኩን ሲከፍቱ ወይም ሲፈልጉ የሚላከው የትምህርቱ ርዕስ ብቻ ነው።", source:"የድረ ገጽ ምንጭ", figure:"የትምህርቱ ሥዕላዊ ማብራሪያ", original:"የመጽሐፉን ሥዕል ይክፈቱ", retry:"መጀመሪያ ራስዎ ይሞክሩ። ከዚያ መልስዎን ያወዳድሩ።", show:"መልሱን አሳይ", videoTip:"ቪዲዮውን ሲመለከቱ በዚህ ሐሳብ ላይ ያተኩሩ። ከዚያ ምሳሌውን እንደገና ይሞክሩ።", search:"ርዕስ", look:"ርዕሱን ፈልግ", noMore:"ጥያቄውን ደረጃ በደረጃ እንመልከት።"
+      more:"አሁንም አልገባኝም", example:"ሌላ ምሳሌ", explain:"አብራራልኝ", placeholder:"ስለ ትምህርቱ ይጠይቁ…", send:"ጠይቅ", grade:"ክፍል", video:"ቪዲዮውን ይመልከቱ", youtube:"ትምህርቱን በዩቲዩብ ይፈልጉ",
+      no:"በዚህ ምዕራፍ ውስጥ ተዛማጅ መልስ አላገኘሁም። ከመጽሐፉ ቁልፍ ቃል ይጠቀሙ ወይም ርዕሱን ይፈልጉ።", source:"የድረ ገጽ ምንጭ", figure:"የትምህርቱ ሥዕላዊ ማብራሪያ", original:"የመጽሐፉን ሥዕል ይክፈቱ", retry:"መጀመሪያ ራስዎ ይሞክሩ። ከዚያ መልስዎን ያወዳድሩ።", show:"መልሱን አሳይ", videoTip:"ቪዲዮውን ሲመለከቱ በዚህ ሐሳብ ላይ ያተኩሩ። ከዚያ ምሳሌውን እንደገና ይሞክሩ።", search:"ርዕስ", noMore:"ጥያቄውን ደረጃ በደረጃ እንመልከት።"
     },
     om: {
       related:"Shaakala boqonnaa kana keessaa", back:"Gara barnoota kootti deebi’i", missing:"Fakkeenya kanaaf fakkiin hin jiru.",
       heading:"Gargaaraa kitaabaa", close:"Cufi", thinking:"Yaadaa jira", book:"Barnoota kana keessaa", clue:"Asii jalqabi", answer:"Deebii", because:"Ibsa", hint:"Kallattii naaf kenni",
-      more:"Ammas naaf hin galle", example:"Fakkeenya biraa", explain:"Naaf ibsi", placeholder:"Waa’ee barnoota kanaa gaafadhu…", send:"Gaafadhu", grade:"Kutaa", video:"Viidiyoo barnootaa ilaali", youtube:"YouTube irratti barbaadi", web:"Intarneetii irratti barbaadi", google:"Google irratti barbaadi",
-      no:"Boqonnaa kana keessatti deebii hin arganne. Jecha ijoo kitaaba keessaa yaali ykn mata duree barbaadi.", offline:"Amma barbaaduun hin danda’amu. Yeroo intarneetii argattu Google yaali.", external:"Yeroo geessituu bantan ykn barbaaddan mata duree qofa ergina.", source:"Madda", figure:"Fakkii barnootaa", original:"Fakkii kitaabaa bani", retry:"Dura ofii keetii yaali. Sana booda deebii kee wal bira qabi.", show:"Deebii agarsiisi", videoTip:"Viidiyoo keessatti yaada kana ilaali. Sana booda irra deebi’ii yaali.", search:"Mata duree", look:"Mata duree barbaadi", noMore:"Gaaffii kana tartiibaan ilaalla."
+      more:"Ammas naaf hin galle", example:"Fakkeenya biraa", explain:"Naaf ibsi", placeholder:"Waa’ee barnoota kanaa gaafadhu…", send:"Gaafadhu", grade:"Kutaa", video:"Viidiyoo barnootaa ilaali", youtube:"YouTube irratti barbaadi",
+      no:"Boqonnaa kana keessatti deebii hin arganne. Jecha ijoo kitaaba keessaa yaali ykn mata duree barbaadi.", source:"Madda", figure:"Fakkii barnootaa", original:"Fakkii kitaabaa bani", retry:"Dura ofii keetii yaali. Sana booda deebii kee wal bira qabi.", show:"Deebii agarsiisi", videoTip:"Viidiyoo keessatti yaada kana ilaali. Sana booda irra deebi’ii yaali.", search:"Mata duree", noMore:"Gaaffii kana tartiibaan ilaalla."
     }
   };
   const text = v => String(v ?? "").trim();
@@ -264,8 +243,6 @@
     const safeTerm=s=>/@|https?:|[+]?\d[\d ()-]{7,}\d|\b(?:my address|my name|password|phone number|i live|my email)\b/i.test(s)?"":s.slice(0,200);
     const publicSubject=safeTerm(subject),publicName=safeTerm(topic);
     const publicTopic=[publicSubject,publicName].filter((s,i,a)=>s&&a.indexOf(s)===i).join(" · ");
-    const searchTerms=["Ethiopia",t.grade,grade,publicTopic,lang==="am"?"አማርኛ":lang==="om"?"Afaan Oromoo":""].join(" ").trim();
-    const google="https://www.google.com/search?safe=active&q="+encodeURIComponent(searchTerms);
     const youtube=l=>{
       const term=safeTerm(text(l?.answer));
       // Avoid sending the full question or a student's message to YouTube.
@@ -278,11 +255,11 @@
     const plates=window.NewayPlates;
     let currentPlate=null;
     const reading=unitText(ctx,lang);
-    let active=lessons[0], busy=false, controller;
+    let active=lessons[0], busy=false;
     const dialog=element(document.body,"dialog",null,"box");
     current=dialog; dialog.lang=lang;dialog.setAttribute("aria-label",t.heading);
     const pageAbort=new AbortController();
-    dialog.onclose=()=>{window.NewayExtras?.stop();pageAbort.abort();controller?.abort();dialog.remove();if(current===dialog)current=null};
+    dialog.onclose=()=>{window.NewayExtras?.stop();pageAbort.abort();dialog.remove();if(current===dialog)current=null};
     const shell=element(dialog,"div",null,"shell"),head=element(shell,"div",null,"head");
     const meta=element(head,"div");element(meta,"strong",t.heading,"title");
     element(meta,"div",[t.grade+" "+grade,subject,text(ctx.unit)].filter(Boolean).join(" · "),"meta");
@@ -294,6 +271,11 @@
     const log=element(shell,"div",null,"log");log.setAttribute("role","log");log.setAttribute("aria-live","polite");
     const panel=element(shell,"div",null,"panel");
     const actions=element(panel,"div",null,"actions");
+    if(window.NewayResearch?.enabled)element(panel,"small",{
+      en:"Only listed study terms can be checked online. Manage this in AI & voice.",
+      am:"የተዘረዘሩ የትምህርት ቃላትን ብቻ በመስመር ላይ መፈለግ ይቻላል።",
+      om:"Jechoota barnootaa tarreeffaman qofa interneetii irraa barbaada."
+    }[lang],"privacy");
     const photoUI=window.NewayPhoto?.buttons(panel,{lang,context:ctx,limit:400,
       accept({text:value}){
         const next=[input.value.trim(),value.trim()].filter(Boolean).join(" ").replace(/\s+/g," ");
@@ -339,29 +321,16 @@
       }
       return true;
     }
-    function lookup(el) {
-      if(ctx.unit)element(el,"small",t.grade+" "+grade+" · "+subject+" · "+ctx.unit,"privacy");
-      note(el,t.search,searchTerms);
-      element(el,"small",t.external,"privacy");
-      const links=element(el,"div",null,"links");
-      if(typeof window.fieldWebSearch==="function")button(links,t.web,()=>respond("web",t.web));
-      link(links,t.google,currentPlate?"https://www.google.com/search?safe=active&q="+encodeURIComponent(plates.title(currentPlate)+" Grade "+grade):google);
-    }
-    async function online(el) {
-      const abort=new AbortController();controller=abort;
-      let timer;
-      try{
-        const result=await Promise.race([
-          window.fieldWebSearch({topic:plates?.title(currentPlate)||publicName,subject:publicSubject,grade,lang,signal:abort.signal}),
-          new Promise((_,reject)=>{timer=setTimeout(()=>{abort.abort();reject(Error("timeout"))},8500)})
-        ]);
-        const url=linkURL(result?.url);
-        if(!url||!text(result?.answer))throw Error("source missing");
-        note(el,t.source,text(result.answer).slice(0,1800));
-        link(el,text(result.title)||new URL(url).hostname,url);
-      } catch {
-        element(el,"p",t.offline);link(el,t.google,google);
-      } finally {clearTimeout(timer)}
+    async function extend(el,question,status) {
+      if(!window.NewayResearch){element(el,"p",t.no);return}
+      const result=await window.NewayResearch.resolve({
+        question,lang,signal:pageAbort.signal,skipAI:!!ctx.bookOnly,
+        context:"Grade "+grade+" · "+publicTopic,
+        status:message=>{const label=status.querySelector?.("span");if(label)label.textContent=message}
+      });
+      if(pageAbort.signal.aborted)return;
+      note(el,result.tool,result.answer);
+      for(const source of result.sources||[])if(/^https:\/\//.test(source.url))link(el,source.title,source.url);
     }
     function quote(el,item) {
       const label=sourceLabel[lang]+item.page,url=linkURL(ctx.pdfUrl);
@@ -379,7 +348,7 @@
       }
       if(!l){
         if(excerpt)quote(el,excerpt);
-        else if(kind!=="more"){element(el,"p",t.no);lookup(el)}
+        else if(kind!=="more"){element(el,"p",t.no)}
         return;
       }
       const prompt=promptFor(l,lang);
@@ -415,7 +384,6 @@
       }
       if(lessons[0]&&active!==lessons[0])button(actions,t.back,()=>respond("back",t.back));
       button(actions,t.more,()=>respond("more",t.more));
-      if(kind!=="lookup"&&kind!=="web")button(actions,t.look,()=>respond("lookup",t.look));
     }
     const confusion=/(?:\b(?:still|don[’']?t|do not|didn[’']?t|not|can[’']?t|cannot)\b.{0,20}(?:understand|get it|clear|follow)|\b(?:i(?:’m|'m| am)? )?(?:confused|lost)\b|\b(?:this|that|it)(?:’s|'s| is) confusing\b|አልገባኝም|አልተረዳሁም|hin galle|hin hubanne|አልገባኝ|ግልጽ አይደለም|በድጋሚ አስረዳኝ|still unclear|not making sense|doesn[’\x27]?t make sense|don[’\x27]?t get (?:this|that)|explain (?:it |this )?(?:more simply|in simpler words))/i;
     const commands=[
@@ -466,8 +434,7 @@
           picked=[...lessons.slice(i+1),...lessons.slice(0,i+1)]
             .find(l=>baseQuestion(l.question)!==baseQuestion(active?.question)) || active;
         }
-        const operation=kind==="web"?online(el):Promise.resolve();
-        const [rows]=await Promise.all([reading,operation,pause(520+Math.min(380,text(picked?.question).length*2))]);
+        const [rows]=await Promise.all([reading,pause(520+Math.min(380,text(picked?.question).length*2))]);
         if(!dialog.open)return;
         let excerpt=chooseText(rows,picked,kind==="question"||kind==="related"?searchQuery:"");
         if(kind==="related"){
@@ -476,26 +443,16 @@
         }
         if(picked?.plate)excerpt=null;
         active=picked;
-        if(kind==="question"&&!picked&&!excerpt&&typeof window.fieldWebSearch==="function"&&window.newayAutomaticSearch===true)await online(el);
-        else if(kind==="lookup")lookup(el);
-        else if(kind==="question"&&!picked&&!excerpt&&window.NewayPhi?.ready&&!ctx.bookOnly) {
-          const detail=await window.NewayExtras.backup(query,
-            "Grade "+grade+", "+publicTopic+". Use "+({en:"English",am:"Amharic",om:"Afaan Oromoo"})[lang]+".",pageAbort.signal);
-          if(!dialog.open)return;
-          if(detail) {
-            note(el,window.NewayPhi.label+" · Check with your book",detail);
-            lookup(el);
-          } else present(el,picked,kind,excerpt);
-        }
-        else if(kind!=="web")present(el,picked,kind,excerpt);
+        if(kind==="question"&&!picked&&!excerpt)await extend(el,query,status);
+        else present(el,picked,kind,excerpt);
         // Unmatched topics stay separate from answers attributed to the chosen unit.
-        if(currentPlate&&!picked&&kind!=="lookup"&&kind!=="web"){
+        if(currentPlate&&!picked){
           if(!excerpt)element(el,"strong",lang==="am"?"ተዛማጅ ሥዕል":"Related study illustration","label");
           plates.show(el,currentPlate,{...ctx,lang},null);
         }
       } catch {
         el.replaceChildren();
-        element(el,"p",t.no);lookup(el);
+        element(el,"p",t.no);
       } finally {
         busy=false;send.disabled=false;
         if(dialog.open){

@@ -1,0 +1,50 @@
+Neway optional school search
+
+For the school administrator
+
+The public GitHub Pages site cannot run Python. This optional service adds
+Google results through SerpApi, a third-party search provider. It requires
+a school-approved SerpApi subscription or quota. No key is bundled.
+
+Keep the key in a protected server process environment named SERPAPI_KEY.
+Never put a key in HTML, JavaScript, the ZIP, a student handout or a shared
+computer account. Only enable the service on a school-managed machine if
+your school has approved the provider, privacy terms and possible charges.
+
+Use Python 3.12 in the extracted voice folder. For search without speech
+models or extra packages, run the following command.
+
+    python reader.py --search-only
+
+For combined speech and search, follow Setup.txt to install the reader and
+launch it in the protected environment with the following command.
+
+    python reader.py
+
+Use the school site at http://127.0.0.1:8765/ on that machine. Stop with
+Ctrl+C. The server listens on loopback only. Do not expose this development
+server to the public internet. Files and saved notes use their own origin.
+
+How requests work
+
+The browser sends a POST to /api/web-search. Its JSON object contains topic,
+lang and optional intent. The service accepts only approved topics from
+data/topics.js, a supported language and a fixed type of question. It
+sends the approved topic and fixed search options to SerpApi over HTTPS.
+The provider can see the query and the server IP address. The service does
+not send a student's raw question, photo, chat history or notes.
+
+A successful response contains answer, title and url. The answer is a search
+snippet with a source. It can be incomplete or outdated. SafeSearch is active
+and links must point to approved educational or institutional domains.
+No result is returned if the source or excerpt does not pass checks.
+
+The reader keeps a short in-memory cache for 15 minutes. It permits one
+outbound search at a time and at most six per minute or 30 per hour per
+process. These limits reset on restart. Set account spending limits with
+the provider. With no credentials the search endpoint returns 503.
+Unrecognized requests return 422. No suitable source returns 404.
+Requests beyond the limits return 429.
+
+Provider documentation
+https://serpapi.com/search-api

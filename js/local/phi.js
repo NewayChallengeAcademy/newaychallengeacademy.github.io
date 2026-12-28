@@ -1,4 +1,4 @@
-// Optional, user-initiated local tutor. No imports, downloads or GPU allocation on startup.
+// Optional, user-initiated local tutor. Reload from cache only after a previous successful opt-in.
 (() => {
   'use strict';
 
@@ -24,7 +24,7 @@
     'or the language of the question if no language was specified.',
     'Explain the main idea, then give a short worked example or a useful hint.',
     'Keep it under 100 words. Reply with the final explanation only, in plain text.',
-    'Never invent a textbook source or page. Admit when information is missing.',
+    'Never invent a textbook source or page. When you cannot answer reliably, return only [LOOKUP].',
     'Never ask for personal information. Decline unsafe activities and adult content.',
     'Do not give dangerous instructions. Refer personal safety concerns to a trusted adult.'
   ].join(' ');
@@ -77,12 +77,29 @@
     catch { session.unlock?.(); }
   }
 
+  // A successful explicit load opts this browser into restoring the cached
+  // model. Never store a question, transcript or answer in this preference.
+  const preference='neway.tutor.enabled.v1';
+  function remember(value) {
+    try {
+      if(value)localStorage.setItem(preference,MODEL);
+      else localStorage.removeItem(preference);
+    } catch {}
+  }
+  function changed(){
+    try{window.dispatchEvent(new Event('neway:phi-change'))}catch{}
+  }
   function stop() {
+    remember(false);
+    suspend();
+  }
+  function suspend() {
     const load = loading, live = current;
     loading = current = null;
     answering = false;
     release(load);
     release(live);
+    changed();
   }
 
   // Discard an in-flight result immediately if a user closes the page or cancels.
@@ -149,6 +166,12 @@
         'Browser cache lookup took too long.');
     } catch {}
     check();
+    if (!cached && session.restore) {
+      // The browser may have evicted the weights. Wait for a fresh click.
+      remember(false);
+      release(session);
+      return false;
+    }
     if (!cached) {
       const estimate = await guarded(session,
         Promise.resolve().then(() => navigator.storage?.estimate?.()), 10000,
@@ -172,17 +195,32 @@
       'Loading took too long. Try again on a faster network.');
     check();
     current = session;
+    remember(true);
+    changed();
     report(1, LABEL + ' is ready.');
+    return true;
   }
 
-  function load(progress = () => {}) {
+  async function resume(progress = () => {}) {
+    if (current) return true;
+    try { if (localStorage.getItem(preference)!==MODEL) return false; }
+    catch { return false; }
+    if(unavailable()) return false;
+    await start(progress,true);
+    return current!==null;
+  }
+  function load(progress = () => {}) {return start(progress,false)}
+  function start(progress,restore) {
     if (current) {
       if (typeof progress === 'function') progress(1, LABEL + ' is ready.');
       return Promise.resolve();
     }
-    if (loading) return loading.pending;
+    if (loading) {
+      if(!restore) loading.restore=false;
+      return loading.pending;
+    }
     if (unavailable()) return Promise.reject(failure(unavailable()));
-    const session = { cancel: new AbortController(), released: false, engine: null };
+    const session = { restore, cancel: new AbortController(), released: false, engine: null };
     loading = session;
     session.pending = Promise.resolve().then(() => {
       if (session.released) throw new DOMException('Cancelled', 'AbortError');
@@ -193,8 +231,9 @@
       if (cancelled) throw new DOMException('Cancelled', 'AbortError');
       throw safeError(error);
     }).finally(() => {
-      if (loading === session) loading = null;
+      if (loading === session) {loading = null;changed()}
     });
+    changed();
     return session.pending;
   }
 
@@ -205,12 +244,20 @@
       .trim();
   }
 
+  // Cancelling one question must leave the selected tutor and its cache alone.
+  function interrupt(){
+    const session=current;
+    if(!session||!answering)return;
+    session.interrupted=true;
+    try{Promise.resolve(session.engine.interruptGenerate()).catch(()=>{})}catch{}
+  }
   async function ask(question, contextString = '') {
     const session = current;
     if (!session) throw failure('Phi-4-mini has not been loaded.');
     if (answering) throw failure('Another explanation is still being prepared.');
     const q = clean(question, 800), context = clean(contextString, 1100);
     if (!q) throw failure('Type a study question first.');
+    session.interrupted=false;
     answering = true;
     try {
       const reply = await guarded(session, session.engine.chat.completions.create({
@@ -220,7 +267,7 @@
         ],
         temperature:0.25, max_tokens:MAX_REPLY, stream:false
       }), 90000, 'Phi-4-mini took too long to answer.');
-      if (session !== current) throw new DOMException('Cancelled','AbortError');
+      if (session !== current || session.interrupted) throw new DOMException('Cancelled','AbortError');
       const content = reply?.choices?.[0]?.message?.content;
       const answer = typeof content === 'string' ? clean(content
         .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'')
@@ -228,17 +275,18 @@
       if (!answer) throw failure('Phi-4-mini returned an empty reply.');
       return answer;
     } catch (error) {
-      if (current !== session) throw new DOMException('Cancelled', 'AbortError');
-      stop();
+      if (current !== session || session.interrupted) throw new DOMException('Cancelled', 'AbortError');
+      suspend();
       throw safeError(error);
     } finally {
       if (current === session) answering = false;
     }
   }
 
-  window.addEventListener('pagehide', stop);
+  window.addEventListener('pagehide', suspend);
   window.NewayPhi = Object.freeze({
-    load, ask, stop,
+    load, resume, ask, interrupt, stop,
+    get restoring() {return !!loading?.restore},
     get ready() { return current !== null; },
     get label() { return LABEL; },
     get size() { return '≈ 2.2 GB'; },

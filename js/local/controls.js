@@ -3,7 +3,7 @@
   'use strict';
   const voices = new Map([['af_heart','Heart'],['af_bella','Bella'],['af_sky','Sky'],
                           ['am_michael','Michael'],['am_adam','Adam'],['am_onyx','Onyx']]);
-  let choice = 'af_heart', panel, active, beforePlay, running=false;
+  let choice = 'af_heart', panel, active, beforePlay;
   try {
     const stored = localStorage.getItem('neway.voice.id');
     if (voices.has(stored)) choice=stored;
@@ -34,13 +34,13 @@
     window.NewaySpeech?.stop();
     if(active)active.finish();
   }
-  function reader(parent,content,lang='en',withLabel=true) {
+  function reader(parent,content,lang='en',withLabel=true,preview='') {
     const row=node('div',parent,'nl-reader');
     const play=button(row,'nl-play','',read);
     const setState=state=>{
       const label=withLabel
         ? (state==='playing'?'Stop reading':state==='pending'?'Cancel reading':'Read answer aloud')
-        : (state==='playing'?'Stop preview':state==='pending'?'Cancel preview':'Preview voice');
+        : (state==='playing'?'Stop preview':state==='pending'?'Cancel preview':'Preview '+(preview==='qwen'?'Qwen3-TTS':'Kokoro')+' voice');
       play.dataset.phase=state; play.setAttribute('aria-label',label);play.title=label;
       play.setAttribute('aria-pressed',String(state==='playing'));
       play.replaceChildren(state==='playing'?square():volume());
@@ -53,34 +53,145 @@
     feedback.setAttribute('role','status');
     const message=typeof content==='string'?content.trim():'';
     const language=/[ሀ-ፚ]/.test(message)?'am':lang;
+    let fallback;
     const refresh=()=>{
       if(!source)return;
-      source.textContent=window.NewayQwen?.ready&&language==='en'?'Qwen3-TTS · '+window.NewayQwen.voice:window.NewaySpeech?.ready&&language==='en'?voices.get(choice):'Device voice';
+      source.textContent=language==='en'&&localName()&&!fallback?localName():'Device voice';
     };
     refresh();
     function read(){
       if(active?.play===play){stop();return}
-      stop();beforePlay?.();
+      if(preview&&(!localName()||selected!==preview))return;
+      stop();beforePlay?.();fallback=false;refresh();
       const job={play,finish(error){
         if(active!==job)return;
         active=null;setState('idle');refresh();
-        feedback.textContent=error?'No audio available. Check the device’s speech settings.':'';
+        feedback.textContent=error?(preview?'Preview unavailable. Check this voice.':'No audio available. Check voice settings.'):fallback?'Played with the device voice.':'';
+        fallback=false;
+        if(error||preview){sync();refreshReaders()}
       }};
       active=job;
       feedback.textContent='Preparing…'; setState('pending');
       if(!window.NewaySpeech||!message){job.finish(true);return}
       window.NewaySpeech.speak(message,{
-        lang:language,voice:choice,speed:Number(document.getElementById('orbit-speed')?.value)||1,
-        onstart(){if(active===job){feedback.textContent='';setState('playing')}},
-        onfallback(reason){if(active===job){refresh();if(reason?.includes('Qwen')){feedback.textContent=reason;panel?.sync?.();}else if(source)source.textContent='Device voice'}},
+        engine:localName()?selected:'device',strict:!!preview,device:deviceId,lang:language,voice:choice,speed:Number(document.getElementById('orbit-speed')?.value)||1,
+        onstart(){if(active===job){feedback.textContent=fallback?'Using the device voice.':preview?localName():'';setState('playing')}},
+        onfallback(){if(active===job){fallback=true;sync();refreshReaders()}},
         onend(){job.finish()},onerror(){job.finish(true)}
       }).catch(()=>job.finish(true));
     }
     row.newayRefresh=refresh;
     return {play,row,read};
   }
+  const qwen=window.NewayQwen, pack=window.NewaySpeech, phi=window.NewayPhi;
+  const current={ai:{},kokoro:{},qwen:{}};
+  const saved = key => {try{return localStorage.getItem(key)}catch{return null}};
+  const remember = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
+  const pref='neway.reader';
+  let selected=saved(pref)||(qwen?.local?'qwen':'device'), previous;
+  const engines={ai:phi,kokoro:pack,qwen};
+  function localName(){
+    if(selected==='qwen'&&qwen?.ready)return 'Qwen3-TTS · '+qwen.voice;
+    if(selected==='kokoro'&&pack?.ready)return 'Kokoro · '+voices.get(choice);
+    return '';
+  }
+  const sync=()=>panel?.sync();
   function refreshReaders(){
     document.querySelectorAll('.nl-reader').forEach(r=>r.newayRefresh?.());
+    const name=localName();
+    if(name!==previous){
+      previous=name;
+      if(typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('neway:voice-change'));
+    }
+  }
+  function choose(kind,persist=true) {
+    if(selected!==kind)stop();
+    selected=kind;
+    if(persist)remember(pref,kind);
+    sync();refreshReaders();
+  }
+  function playSelected(text,options={}) {
+    return pack.speak(text,{...options,strict:true,engine:selected,voice:choice,lang:'en'});
+  }
+  function cancel(kind,forget=true){
+    const state=current[kind];
+    state.task=null;state.retry?.();
+    state.note=kind==='ai'?'Local AI is off. The study helper is still available.':'Disconnected.';
+    state.stage='';state.progress=0;
+    if(kind==='ai')phi?.stop();
+    else {
+      if(kind==='qwen')qwen?.disconnect();else pack?.unload();
+      if(selected===kind)choose('device',forget);
+    }
+    sync();
+  }
+  function later(state){
+    return new Promise(resolve=>{
+      const timer=setTimeout(done,5000);
+      function done(){clearTimeout(timer);state.retry=null;resolve()}
+      state.retry=done;
+    });
+  }
+  async function start(kind,restore=false){
+    const state=current[kind], engine=engines[kind];
+    if(!engine||state.task)return;
+    if(!restore)stop();
+    const task=state.task={};
+    const valid=()=>state.task===task;
+    const report=(value,text)=>{
+      if(!valid())return;
+      state.progress=Number.isFinite(value)?Math.max(0,Math.min(1,value)):0;
+      state.stage=String(text||'Starting…').slice(0,110);
+      sync();
+    };
+    state.note='';
+    report(0,restore?'Checking saved settings…':'Starting…');
+    try {
+      if(kind==='qwen'){
+        // A status check sends no speech. Retry only while a student who
+        // explicitly requested a connection waits for the local service.
+        let tries=0;
+        while(valid()){
+          try{await qwen.connect();break}
+          catch(e){
+            if(!valid())return;
+            if(restore||e?.name==='AbortError'||tries++>=48)throw e;
+            report(0,'Waiting for the local reader. Start it on this computer and leave this page open.');
+            await later(state);
+          }
+        }
+      } else if(kind==='ai'){
+        if(restore){if(!(await phi.resume(report)))return}
+        else await phi.load(report);
+      } else {
+        if(restore){
+          const available=await pack.cached();
+          if(!valid())return;
+          if(!available){
+            state.note='The saved pack is missing. Download it again to use Kokoro.';return;
+          }
+        }
+        await pack.load(report,restore);
+      }
+      if(!valid())return;
+      if(!engine.ready)throw Error();
+      if(kind!=='ai'&&(!restore||selected===kind))choose(kind);
+    } catch(e){
+      if(!valid())return;
+      state.note=kind==='ai'?
+        (e?.name==='AbortError'?'Download stopped. The study helper is still available.':
+        e?.message?.endsWith('The built-in study helper is still available.')?e.message:
+        'Phi-4-mini could not start. Check WebGPU, memory and your connection.'):
+        kind==='kokoro'?'Kokoro could not start. Check your connection or choose a device voice.':
+        'Local reader unavailable. Run voice/reader.py on this computer. The window it opens connects automatically.';
+    }finally{
+      if(valid()){state.task=null;state.stage='';sync();refreshReaders()}
+    }
+  }
+  function resume(){
+    if(phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
+    if(selected==='qwen'&&!qwen?.ready)start('qwen',true);
+    if(selected==='kokoro'&&!pack?.ready)start('kokoro',true);
   }
   function build(){
     const d=node('dialog',document.body,'nl-panel'); d.id='device-settings';d.setAttribute('aria-labelledby','nl-title');
@@ -89,7 +200,6 @@
     const close=button(top,'nl-close','',()=>d.close());close.append(svg(['M6 6l12 12M6 18L18 6']));close.setAttribute('aria-label','Close AI and voice settings');
     const body=node('div',d,'nl-body');
     node('p',body,'nl-intro','Study with the built-in helper right away. Download an extra only if you want it.');
-    const actions=[];
     const statusCards=[];
     function card(name,icon,description){
       const wrap=node('section',body,'nl-card');
@@ -99,97 +209,55 @@
       node('p',wrap,'nl-description',description);
       return wrap;
     }
-    function control(wrap,engine,kind,download,idle){
+    function control(wrap,kind,download,idle){
+      const engine=engines[kind],state=current[kind];
       const line=node('div',wrap,'nl-controls');
-      const go=button(line,'nl-download',download,load);
-      go.prepend(svg(['M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'],17));actions.push(go);
-      const percent=node('span',line,'nl-size',kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.2 GB');
-      const bar=node('progress',wrap,'nl-progress');bar.max=1;bar.value=0;bar.hidden=true;bar.setAttribute('aria-label',download);
-      const status=node('p',wrap,'nl-status',idle);status.setAttribute('role','status');status.setAttribute('aria-live','polite');
-      const unsupported=!engine||(kind==='ai'&&!engine.supported);
-      if(unsupported){
-        go.disabled=true;go.dataset.off='yes';
-        status.textContent=kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The built-in helper is still available.':'Use the device reader in this browser.';
-      }
-      const release=kind==='ai'?button(line,'nl-unload','Unload',()=>{
-        engine.stop();go.hidden=false;percent.textContent=engine.size;release.hidden=true;bar.hidden=true;status.textContent='Local AI is off. Your browser may keep a cached copy.';go.lastChild.textContent='Load Phi-4-mini';
-      }):null;
-      if(release)release.hidden=true;
-      statusCards.push(()=>{
-        if(!engine||running)return;
-        if(engine.ready){
-          go.hidden=true;percent.textContent='Ready on this page';status.textContent=kind==='ai'?'Used when a question has no built-in answer.':'English replies use '+voices.get(choice)+'.';
-          if(release)release.hidden=false;
-        } else if(go.hidden){
-          go.hidden=false;go.lastChild.textContent='Load again';percent.textContent=kind==='ai'?engine.size:'≈ 92 MB';
-          if(release)release.hidden=true;
-          status.textContent=kind==='ai'?'The backup stopped. Built-in answers are still on.':'Using the device reader.';
-        }
+      const go=button(line,'nl-download',download,()=>{
+        if(kind!=='ai'&&engine.ready){choose(kind);return}
+        return start(kind);
       });
-      async function load(){
-        if(unsupported||running)return;
-        stop();running=true;actions.forEach(b=>b.disabled=true);
-        if(release){release.textContent='Cancel';release.hidden=false}
-        bar.value=0;bar.hidden=false;status.textContent='Starting…';
-        let stamp=0;
-        try{
-          await engine.load((value,label)=>{
-            if(!Number.isFinite(value))return;
-            bar.value=Math.min(1,Math.max(0,value));percent.textContent=Math.floor(bar.value*100)+'%';
-            if(Date.now()-stamp>650||value>=1){stamp=Date.now(); status.textContent=String(label||'Downloading…').slice(0,108)}
-          });
-          if(!engine.ready)throw Error();
-        }catch(err){
-          go.lastChild.textContent='Try again';percent.textContent=kind==='voice'?'≈ 92 MB':engine?.size||'≈ 2.2 GB';
-          status.textContent=kind==='ai'?
-            (err?.name==='AbortError'?'Download stopped. The built-in helper is still available.':
-              err?.message?.endsWith('The built-in study helper is still available.')?err.message:
-              'Phi-4-mini could not load. Check WebGPU, memory and your connection. Built-in answers are still on.'):
-            'Couldn’t load the voices. Check your connection or use the device reader.';
-        }finally{
-          if(release){release.textContent='Unload';release.hidden=!engine.ready}
-          bar.hidden=true;running=false;actions.forEach(b=>b.disabled=!!b.dataset.off);
-          statusCards.forEach(fn=>fn());refreshReaders();
-        }
-      }
+      const percent=node('span',line,'nl-size');
+      const release=button(line,'nl-unload','Unload',()=>{stop();cancel(kind)});
+      const bar=node('progress',wrap,'nl-progress');bar.max=1;bar.value=0;bar.setAttribute('aria-label',download);
+      const status=node('p',wrap,'nl-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+      statusCards.push(()=>{
+        const pending=!!state.task,ready=!!engine?.ready;
+        const active=ready&&(kind==='ai'||kind===selected);
+        const unsupported=!engine||(kind==='ai'&&!engine.supported);
+        const size=kind==='kokoro'?'≈ 96 MB':kind==='ai'?engine?.size||'≈ 2.2 GB':'';
+        const name=kind==='qwen'?'Qwen3-TTS':kind==='kokoro'?'Kokoro':'Phi-4-mini';
+        go.hidden=active||pending;
+        go.disabled=unsupported||pending||(kind==='qwen'?!!current.kokoro.task:kind==='kokoro'?!!current.qwen.task:false);
+        go.textContent=ready?'Use '+name:download;
+        release.hidden=!pending&&!ready;
+        release.textContent=pending?'Cancel':kind==='qwen'?'Disconnect':'Unload';
+        bar.hidden=!pending||kind==='qwen';
+        bar.value=state.progress||0;
+        percent.textContent=pending?(kind==='qwen'?'Connecting…':Math.floor(bar.value*100)+'%'):active?'Connected':ready?'Ready':size;
+        status.textContent=unsupported?(kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The study helper is still available.':'Use a device voice in this browser.'):
+          pending?state.stage:active?(kind==='ai'?'Phi-4-mini is active for unanswered questions.':'English answers use '+localName()+'.'):
+          ready?'Select Use '+name+' to switch to this reader.':state.note||idle;
+      });
+      return line;
     }
-    const g=card(window.NewayPhi?.label||'Phi-4-mini (3.8B)',ai(),'Optional 4-bit helper for unanswered questions. Needs WebGPU with 16-bit support. Estimated GPU memory is 3.4 GB with a 4,096-token limit. Check answers against your book.');
-    control(g,window.NewayPhi,'ai','Load Phi-4-mini','Use Wi-Fi for this large download.');
-    const qwen=window.NewayQwen;
-    let onQwen=()=>{};
+    const g=card(phi?.label||'Phi-4-mini (3.8B)',ai(),'This optional tutor needs WebGPU with 16-bit support and about 3.4 GB of graphics memory. Check answers with your book.');
+    control(g,'ai','Load Phi-4-mini','Connects automatically after loading. Use Wi-Fi for this large download.');
     if(qwen){
-      const q=card('Qwen3-TTS',wave(),'Read English answers aloud with a voice running on this computer. Start the local reader before connecting.');
+      const q=card('Qwen3-TTS',wave(),'Start the local reader from the extracted ZIP. The window it opens connects automatically. On this site, choose Connect once to remember the reader.');
       const options=node('div',q,'nl-options');
       const speaker=node('select',options,'nl-select');
       speaker.setAttribute('aria-label','Qwen3-TTS voice');
       for(const name of qwen.voices)node('option',speaker,'',name).value=name;
       speaker.value=qwen.voice;
-      const preview=reader(options,'At Neway, every question starts a new adventure.','en',false);
-      const toolbar=node('div',q,'nl-controls');
-      let connected=false;
-      const action=button(toolbar,'nl-download','Connect',async()=>{
-        stop();
-        if(qwen.ready){qwen.disconnect();sync();return}
-        action.disabled=true;status.textContent='Checking this computer…';
-        try{await qwen.connect();sync()}
-        catch{sync();status.textContent='Couldn’t reach the reader. Start voice/reader.py from your extracted ZIP, then connect in the window it opens.'}
-        finally{action.disabled=false}
-      });
+      const preview=reader(options,'Hi, I’m Orbit. This is how I’ll read your answers.','en',false,'qwen');
+      const toolbar=control(q,'qwen','Connect','Off · English answers play on this computer. No API key needed.');
       const guide=node('a',toolbar,'nl-status','Setup instructions ↗');
       guide.href=(location.pathname.includes('/pages/')?'../':'')+'voice/Setup.txt';
       guide.target='_blank';guide.rel='noopener noreferrer';
-      const status=node('p',q,'nl-status');status.setAttribute('role','status');
-      function sync(){
-        connected=qwen.ready;onQwen();
-        action.textContent=connected?'Disconnect':'Connect';
-        preview.play.disabled=!connected;
-        status.textContent=connected?'English replies use Qwen3-TTS · '+qwen.voice+'.':'Off · Uses the optional local voice service. No API key needed.';
-        refreshReaders();
-      }
-      speaker.onchange=()=>{stop();qwen.select(speaker.value);sync()};
-      statusCards.push(sync);sync();
+      speaker.onchange=()=>{stop();qwen.select(speaker.value);if(qwen.ready)choose('qwen')};
+      statusCards.push(()=>{preview.play.disabled=!qwen.ready||selected!=='qwen'});
     }
-    const v=card('Other voices',wave(),'Choose one of six lighter English voices when Qwen3-TTS is off. The device reader handles other languages and works without the pack when available.');
+    const v=card('Kokoro',wave(),'Choose a lighter English voice. Download the pack once to activate Preview. Amharic and Afaan Oromoo use available device voices.');
     const group=node('div',v,'nl-options');
     const select=node('select',group,'nl-select');select.setAttribute('aria-label','English reading voice');
     for(const [label,prefix] of [['Female','af'],['Male','am']]){
@@ -197,15 +265,33 @@
       for(const [id,name] of voices)if(id.startsWith(prefix)){const item=node('option',o,'',name);item.value=id}
     }
     select.value=choice;
-    const light=reader(group,'Welcome to Neway. Let’s explore a lesson together.','en',false);
-    onQwen=()=>{light.play.disabled=select.disabled=!!qwen?.ready};statusCards.push(onQwen);
+    const light=reader(group,'Hi, I’m Orbit. This is how I’ll read your answers.','en',false,'kokoro');
+    statusCards.push(()=>{light.play.disabled=!pack?.ready||selected!=='kokoro'});
     select.onchange=()=>{
-      stop();choice=select.value;
-      try{localStorage.setItem('neway.voice.id',choice)}catch{}
-      refreshReaders();statusCards.forEach(fn=>fn());
+      stop();choice=select.value;remember('neway.voice.id',choice);
+      if(pack?.ready)choose('kokoro');
     };
-    control(v,window.NewaySpeech,'voice','Download voices','Use the device voice or load the smaller Kokoro pack.');
-    node('p',body,'nl-foot','Browser downloads come from jsDelivr, Hugging Face and WebLLM. Models run on this device. Reopen a model on each new page to use its cached files when available.');
+    control(v,'kokoro','Download voices','The selected voice activates as soon as the download finishes.');
+    if(window.NewayResearch){
+      const ref=window.NewayResearch;
+      const wrap=card('Background references',ai(),'If the study helper needs more information, it can check a listed school term online. Your full question, photos and notes stay out of these searches. Sources appear in the reply.');
+      const provider=node('p',wrap,'nl-status');
+      statusCards.push(()=>{
+        provider.textContent=!ref.enabled?'Online references are off.':
+          window.NewayQwen?.searchReady?'Google results via SerpApi, Wikidata and Free Dictionary API.':
+          (location.origin==='http://127.0.0.1:8765'||window.newaySearchEndpoint||window.fieldWebSearch)?
+          'School search when configured, Wikidata and Free Dictionary API.':
+          'Wikidata and Free Dictionary API. Google results need a school search server.';
+      });
+      const line=node('div',wrap,'nl-controls');
+      const toggle=button(line,'nl-unload','',()=>{ref.toggle(!ref.enabled);refreshSetting();sync()});
+      function refreshSetting(){
+        toggle.textContent=ref.enabled?'Search on':'Search off';
+        toggle.setAttribute('aria-pressed',String(ref.enabled));
+      }
+      refreshSetting();
+    }
+    node('p',body,'nl-foot','Saved models reconnect on this device when the browser cache is available. Unload or disconnect to turn one off. Browser downloads come from jsDelivr, Hugging Face and WebLLM.');
     d.addEventListener('close',stop);
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
     d.sync=()=>{select.value=choice;statusCards.forEach(fn=>fn())};
@@ -220,7 +306,7 @@
     const engine=window.NewayPhi;
     if(!engine?.ready||signal?.aborted||typeof question!=='string'||!question.trim())return null;
     let timer;
-    const cancel=()=>engine.stop();
+    const cancel=()=>engine.interrupt?.();
     try{
       signal?.addEventListener('abort',cancel,{once:true});
       const result=await Promise.race([engine.ask(question.slice(0,480),String(context).slice(0,900)),
@@ -235,6 +321,18 @@
       open();
     }
   });
-  window.addEventListener('pagehide',stop);
-  window.NewayExtras=Object.freeze({open,stop,reader,backup,setBeforePlay(fn){beforePlay=fn}});
+  let deviceId='';
+  function useDevice(id) {
+    if(!id?.startsWith('local:'))return;
+    deviceId=id;
+    if(localName())choose('device');
+  }
+  window.addEventListener('pagehide',()=>{
+    stop();
+    for(const state of Object.values(current)){state.task=null;state.retry?.()}
+  });
+  window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+  window.addEventListener('neway:phi-change',sync);
+  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,playSelected,useDevice,setBeforePlay(fn){beforePlay=fn}});
+  resume();
 })();

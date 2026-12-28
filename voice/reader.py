@@ -4,6 +4,8 @@ from pathlib import Path
 from urllib.parse import urlsplit
 import io, json, threading
 
+API_PATHS = ("/status", "/speak", "/api/web-search")
+
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1:8765"
 ORIGINS = {"http://" + HOST, "https://abenezerlambebo6-boop.github.io"}
@@ -50,11 +52,11 @@ class Reader(SimpleHTTPRequestHandler):
             try: self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError): pass
     def do_OPTIONS(self):
-        self.response(204 if self.approved() and self.path in ("/status","/speak") else 403)
+        self.response(204 if self.approved() and self.path in API_PATHS else 403)
     def do_POST(self):
         if not self.approved(): return self.response(403)
         if self.headers.get_content_type() != "application/json": return self.response(415)
-        if self.path not in ("/status","/speak"): return self.response(404)
+        if self.path not in API_PATHS: return self.response(404)
         try:
             n = int(self.headers.get('Content-Length',0))
             if not 0 < n <= 2048: return self.response(413)
@@ -62,8 +64,17 @@ class Reader(SimpleHTTPRequestHandler):
             if not isinstance(data,dict): raise ValueError
         except (ValueError, RecursionError):
             return self.response(400)
+        search = getattr(self.server, "search", None)
+        voice = callable(getattr(self.server, "synthesize", None))
         if self.path == "/status":
-            return self.response(200,"application/json",json.dumps({"model":MODEL,"voices":VOICES}).encode())
+            info = {"search": bool(search and search.enabled),
+                    "model": MODEL if voice else None, "voices": VOICES if voice else []}
+            return self.response(200, "application/json", json.dumps(info).encode())
+        if self.path == "/api/web-search":
+            status, result = search.lookup(data) if search else (503, {})
+            return self.response(status, "application/json", json.dumps(result).encode())
+        if not voice:
+            return self.response(503)
         text, speaker = data.get("text"), data.get("voice")
         if (not isinstance(text,str) or not 0 < len(text.strip()) <= 170
                 or speaker not in VOICES or "<|" in text):
@@ -80,17 +91,24 @@ class Reader(SimpleHTTPRequestHandler):
         f = Path(self.translate_path(urlsplit(self.path).path)).resolve()
         if f == ROOT: f = ROOT / "index.html"
         if not f.is_relative_to(ROOT) or not f.is_file(): return self.send_error(404)
-        if f.relative_to(ROOT).parts[0] not in ("index.html","games.html","source.html",
+        if f not in (ROOT/"voice"/"Search.txt", ROOT/"voice"/"Setup.txt") and f.relative_to(ROOT).parts[0] not in ("index.html","games.html","source.html",
                 "audio","css","data","docs","fonts","images","js","pages","README.txt"):
             return self.send_error(404)
         return super().send_head()
 
 if __name__=="__main__":
-    import webbrowser
+    import argparse, webbrowser
+    from school_search import SchoolSearch
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--search-only", action="store_true", help="Run without Qwen3-TTS")
+    args = parser.parse_args()
     with ThreadingHTTPServer(("127.0.0.1",8765),Reader) as server:
-        print("Loading Qwen3-TTS on CPU. The first run downloads the model.")
-        server.synthesize = load_reader()
-        print("Open http://"+HOST+"/ then choose AI & voice and Connect. Press Ctrl+C to stop.")
+        server.search = SchoolSearch(ROOT)
+        print("School search enabled." if server.search.enabled else "School search unavailable.")
+        if not args.search_only:
+            print("Loading Qwen3-TTS on CPU. The first run downloads the model.")
+            server.synthesize = load_reader()
+        print("Open http://"+HOST+"/ to study. Press Ctrl+C to stop.")
         webbrowser.open("http://"+HOST+"/")
         try: server.serve_forever()
         except KeyboardInterrupt: pass
