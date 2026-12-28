@@ -116,7 +116,9 @@
       const orbit = document.getElementById("orbit-button")?.getBoundingClientRect();
       const bound = notes?.width ? notes.left - 9 : orbit?.width ? orbit.left - 9 : width - pad;
       const max = Math.max(2, bound - trigger.offsetWidth);
-      return {min:Math.min(pad,max), max, home:max};
+      // Reserve the floating menu's touch area even for saved custom positions.
+      const reserved = width < 840 ? (width < 360 ? 77 : 128) : pad;
+      return {min:Math.min(reserved,max), max, home:max};
     }
     function place() {
       const {min,max,home} = bounds();
