@@ -33,6 +33,13 @@ for n,items in enumerate(groups):
     data=as_json(items)
     (root/path).write_bytes(data)
     packs[path]=[sri(data),list(items)]
+# The compressed OCR core is a data resource. Include it in an integrity-
+# checked group, so offline setup has the same delivery path as lesson text.
+for name,asset in [('ocr','js/ocr/wasm1.js')]:
+    path='data/offline-'+name+'.json'
+    data=as_json({asset:(root/asset).read_bytes().decode('utf8')})
+    (root/path).write_bytes(data)
+    packs[path]=[sri(data),[asset]]
 body=json.dumps(assets,indent=1,sort_keys=True)+';\nconst GROUPS='+as_json(packs).decode()
 version=hashlib.sha256((body+logic).encode()).hexdigest()[:16]
 target.write_bytes(("const CACHE='neway-shell-"+version+"';\nconst FILES="+body+";\n// Worker logic\n"+logic).encode())

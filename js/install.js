@@ -22,14 +22,26 @@
    }
    help.textContent=help.textContent?'':'Choose Install app in your browser menu, or Share → Add to Home Screen on iPhone and iPad.';
  };
- const ready=()=>say(navigator.onLine?'Lessons ready offline · PDFs saved separately':'Offline · Using saved lessons');
+ const ready=()=>say(missing?'Offline lessons saved. Some extras are unavailable ('+missing+').':navigator.onLine?'Lessons ready offline · PDFs saved separately':'Offline · Using saved lessons');
  let missing='';
+ const retry=document.createElement('button');
+ retry.type='button';retry.textContent='Retry extras';retry.hidden=true;row.append(retry);
+ const report=()=>navigator.serviceWorker.controller?.postMessage('neway-offline-status');
+ retry.onclick=()=>{
+   if(!navigator.onLine){say('Reconnect to download missing files.');return}
+   retry.hidden=true;say('Checking offline files…');
+   navigator.serviceWorker.controller?.postMessage('neway-offline-retry');
+ };
+ navigator.serviceWorker.addEventListener('controllerchange',report);
+ window.addEventListener('online',report);
  const issue=()=>say(missing?'Offline setup incomplete. Reconnect to retry '+missing+'.':'Offline setup incomplete. Check free space and reopen while online.');
  navigator.serviceWorker.addEventListener('controllerchange',ready);
  navigator.serviceWorker.addEventListener('message',e=>{
    if(e.data?.kind!=='neway-cache'||!Number.isInteger(e.data.percent))return;
    missing=typeof e.data.missing==='string'?e.data.missing.slice(0,100):'';
-   if(missing)return issue();
+   retry.hidden=!missing||e.data.percent!==100;
+   if(missing&&e.data.percent!==100)return issue();
+   if(e.data.percent===100&&navigator.serviceWorker.controller)return ready();
    say('Preparing offline lessons · '+e.data.percent+'%');
  });
  const status=()=>navigator.serviceWorker.controller?ready():say(navigator.onLine?'Preparing offline lessons…':'Connect once to save lessons.');
@@ -44,6 +56,6 @@
      });
    }
    track();reg.addEventListener('updatefound',track);
-   navigator.serviceWorker.ready.then(ready);
+   navigator.serviceWorker.ready.then(()=>{ready();report()});
  }).catch(issue);
 })();
