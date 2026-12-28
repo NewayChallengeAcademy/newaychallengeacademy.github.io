@@ -37,7 +37,17 @@
     lifeLink();
     window.addEventListener("hashchange", lifeLink);
   }
-  $("year").textContent = new Date().getFullYear();
+  if ($("year")) $("year").textContent = new Date().getFullYear();
+  // Privacy pages use the same notebook, but have no footer or notes shortcut.
+  // Build the missing control before the shared Notes listener is installed.
+  if (!$("field-shortcut") && !$("year")) {
+    const notes = document.createElement("button");
+    notes.id = "field-shortcut";
+    notes.type = "button";
+    notes.setAttribute("aria-label", "Open notes");
+    notes.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3H20V21H6ZM3 7H8M3 12H8M3 17H8M12 8H16M12 12H16"/></svg><span>Notes</span>';
+    document.body.append(notes);
+  }
   // One set of links. Dock it on the desktop or move it into the phone drawer.
   const menu = $("menu");
   const nav = $("navigation");

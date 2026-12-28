@@ -1,6 +1,22 @@
 /* Local, interactive study models. Only fixed lesson data is interpolated into the templates. */
 (() => {
   "use strict";
+  // Keep simulation entry points next to the separate Story Lab shortcut.
+  const shortcut = document.getElementById("sp-arcade");
+  const tab = document.querySelector('.sp-tabs [data-mode="explore"]');
+  if (tab && tab.lastChild?.nodeType === Node.TEXT_NODE) tab.lastChild.data = "Simulations";
+  if (shortcut && !shortcut.parentElement.querySelector('a[href="#gravity"]')) {
+    for (const [title,href] of [
+      ["Gravity lab","#gravity"],
+      ["Distance & time","?book=g9-physics&unit=g9-physics-u3&lab=ps-rail#explore"]
+    ]) {
+      const link = document.createElement("a");
+      link.className = "plain-link";
+      link.textContent = title;
+      link.href = href;
+      shortcut.before(link);
+    }
+  }
   const repeat = (count, fn) => Array.from({ length: count }, (_, i) => fn(i)).join("");
   const dot = (x, y, r, color) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${color}"/>`;
   const word = (x, y, s, size = 17, color = "white") =>
@@ -252,7 +268,23 @@
     if(models.length){
       const mount=root.querySelector('.xp-mount');
       mount.className='xp-mount ns-library';
-      cleanup=window.newayLabUI.mount(mount,course,models.find(m=>m.id===requested)?.id);
+      const direct = models.find(m=>m.id===requested);
+      cleanup=window.newayLabUI.mount(mount,course,direct?.id);
+      // The subject picker can take several rows on a phone. A direct link
+      // should land on the selected experiment and its adjustable controls.
+      const reveal = () => requestAnimationFrame(() => {
+        mount.querySelector('.ns-mount')?.scrollIntoView({behavior:'instant',block:'start'});
+      });
+      if (direct) reveal();
+      mount.querySelector('.ns-picker').addEventListener('click', event => {
+        const choice = event.target.closest('[data-ns]');
+        if (!choice) return;
+        const url = new URL(location.href);
+        url.searchParams.set('lab', choice.dataset.ns);
+        url.searchParams.delete('element');
+        try { history.replaceState(history.state,'',url); } catch {}
+        reveal();
+      });
     }
     const panel=root;
     if(!ids.length){

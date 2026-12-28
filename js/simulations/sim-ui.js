@@ -27,7 +27,11 @@
     <p class="ns-tip"><b>Try this</b> ${esc(m.goal)}</p></div>
     <div class="ns-right">
     ${m.controls.map(([name,min,max,step,start,unit],i)=>`<label class="ns-control"><span>${esc(name)}<output></output></span><input type="range" aria-label="${esc(name)}" min="${min}" max="${max}" step="${step}" value="${start}"></label>`).join('')}
-    <div class="ns-line"><button class="ns-soft" data-compare type="button" aria-pressed="false">Pin results</button>${m.audio?'<button class="ns-cta" type="button" data-play>▶ Play sound</button>':''}</div>
+    <div class="ns-line ns-options">
+      <label>Explain<span class="glass-switch"><input type="checkbox" role="switch" data-explain checked><span aria-hidden="true"></span></span></label>
+      <label>Pin results<span class="glass-switch"><input type="checkbox" role="switch" data-compare><span aria-hidden="true"></span></span></label>
+      ${m.audio?'<button class="ns-cta" type="button" data-play>▶ Play sound</button>':''}
+    </div>
     <div class="ns-figures" role="status"></div>
     <div class="ns-why"></div></div></div></section>`
    const el=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)],svg=el('.ns-picture svg'),sliders=all('input[type=range]'),numbers=all('output'),compare=el('[data-compare]'),sound=el('[data-play]')
@@ -51,10 +55,10 @@
      svg.setAttribute('aria-label',latest.alt)
      el('.ns-figures').innerHTML=latest.stats.map(([name,v],j)=>`<div><small>${esc(name)}</small><strong>${esc(v)}</strong>${pin?'<span>Before · '+(name===pin.stats[j]?.[0]?'':esc(pin.stats[j]?.[0])+' ')+esc(pin.stats[j]?.[1])+'</span>':''}</div>`).join('')
      el('.ns-why').textContent=latest.note
-     compare.textContent=pin?'Unpin results':'Pin results'
-     compare.setAttribute('aria-pressed',String(Boolean(pin)))
+     compare.checked=!!pin
    }
-   compare.onclick=()=>{pin=pin?null:latest;update()}
+   el('[data-explain]').onchange=e=>{el('.ns-why').hidden=!e.target.checked}
+   compare.onchange=()=>{pin=compare.checked?latest:null;update()}
    el('[data-reset]').onclick=()=>{
      pin=null;sliders.forEach((s,i)=>{s.max=m.controls[i][2];s.value=m.controls[i][4]});update()
    }

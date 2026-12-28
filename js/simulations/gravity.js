@@ -2,6 +2,10 @@
 (() => {
   const get = id => document.getElementById(id);
   const height = get("drop-height"), drop = get("drop"), status = get("drop-status");
+  // Keep instructions consistent across both surfaces for this lab.
+  get("gravity-title").nextElementSibling.textContent =
+    "Set the height and drop all three balls. You can also predict which will land first.";
+  get("worlds").setAttribute("aria-label", "Predict the first landing (optional)");
   const buttons = [...get("worlds").children];
   let animation, choice = -1, running = false;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,11 +46,11 @@
     cancelAnimationFrame(animation);
     running = false;
     choice = -1;
-    height.disabled = false;
-    drop.disabled = true;
+    drop.disabled = false;
     drop.textContent = "Drop the balls ↓";
     buttons.forEach(button => {button.disabled = false; button.setAttribute("aria-pressed","false");});
     get("height-label").textContent = height.value + " m";
+    height.setAttribute("aria-valuetext", height.value + " m");
     status.textContent = "Start from rest. Ignore air resistance. Only gravity changes.";
     get("drop-work").textContent = "";
     worlds.forEach(world => {
@@ -58,19 +62,20 @@
   }
   buttons.forEach((button,i) => button.onclick = () => {
     if (running) return;
+    const selected = choice === i;
     reset();
+    if (selected) return;
     button.setAttribute("aria-pressed","true");
     choice = i;
-    drop.disabled = false;
   });
   height.oninput = reset;
   get("drop-reset").onclick = reset;
   drop.onclick = () => {
-    if (running || choice < 0) return;
+    if (running) return;
     running = true;
-    height.disabled = drop.disabled = true;
+    drop.disabled = true;
     buttons.forEach(button => button.disabled = true);
-    status.textContent = "Your prediction: " + worlds[choice].name + ". Watch the landing times.";
+    status.textContent = (choice < 0 ? "" : "Your prediction: " + worlds[choice].name + ". ") + "Watch the landing times.";
     const start = performance.now();
     const [winner,second,last] = [...worlds].sort((a,b) => a.seconds-b.seconds);
     function animate(now) {
@@ -93,7 +98,7 @@
         ". The stronger the gravity, the shorter the fall. Try quadrupling the height. Does the time double?";
       get("drop-work").textContent = worlds.map(w => w.name + ": √(2 × "+height.value+" / "+w.g+") ≈ "+w.seconds.toFixed(2)+" s").join("\n");
       running = false;
-      height.disabled = drop.disabled = false;
+      drop.disabled = false;
       buttons.forEach(button => button.disabled = false);
       drop.textContent = "Replay ↻";
     }

@@ -57,9 +57,81 @@
 #theme-dock .th-choice svg:last-child {margin-left:auto;stroke-width:2.5}
 #theme-dock .th-choice[aria-pressed=false] svg:last-child {visibility:hidden}
 #theme-dock .th-note {color:var(--slate);font-size:13px;font-weight:650;padding:10px 11px 6px;border-top:1px solid var(--rule);margin-top:7px}
-body.playing #theme-dock .th-trigger {padding:6px}
-body.playing #theme-dock .th-trigger>:not(.th-badge) {display:none}
+/* Notes and Theme share the same rim, tinted glass and elevation in both
+   appearances. The icon itself stays outside the backdrop filter. */
+:root[data-theme] body :is(#theme-dock .th-trigger,#field-shortcut) {
+  box-sizing:border-box;height:46px;min-height:46px;
+  color:var(--floating-ink);border:1px solid var(--low-rim);
+  background:linear-gradient(150deg,color-mix(in srgb,var(--edge) 26%,transparent),transparent 60%),var(--hover-fog);
+  box-shadow:var(--rim-light),var(--lift);
+  -webkit-backdrop-filter:blur(11px) saturate(155%);
+  backdrop-filter:var(--bend-key,blur(7px)) blur(3px) saturate(150%);
+  transform:none;
+}
+:root[data-theme] body :is(#theme-dock .th-trigger,#field-shortcut):active {
+  background:var(--hover-fog);box-shadow:var(--glass-edges),var(--glass-shadow);
+}
+:root[data-theme] body #field-shortcut:focus-visible {outline:3px solid #ee993f;outline-offset:3px}
+body:has(dialog[open]) :is(#field-shortcut,#theme-dock) {visibility:hidden}
+.source-body #main .page-heading {padding-bottom:calc(90px + env(safe-area-inset-bottom))}
+/* The lab has a dedicated, context-aware Notes handler and no Orbit button. */
+:root #field-shortcut.lab-shortcut {
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  position:fixed;z-index:42;right:max(22px,env(safe-area-inset-right));
+  padding:0 15px;font-size:15px;line-height:1.35;
+}
+@media (max-width:520px){
+  :root #field-shortcut.lab-shortcut {right:max(14px,env(safe-area-inset-right))}
+}
+/* During a story both buttons belong to the top bar. Its panel opens down. */
+#bar #theme-dock,#bar #field-shortcut.lab-shortcut {
+  position:relative;inset:auto;pointer-events:auto;flex:none;
+}
+#bar #theme-dock .th-panel {top:calc(100% + 8px);bottom:auto}
+#bar #theme-dock .th-trigger,#bar #field-shortcut {
+  padding:0;justify-content:center;width:46px;border-radius:22.45%;corner-shape:superellipse(1.6)
+}
+#bar #theme-dock .th-trigger>:not(.th-badge),#bar #field-shortcut span {display:none}
 body.playing .stage {padding-bottom:calc(80px + env(safe-area-inset-bottom));scroll-padding-bottom:80px}
+@media(max-width:839px) {
+  body.playing .bd-party {scroll-padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+  body.playing .bd-table {padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+}
+/* On short phones the whole scene may scroll. Keep the action row
+   alongside the floating menu even before the student scrolls down. */
+@media(max-width:539px) and (max-height:740px) {
+  body.playing .bd-party {overflow:clip;scroll-padding-bottom:0}
+  body.playing .bd-page {
+    margin-top:64px;padding-top:0;min-height:0;height:calc(100% - 64px);
+    overflow:auto;overscroll-behavior:contain;
+  }
+  body.playing .bd-page > * {flex-shrink:0}
+  body.playing .bd-table {
+    --menu-room:114px;
+    padding-left:calc(var(--menu-room) + max(14px,env(safe-area-inset-left)));
+    padding-bottom:calc(16px + env(safe-area-inset-bottom));
+  }
+  body.playing .bd-notice {max-width:100%}
+  body.playing .bd-actions {gap:4px}
+  body.playing .bd-actions button {min-width:42px;padding-inline:7px;font-size:15px}
+  body.playing .bd-surprise span {display:none}
+}
+@media(max-width:359px) and (max-height:740px) {
+  body.playing .bd-table {--menu-room:63px}
+}
+@media(min-width:540px) and (max-height:520px) {
+  /* Landscape puts the story score and tools in the same row. */
+  body.playing .bd-hud {padding-inline:12px 258px}
+  body.playing:has(.bd-party) #bar #askTop span {display:none}
+  body.playing #bar #theme-dock .th-trigger .th-badge {display:grid}
+  body.playing #bar #theme-dock .th-choice .th-name {display:block}
+}
+@media(min-width:540px) and (max-width:839px) and (max-height:520px) {
+  body.playing .bd-table {
+    padding:11px 14px calc(8px + env(safe-area-inset-bottom)) calc(120px + max(14px,env(safe-area-inset-left)));
+  }
+  body.playing .bd-actions button {min-width:38px}
+}
 #app>.home {padding-bottom:calc(83px + env(safe-area-inset-bottom))}
 #app>.board {margin-bottom:calc(84px + env(safe-area-inset-bottom))}
 @media (max-width:580px) {
@@ -68,7 +140,6 @@ body.playing .stage {padding-bottom:calc(80px + env(safe-area-inset-bottom));scr
   #app ~ #theme-dock .th-trigger>:not(.th-badge) {display:none}
   #app .home .ns-entry .feature {padding-right:52px;position:relative}
   #app .home .ns-entry .feature .sicon:last-child {display:none}
-  body:has(input:focus,textarea:focus,[contenteditable=true]:focus) #theme-dock {visibility:hidden}
 }
 @media (max-width:310px) {
   #theme-dock .th-trigger {padding:6px}

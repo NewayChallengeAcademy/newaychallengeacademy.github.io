@@ -10,13 +10,18 @@ Windows
 6. Open Notes to set up or unlock your notebook on this device.
 
 Using the glass controls
-On a phone, tap Menu to navigate. Hold and drag Menu over a word to
-magnify it, then release. On desktop, drag down from a navigation tab
-to use the same lens. Slide sideways between tabs to choose a page.
-Open Study tools and choose Focus & labs. Drag Height to set the release height.
-Tap or slide Distance marks to show how far each ball has fallen.
-The glass also follows the handle in Circle lab. Arrow keys still
-adjust the sliders and Space toggles a focused switch.
+On a phone, tap Menu at the bottom to open it. You can also hold it,
+slide to a page, then release. Let go without moving to keep the menu open.
+Hold text or a button for about half a second to use the circular magnifier.
+Slide to read nearby words. Release to close it. A quick swipe still scrolls.
+Open Study tools and choose Distance & time or Gravity lab.
+Drag the green sliders to adjust the values. In Gravity lab you can
+drop all three balls immediately or make a prediction first.
+Use the green Distance marks switch to show the scale. In other simulations
+use Explain for hints or Pin results to compare two settings.
+The glass also follows the handle in Circle lab. Arrow keys adjust the
+sliders and Space toggles a focused switch. Notes and Theme stay in the
+game header while you play a story. Reduced motion skips the zoom.
 Effects vary by browser and accessibility settings.
 
 Finding things

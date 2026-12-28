@@ -67,6 +67,20 @@
     }
     const dock = make('div',document.body,'theme-dock');
     dock.id = 'theme-dock';
+    // The Story Lab already binds this button to the current lesson. Keep
+    // the actual button (and its handler) when moving it into the dock.
+    const labNotes = document.querySelector('#bar #notes');
+    const settings = document.querySelector('#bar .header-settings');
+    if (labNotes) {
+      labNotes.id = 'field-shortcut';
+      labNotes.className = 'lab-shortcut';
+    }
+    const notes = document.getElementById('field-shortcut');
+    if (notes) {
+      notes.title = 'Open notes';
+      notes.setAttribute('aria-haspopup','dialog');
+    }
+    const pinned = () => !!labNotes && document.body.classList.contains('playing');
     const trigger = make('button',dock,'th-trigger');
     const badge = make('span',trigger,'th-badge');
     const text = make('span',trigger,'th-label');
@@ -98,7 +112,7 @@
     refresh = mode => {
       for (const [name,b] of Object.entries(options)) b.setAttribute('aria-pressed',String(name===preference));
       trigger.setAttribute('aria-label','Change theme, '+titles[preference]+(preference==='auto'?' ('+mode+')':''));
-      trigger.title = 'Change theme · Drag to move';
+      trigger.title = pinned() ? 'Change theme' : 'Change theme · Drag to move';
       badge.replaceChildren(svg(mode));
       text.textContent = titles[preference];
       note.textContent = 'Device is set to '+titles[system()]+'.';
@@ -112,18 +126,25 @@
     function bounds() {
       const pad = 12;
       const width = root.clientWidth;
-      const notes = document.getElementById("field-shortcut")?.getBoundingClientRect();
-      const orbit = document.getElementById("orbit-button")?.getBoundingClientRect();
-      const bound = notes?.width ? notes.left - 9 : orbit?.width ? orbit.left - 9 : width - pad;
+      const orbit = document.getElementById('orbit-button');
+      const thumb = document.querySelector('body > .thumb-menu');
+      // Layout offsets stay still as the adjacent glass enlarges on touch.
+      const bound = notes?.offsetWidth ? notes.offsetLeft - 9 : orbit?.offsetWidth ? orbit.offsetLeft - 9 : width - pad;
       const max = Math.max(2, bound - trigger.offsetWidth);
       // Reserve the floating menu's touch area even for saved custom positions.
-      const reserved = width < 840 ? (width < 360 ? 77 : 128) : pad;
+      const reserved = thumb?.offsetWidth ? thumb.offsetLeft + thumb.offsetWidth + 12 : pad;
       return {min:Math.min(reserved,max), max, home:max};
     }
     function place() {
-      const {min,max,home} = bounds();
-      const x = fraction===null ? home : min+fraction*(max-min);
-      dock.style.left = Math.round(x)+'px';
+      let x;
+      if (pinned()) {
+        dock.style.left = '';
+        x = dock.getBoundingClientRect().left;
+      } else {
+        const {min,max,home} = bounds();
+        x = fraction===null ? home : min+fraction*(max-min);
+        dock.style.left = Math.round(x)+'px';
+      }
       if (!menu.hidden) {
         const pos = clamp(x+(trigger.offsetWidth-menu.offsetWidth)/2,10,root.clientWidth-menu.offsetWidth-10);
         menu.style.left = Math.round(pos-x)+'px';
@@ -143,7 +164,7 @@
     }
     let drag, moved = false;
     trigger.addEventListener('pointerdown',e=>{
-      if (e.button!==0 || !e.isPrimary) return;
+      if (e.button!==0 || !e.isPrimary || pinned()) return;
       moved=false;
       drag={id:e.pointerId,x:e.clientX,start:dock.getBoundingClientRect().left};
       trigger.setPointerCapture?.(e.pointerId);
@@ -165,6 +186,7 @@
     }
     trigger.addEventListener('pointerup',release);
     trigger.addEventListener('pointercancel',release);
+    trigger.addEventListener('lostpointercapture',release);
     trigger.addEventListener('click',e=>{
       if (e.detail && moved) { moved=false;return; }
       if (menu.hidden) open(); else close(true);
@@ -181,13 +203,31 @@
       n = e.key==='Home'?0:e.key==='End'?2:(n+(e.key==='ArrowDown'?1:2))%3;
       list[n].focus({preventScroll:true});
     });
+    // Keep story choices unobstructed. In full-screen play the two
+    // shortcuts occupy real space in the existing toolbar, above the scene.
+    if (labNotes && settings) {
+      let inBar;
+      const arrange = () => {
+        if (pinned() === inBar) return;
+        inBar = pinned();
+        close(false);
+        drag = null;
+        moved = false;
+        if (inBar) settings.before(dock,labNotes);
+        else document.body.append(dock,labNotes);
+        apply();
+        place();
+      };
+      arrange();
+      new MutationObserver(arrange).observe(document.body,{attributes:true,attributeFilter:['class']});
+    }
     window.addEventListener('hashchange',()=>{close(false);requestAnimationFrame(place);});
     window.addEventListener('resize', place);
     window.addEventListener('pageshow', place);
     document.fonts?.ready?.then(place);
     if ('ResizeObserver' in window) {
       const watch = new ResizeObserver(place);
-      for (const item of [trigger,document.getElementById('field-shortcut'),document.getElementById('orbit-button')]) if (item) watch.observe(item);
+      for (const item of [trigger,notes,document.getElementById('orbit-button'),document.querySelector('#menu,#navOpen')]) if (item) watch.observe(item);
     }
     place();
   }

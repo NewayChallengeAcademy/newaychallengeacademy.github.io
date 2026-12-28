@@ -86,13 +86,24 @@
    range.oninput=()=>move(+range.value)
    twice.onclick=()=>set(2*r)
    el('[data-reset]').onclick=()=>{scale=10;unit.value='cm';set(4)}
-   const adjust=e=>{
-     const box=picture.getBoundingClientRect(),x=(e.clientX-box.left)*500/box.width-250,y=(e.clientY-box.top)*300/box.height-150
-     move(Number((Math.min(1,Math.hypot(x,y)/122)*scale).toPrecision(3)))
-   }
    const dragArea=el('.ns-drag')
-   dragArea.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;drag=e.pointerId;dragArea.setPointerCapture(drag);adjust(e)}
-   dragArea.onpointermove=e=>{if(e.pointerId===drag)adjust(e)}
+   // A grip on the handle keeps the original radius until the pointer moves.
+   // Off-handle presses still measure distance from the centre of the circle.
+   const local=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(picture.getScreenCTM().inverse())
+   const adjust=e=>{
+     const p=local(e)
+     const length=drag.grip?Math.max(0,drag.length+p.x-drag.x):Math.hypot(p.x-250,p.y-150)
+     const next=Number((Math.min(1,length/122)*scale).toPrecision(4))
+     if(next!==r||invalid)move(next)
+   }
+   dragArea.onpointerdown=e=>{
+     if(e.button!==0||!e.isPrimary)return
+     const p=local(e),length=invalid?0:122*r/scale
+     drag={id:e.pointerId,x:p.x,length,grip:Math.hypot(p.x-250-length,p.y-150)<=17}
+     dragArea.setPointerCapture(e.pointerId)
+     if(!drag.grip)adjust(e)
+   }
+   dragArea.onpointermove=e=>{if(e.pointerId===drag?.id)adjust(e)}
    dragArea.onpointerup=dragArea.onpointercancel=dragArea.onlostpointercapture=()=>{drag=null}
    set(4)
    return ()=>root.replaceChildren()

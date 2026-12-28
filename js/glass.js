@@ -28,24 +28,25 @@
     if (!wide.matches || !link?.offsetWidth) return;
     const width = link.offsetWidth;
     const left = link.offsetLeft;
-    const next = 'translate3d(' + left + 'px, 0px, 0px)';
+    const next = left + 'px 0px';
     if (link === target && x === left && w === width) return;
     x = left;
     w = width;
     const old = lens.style.width && flow && motion.matches && lens.animate ?
-      {transform:getComputedStyle(lens).transform, width:getComputedStyle(lens).width} : null;
+      {translate:getComputedStyle(lens).translate,transform:getComputedStyle(lens).transform,width:getComputedStyle(lens).width} : null;
     animation?.cancel();
     lens.classList.remove('flowing');
     lens.style.width = width + 'px';
-    lens.style.transform = next;
+    lens.style.translate = next;
     target = link;
     nav.classList.add('has-lens');
     if (!old) return;
     lens.classList.add('flowing');
-    animation = lens.animate([{...old,scale:'1 1'},
-      {scale:'1.31 1.26',offset:.32},{scale:'.98 .97',offset:.79},
-      {transform:next,width:width+'px',scale:'1 1'}],
-      {duration:425,easing:'cubic-bezier(.22,.75,.25,1)',id:'selection-slide'});
+    // Translation stays in page coordinates even as the rim stretches.
+    animation = lens.animate([old,
+      {transform:'scale(1.13,1.17)',offset:.36},
+      {translate:next,width:width+'px',transform:'scale(1)'}],
+      {duration:340,easing:'cubic-bezier(.23,.72,.25,1)',id:'selection-slide'});
     animation.onfinish=()=>lens.classList.remove('flowing');
   }
   function reset() { place(selected,false); }
@@ -90,15 +91,22 @@
    const anchor=document.createComment('menu position');
    button.before(anchor);
    const sync=()=>{
-     const low=phone.matches&&!document.body.classList.contains('playing');
+     const low=phone.matches;
      if(low!==button.classList.contains('thumb-menu')){
        button.classList.toggle('thumb-menu',low);
        if(low)document.body.append(button);else anchor.after(button);
      }
    };
    sync();phone.addEventListener?.('change',sync);
-   if(button.id==='navOpen')new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
    const sheet=document.querySelector('#school-menu,#side');
+   if(sheet){
+     const hint=document.createElement('p');
+     hint.className='menu-hint';
+     hint.textContent='Hold text or a button to magnify it.';
+     sheet.querySelector('.drawer-heading,div')?.after(hint);
+     button.setAttribute('aria-controls',sheet.id);
+     button.setAttribute('aria-haspopup','dialog');
+   }
    sheet?.addEventListener('click',e=>{
      if(e.target!==sheet)return;
      const r=sheet.getBoundingClientRect();
@@ -155,7 +163,7 @@
     };
     resize(w,h);
     add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'slope',scale:2*reach,xChannelSelector:'R',yChannelSelector:'G'});
-    if(['loupe','press','slide','switch'].includes(tag))add(filter,'feGaussianBlur',{stdDeviation:tag==='switch'?.42:.32});
+    if(['press','slide','switch'].includes(tag))add(filter,'feGaussianBlur',{stdDeviation:tag==='switch'?.42:.32});
     document.documentElement.style.setProperty(prop,'url("#'+id+'")');
     return resize;
   }
@@ -164,10 +172,9 @@
     const button=document.querySelector('#menu,#navOpen');
     if(button){
       const normal=glass('wide','--bend',105,50,.10,.285,.56);
-      const active=glass('loupe','--bend-loupe',148,86,.20,.19,.49);
+      glass('loupe','--bend-loupe',168,168,.5,.055,.075);
       const fit=()=>{
         normal?.(innerWidth<360?54:105,50);
-        active?.(innerWidth<360?128:148,86);
       };
       fit();window.addEventListener('resize',fit,{passive:true});
     }
@@ -204,13 +211,22 @@
     el.className='liquid-object '+kind;
     el.setAttribute('aria-hidden','true');
     parent.append(el);
+    // A frosted modal establishes a new positioning context. Float its
+    // lens in the browser's top layer so it shares viewport coordinates.
+    if(parent!==root&&el.showPopover){
+      el.popover='manual';
+      try{el.showPopover()}catch{el.removeAttribute('popover')}
+    }
     return el;
   };
   function move(el,x,y){
     const pixel=v=>Math.round(v*devicePixelRatio)/devicePixelRatio;
-    el.style.transform='translate3d('+pixel(x)+'px,'+pixel(y)+'px,0) translate(-50%,-50%)';
+    // Keep the anchor independent of the animated scale. Scaling a
+    // translated transform would multiply the distance from the page origin.
+    el.style.translate='calc('+pixel(x)+'px - 50%) calc('+pixel(y)+'px - 50%)';
   }
   function retire(el,done){
+    if(!fixed.matches)el.style.setProperty('--current',getComputedStyle(el).scale);
     el.classList.add('setting');
     const end=()=>{el.remove();done?.()};
     if(fixed.matches)end();else setTimeout(end,195);
@@ -222,8 +238,12 @@
     return {x:box.left+(getComputedStyle(input).direction==='rtl'?box.width-x:x),y:box.top+box.height/2};
   }
   function slider(input){
-    held.get(input)?.remove();
+    const prior=held.get(input);
+    const current=prior&&getComputedStyle(prior).scale;
+    prior?.remove();
     const el=sheet('track-lens',input.closest('dialog[open]')||root);
+    if(current)el.style.setProperty('--pickup',current);
+    el.style.setProperty('--glass-blue',getComputedStyle(input).getPropertyValue('--glass-blue'));
     input.classList.add('lens-grab');held.set(input,el);
     const position=()=>{const {x,y}=measureSlider(input);move(el,x,y)};
     position();
@@ -244,7 +264,9 @@
   // The circle diagram replaces its SVG content as the radius changes.
   // Follow the mathematical handle after that redraw, even on diagonal drags.
   function circle(frame){
+    held.get(frame)?.remove();
     const el=sheet('circle-lens',frame.closest('dialog[open]')||root);
+    held.set(frame,el);
     let tick;
     const align=()=>{
       const handle=frame.querySelector('circle[fill="#ffbc42"]');
@@ -255,35 +277,97 @@
     const schedule=()=>{cancelAnimationFrame(tick);tick=requestAnimationFrame(align)};
     frame.classList.add('liquid-drag');align();schedule();
     return {move:schedule,end(){
-      cancelAnimationFrame(tick);align();frame.classList.remove('liquid-drag');retire(el);
+      cancelAnimationFrame(tick);align();
+      retire(el,()=>{if(held.get(frame)===el){frame.classList.remove('liquid-drag');held.delete(frame)}});
     }};
   }
-  // Holding the phone menu lifts a clear reading lens. A tap still opens
-  // the ordinary drawer. A drag works as a magnifier and returns on release.
-  function magnify(e,button){
-    const start=button.getBoundingClientRect();
-    const el=sheet('reading-lens',root);
-    const ox=start.left+start.width/2,oy=start.top+start.height/2;
-    const draw=portable?inkLens(el):null;
-    move(el,ox,oy);draw?.(ox,oy);button.classList.add('reading');
-    let dragged=false;
+  // The reading surface is independent of the pointer. On touch screens
+  // the enlarged line sits above the finger, even at the viewport edges.
+  function magnify(e){
+    const parent=e.target.closest('dialog[open]')||root;
+    const el=sheet('reading-lens',parent);
+    const draw=inkLens(el);
+    let over=e.clientY>=innerHeight/2;
     const position=p=>{
-      const dx=p.clientX-e.clientX,dy=p.clientY-e.clientY;
-      if(!dragged && Math.hypot(dx,dy)<5)return;
-      dragged=true;
-      const x=clamp(ox+dx,el.offsetWidth/2+3,innerWidth-el.offsetWidth/2-3);
-      const y=clamp(oy+dy,46,innerHeight-46);
-      move(el,x,y);
-      draw?.(x,y);
+      const x=p.clientX,y=p.clientY;
+      const cx=clamp(x,89,innerWidth-89);
+      if(y<140)over=false;
+      else if(y>innerHeight-140)over=true;
+      const cy=clamp(y+(over?-113:113),89,innerHeight-89);
+      const source=document.elementFromPoint(x,y);
+      const button=source?.closest('button,a,[role=button]');
+      const caption=button&&!button.innerText?.trim()&&button.getAttribute('aria-label');
+      // Render public text at the true contact point. For a symbol-only
+      // button, show its accessible name. Leave private form values alone.
+      if(draw?.(x,y,caption)){
+        move(el,cx,cy);
+      }else{
+        move(el,x,y);
+      }
+    };
+    position(e);
+    let frame=0,last;
+    return {
+      move(p){
+        last=p;
+        if(!frame)frame=requestAnimationFrame(()=>{frame=0;position(last)});
+      },reading:true,
+      end(p,ok){
+        cancelAnimationFrame(frame);
+        if(ok)guardClick(window);
+        el.classList.add('returning');
+        retire(el);
+      }
+    };
+  }
+  // Tap to open, hold to pick a row by sliding, or release and tap a row.
+  // A quick outward drag still works as a shortcut to the reading lens.
+  function phoneMenu(e,button){
+    const panel=document.querySelector('#school-menu,#side');
+    let opened=false,picking=false,chosen,reader;
+    button.classList.add('menu-press');
+    const open=setTimeout(()=>{
+      if(!panel||panel.open||!button.isConnected)return;
+      button.click();
+      opened=panel.open;
+    },380);
+    const highlight=item=>{
+      if(chosen===item)return;
+      chosen?.classList.remove('menu-pick');
+      chosen=item;
+      chosen?.classList.add('menu-pick');
+    };
+    const position=p=>{
+      const moved=Math.hypot(p.clientX-e.clientX,p.clientY-e.clientY);
+      if(reader){reader.move(p);return}
+      if(!opened){
+        if(moved>14){
+          clearTimeout(open);
+          reader=magnify(e);
+          reader.move(p);
+        }
+        return;
+      }
+      // Opening the sheet can put a row under a stationary finger.
+      if(moved>19)picking=true;
+      if(!picking)return;
+      const hit=document.elementFromPoint(p.clientX,p.clientY);
+      const row=hit?.closest('#navigation a,#navlinks a,#navlinks button');
+      highlight(panel.contains(row)?row:null);
     };
     return {
       move:position,
       end(p,ok){
-        if(ok&&dragged)guardClick(button);
-        el.classList.add('returning');
-        move(el,ox,oy);
-        button.classList.remove('reading');
-        retire(el);
+        clearTimeout(open);
+        button.classList.remove('menu-press');
+        if(reader){reader.end(p,ok);return}
+        if(ok&&opened&&panel.open&&picking)position(p);
+        const dest=chosen;
+        highlight(null);
+        if(opened&&ok){
+          guardClick(window);
+          if(panel.open&&picking)dest?.click();
+        }
       }
     };
   }
@@ -307,7 +391,6 @@
     const track=input.closest('.glass-switch');
     const start=input.checked?1:0;
     let preview=start,moved=false;
-    const marble=track.querySelector("span");marble.classList.remove("settling");
     track.classList.add('lifted');
     const position=p=>{
       const dx=p.clientX-e.clientX;
@@ -326,7 +409,6 @@
         }
         track.classList.remove('lifted','preview-on','preview-off');
         track.style.removeProperty('--sweep');
-        marble.classList.add("settling");
       }
     };
   }
@@ -350,7 +432,7 @@
       if(Math.hypot(dx,dy)>5)moved=true;
       // Pull down from the desktop rail to read a word through the lens.
       if(!reader&&group.matches('.school-tabs')&&p.clientY>range.bottom+24){
-        reader=magnify(e,link);
+        reader=magnify(e);
         el.remove();group.classList.remove('selecting');
       }
       if(reader){reader.move(p);return}
@@ -395,7 +477,7 @@
     if(!ctx||!out)return;
     const pixels=out.createImageData(W,H),dest=pixels.data;
     const lookup=new Float32Array(2*W*H);
-    const r=H/2,span=Math.max(0,W/2-r),zoom=links ? .024 : .2;
+    const r=H/2,span=Math.max(0,W/2-r),zoom=links ? .024 : .5;
     // Each output pixel gathers ink from the source. Use continuous
     // coordinates at the rim so thin letter strokes never snap by a pixel.
     for(let y=0,i=0;y<H;y++){
@@ -404,8 +486,8 @@
         const dx=x+.5-W*.5,nx=dx-clamp(dx,-span,span);
         const d=clamp((nx*nx+dy*dy)/(r*r),0,1);
         const lip=d*d*d;
-        lookup[i++]=clamp(x-zoom*dx-nx*.18*lip,0,W-1.001);
-        lookup[i++]=clamp(y-dy*(zoom+(links ? .72 : .49)*lip),0,H-1.001);
+        lookup[i++]=clamp(x-zoom*dx-nx*(links?.18:.055)*lip,0,W-1.001);
+        lookup[i++]=clamp(y-dy*(zoom+(links ? .72 : .065)*lip),0,H-1.001);
       }
     }
     ctx.scale(scale,scale);
@@ -423,13 +505,15 @@
       ctx.fillText(style.textTransform==='uppercase'?text.toUpperCase():text,x,y+parseFloat(style.fontSize)*.07);
     }
     function sample(left,top){
-      // Only used for the reading lens without native backdrop refraction.
       // Use actual DOM word positions, including responsive line wraps.
       const nodes=new Set(),range=document.createRange();
-      for(let y=6;y<h;y+=14)for(let x=6;x<w;x+=25){
+      for(let y=40;y<=128;y+=11)for(let x=40;x<=128;x+=11){
         const item=document.elementFromPoint(left+x,top+y);
-        if(item?.closest('main,article,section,footer,header')&&!item.closest('dialog,[contenteditable],input,textarea,select'))
+        if(item&&!item.closest('[contenteditable],input,textarea,select,[aria-hidden=true]:not(svg)')){
           nodes.add(item);
+          const parent=item.closest('button,a');
+          if(parent)nodes.add(parent);
+        }
       }
       let visible=false;
       ctx.textAlign='left';
@@ -440,7 +524,7 @@
           for(const m of node.data.matchAll(/\S+/gu)){
             range.setStart(node,m.index);range.setEnd(node,m.index+m[0].length);
             const b=range.getBoundingClientRect();
-            if(!b.width||b.right<left||b.left>left+w||b.top>top+h||b.bottom<top)continue;
+            if(!b.width||b.right<left+42||b.left>left+w-42||b.top>top+h-42||b.bottom<top+42)continue;
             paint(m[0],style,b.left-left,b.top-top+b.height/2);visible=true;
           }
         }
@@ -448,15 +532,30 @@
       return visible;
     }
     let raf;
-    function draw(x,y){
+    function draw(x,y,caption){
       if(!el.isConnected||el.classList.contains('setting'))return;
       const left=x-w*.5,top=y-h*.5;
       ctx.clearRect(0,0,w,h);ctx.fillStyle='#fff';
+      if(caption){
+        const words=caption.split(/\s+/u);
+        out.clearRect(0,0,W,H);
+        out.fillStyle=color;out.textAlign='center';out.font='600 '+scale*19+'px system-ui';
+        let rows=[],row='';
+        for(const word of words){
+          const next=row?row+' '+word:word;
+          if(row&&out.measureText(next).width>W*.73){rows.push(row);row=word}
+          else row=next;
+        }
+        rows.push(row);rows=rows.slice(0,4);
+        rows.forEach((line,i)=>out.fillText(line,W/2,H/2+scale*(7+(i-(rows.length-1)/2)*23),W*.78));
+        el.classList.add('inked');
+        return true;
+      }
       if(lines){
         ctx.textAlign='center';
         for(const line of lines)paint(line.text,line.style,line.x-left,line.y-top);
       }else if(!sample(left,top)){
-        el.classList.remove('inked');return;
+        el.classList.remove('inked');return false;
       }
       const a=ctx.getImageData(0,0,W,H).data;
       // Bilinear alpha sampling on a supersampled grid.
@@ -470,48 +569,80 @@
       out.globalCompositeOperation='source-in';out.fillStyle=color;
       out.fillRect(0,0,W,H);out.globalCompositeOperation='source-over';
       el.classList.add('inked');
+      return true;
     }
+    if(!links)return draw;
     return (x,y)=>{
       cancelAnimationFrame(raf);
       raf=requestAnimationFrame(()=>draw(x,y));
     };
   }
 
-  let active;
+  let pending,active;
+  const cancelHold=()=>{clearTimeout(pending?.timer);pending=null};
   const end=(e,ok=false)=>{
+    cancelHold();
     if(!active||(e.pointerId!=null&&e.pointerId!==active.id))return;
     const a=active;active=null;
+    if(a.control.reading)root.classList.remove('magnifying');
     a.control.end(e,ok);
     if(a.node.hasPointerCapture?.(a.id))a.node.releasePointerCapture(a.id);
   };
+  function hold(e){
+    const node=e.target;
+    if(node.closest('input,textarea,select,[contenteditable],body > #theme-dock .th-trigger,canvas,video,audio,iframe,[draggable=true],[role=slider],.ns-drag,.glass-switch,.orbit-live,.bd-party,.playing #app,#note-workspace'))return;
+    const selection=getSelection();
+    if(selection&&!selection.isCollapsed&&selection.containsNode(node,true))return;
+    const timer=setTimeout(()=>{
+      pending=null;
+      if(!node.isConnected||active)return;
+      active={id:e.pointerId,node,control:magnify(e)};
+      root.classList.add('magnifying');
+      if(node.setPointerCapture)try{node.setPointerCapture(e.pointerId)}catch{}
+    },430);
+    pending={x:e.clientX,y:e.clientY,timer};
+  }
   document.addEventListener('pointerdown',e=>{
-    if(active||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    cancelHold();
+    if(!e.isPrimary){if(active?.control.reading)end({});return}
+    if(active||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     const t=e.target,link=t.closest('a,button'),group=link?.closest('.school-tabs,.news-tabs,.sp-tabs');
     let control,node=t;
     if(t.matches('.glass-switch input:enabled'))control=toggle(e,t);
-    else if(plain.matches)return;
-    else if(t.matches('input[type="range"]:enabled'))control=slider(t);
-    else if(t.closest('.ns-circle .ns-drag'))control=circle(node=t.closest('.ns-drag'));
-    else if(link===menu&&menu?.classList.contains('thumb-menu'))control=magnify(e,node=menu);
-    else if(group&&!link.disabled&&!group.closest('dialog')&&!group.closest('.playing'))
+    else if(link===menu&&menu?.classList.contains('thumb-menu'))control=phoneMenu(e,node=menu);
+    else if(!plain.matches&&t.matches('input[type="range"]:enabled'))control=slider(t);
+    else if(!plain.matches&&t.closest('.ns-circle .ns-drag'))control=circle(node=t.closest('.ns-drag'));
+    else if(!plain.matches&&group&&!link.disabled&&!group.closest('dialog')&&!group.closest('.playing'))
       control=scrub(e,node=link,group);
-    if(!control)return;
+    if(!control){hold(e);return}
     active={id:e.pointerId,control,node};
     // Capturing a range ourselves would break the native anonymous thumb.
     if(node.type!=='range')node.setPointerCapture?.(e.pointerId);
   },true);
   window.addEventListener('pointermove',e=>{
+    if(pending&&Math.hypot(e.clientX-pending.x,e.clientY-pending.y)>9)cancelHold();
     if(active&&e.pointerId===active.id)active.control.move(e);
   },{capture:true,passive:true});
+  window.addEventListener('touchmove',e=>{
+    if(e.cancelable&&active?.control.reading&&e.touches.length===1)e.preventDefault();
+  },{capture:true,passive:false});
   window.addEventListener('pointerup',e=>end(e,true),true);
   for(const ev of ['pointercancel','lostpointercapture','pagehide','resize','blur'])window.addEventListener(ev,e=>{
     if(ev==='blur'&&e.target!==window)return;
+    if(ev==='lostpointercapture'&&e.target!==active?.node)return;
     end(e);
   },true);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)end({})});
-  document.addEventListener('dragstart',e=>{if(active)e.preventDefault()});
+  document.addEventListener('dragstart',e=>{cancelHold();if(active)e.preventDefault()});
+  document.addEventListener('contextmenu',e=>{
+    if(active?.control.reading||active?.node===menu||(pending&&e.pointerType==='touch'))e.preventDefault();
+  },true);
+  document.addEventListener('selectstart',e=>{if(active?.control.reading)e.preventDefault()});
+  window.addEventListener('scroll',cancelHold,{capture:true,passive:true});
+  window.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&active?.control.reading){guardClick(window);end({})}
+  });
 })();
-
 // Fill follows native sliders, including newly mounted labs and linked fields.
 (()=>{
  const selector='input[type="range"]';

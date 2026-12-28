@@ -458,6 +458,75 @@
   const rail=byId("rail"), expand=byId("expand"), filter=byId("filter");
   const wide=()=>window.innerWidth>=820;
   let expanded=false,collapsed=false,swipe;
+  // Measure the actual shortcut, including phone safe areas and the floating dock.
+  // On interruption, start at the current frame instead of the previous endpoint.
+  const shortcut=byId("button");
+  const motionAllowed=()=>typeof chat.animate==="function" &&
+    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let motion,contentMotion;
+  function stopMotion(){
+    motion?.cancel();
+    contentMotion?.cancel();
+    motion=contentMotion=null;
+    delete chat.dataset.motion;
+  }
+  function frameOf(element){
+    const box=element.getBoundingClientRect();
+    const style=getComputedStyle(element);
+    // The shortcut's corner is an SVG mask, so its computed CSS radius can be zero.
+    return {box,opacity:element===shortcut?0:Number(style.opacity),
+      borderRadius:element===shortcut?"22.45%":style.borderTopLeftRadius};
+  }
+  function moveOrbit(from,kind){
+    const closing=kind==="close";
+    stopMotion();
+    const base=frameOf(chat);
+    const to=closing?frameOf(shortcut):base;
+    if(!base.box.width||!base.box.height||!from.box.width||!to.box.width){
+      if(closing)chat.close();
+      return;
+    }
+    function frame({box,opacity,borderRadius}){
+      const dx=box.left-base.box.left,dy=box.top-base.box.top;
+      const sx=box.width/base.box.width,sy=box.height/base.box.height;
+      return {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,opacity,borderRadius};
+    }
+    chat.dataset.motion=kind;
+    const timing={
+      duration:closing?265:kind==="open"?350:310,
+      easing:closing?"cubic-bezier(.45,0,.38,1)":"cubic-bezier(.2,.82,.22,1)",
+      fill:"both"
+    };
+    const frames=[frame(from),frame(to)];
+    if(kind!=="resize"){
+      // Keep the window solid until it reaches the icon, then blend only the last bit.
+      frames.splice(1,0,{offset:closing ? 0.78 : 0.22,opacity:closing?from.opacity:1,borderRadius:"32px"});
+    }else{
+      // Fit the contents to the shorter axis without stretching or clipping controls.
+      const sx=from.box.width/base.box.width,sy=from.box.height/base.box.height;
+      const corrections=Array.from({length:13},(_,i)=>{
+        const t=i/12,x=sx+(1-sx)*t,y=sy+(1-sy)*t,scale=Math.min(x,y);
+        return {transform:`scale(${scale/x},${scale/y})`};
+      });
+      contentMotion=byId("panel").animate(corrections,timing);
+    }
+    const effect=motion=chat.animate(frames,timing);
+    effect.onfinish=()=>{
+      if(motion!==effect)return;
+      stopMotion();
+      if(closing)chat.close();
+    };
+  }
+  function dismissOrbit(){
+    if(!chat.open||chat.dataset.motion==="close")return;
+    if(!motionAllowed()||chat.classList.contains("voice-call"))return chat.close();
+    // Stop audio and pending work immediately, even while the window is shrinking.
+    request?.abort();
+    extras.stop();
+    voice.stop();
+    moveOrbit(frameOf(chat),"close");
+  }
+  chat.addEventListener("close",()=>{if(!chat.open)stopMotion()});
   function showRail(visible){
     const on=expanded&&visible;
     rail.hidden=!on;
@@ -500,6 +569,8 @@
     selectChat(c);
   }
   function setExpanded(on,remember=true){
+    if(chat.dataset.motion==="close")return;
+    const before=chat.open&&on!==expanded&&motionAllowed()&&frameOf(chat);
     expanded=on;
     chat.classList.toggle("is-wide",on);
     expand.title=on?"Compact view":"Full screen";
@@ -508,6 +579,7 @@
     if(!byId("saved").hidden)showHistory(false);
     showRail(on&&wide()&&!collapsed);
     fitKeyboard();resize();
+    if(before)moveOrbit(before,"resize");
     if(remember)try{localStorage.setItem("orbit.layout",on?"full":"compact")}catch{}
   }
   expand.onclick=()=>setExpanded(!expanded);
@@ -524,6 +596,7 @@
   });
   chat.addEventListener("cancel",event=>{
     if(expanded&&!rail.hidden&&!wide()&&!voice.live){event.preventDefault();showRail(false);byId("sidebar").focus()}
+    else if(event.cancelable&&!event.defaultPrevented){event.preventDefault();dismissOrbit()}
   });
   // Horizontal touch gestures move through history. Preserve vertical
   // reading, form input, figures, pending replies and the Live microphone.
@@ -766,6 +839,7 @@
       context = {...window.newayStudyContext, level:level.value};
       syncContext();
     }
+    const before=motionAllowed()&&(!chat.open?frameOf(shortcut):chat.dataset.motion==="close"&&frameOf(chat));
     if (!chat.open) {
       prepareAccess();
       chat.showModal();
@@ -784,9 +858,10 @@
     if (draft.question) field.focus();
     resize();
     if (log.childElementCount) scrollToLatest(); else area.scrollTop = 0;
+    if(before)moveOrbit(before,"open");
   };
-  byId("button").onclick = () => window.openOrbit();
-  byId("close").onclick = () => chat.close();
+  shortcut.onclick = () => window.openOrbit();
+  byId("close").onclick = dismissOrbit;
   // A link to the visual alone. No recognizer, downloads, or synthetic calls.
   // The regular Live controls replace these preview controls before mic setup.
   function previewVoice(){
@@ -841,7 +916,7 @@
   window.addEventListener("hashchange",previewVoice);
   if(location.hash==="#voice-preview")previewVoice();
   chat.onclick = (event) => {
-    if (event.target === chat) chat.close();
+    if (event.target === chat) dismissOrbit();
   };
   byId("new").onclick = () => switchTo();
   field.oninput = () => { extras.stop(); voice.interrupt(); resize(); };
