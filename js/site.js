@@ -41,6 +41,23 @@
       <h2 id="school-menu-title">Menu</h2>
       <button type="button" aria-label="Close menu" autofocus>×</button>
     </div>`;
+  const settings = document.createElement("button");
+  settings.type = "button";
+  settings.className = "button small";
+  settings.textContent = "AI & voice";
+  settings.setAttribute("aria-haspopup", "dialog");
+  function openSettings() {
+    if (panel.open) panel.close();
+    $("school-greeting")?.close();
+    window.NewayExtras.open();
+  }
+  settings.onclick = openSettings;
+  nav.append(settings);
+  const fromLink = () => {
+    if (location.hash === "#ai-voice") openSettings();
+  };
+  window.addEventListener("DOMContentLoaded", fromLink);
+  window.addEventListener("hashchange", fromLink);
   panel.append(nav);
   document.body.append(panel);
   menu.setAttribute("aria-controls", panel.id);
