@@ -22,12 +22,12 @@
     <meta property="og:url" content="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/">
     <meta property="og:image" content="https://abenezerlambebo6-boop.github.io/Neway-Challeneg-Academy-website/images/logo.jpg">
     <script defer src="js/local/phi.js?v=reader2"></script>
-    <script defer src="js/local/speech.js?v=voice5"></script>
+    <script defer src="js/local/speech.js?v=live5s2"></script>
     <script defer src="js/local/qwen.js?v=search1"></script>
     <script defer src="data/topics.js?v=reader2"></script>
     <script defer src="js/assistant/phrasing.js?v=chat1"></script>
     <script defer src="js/assistant/research.js?v=chat1"></script>
-    <script defer src="js/local/controls.js?v=search1"></script>
+    <script defer src="js/local/controls.js?v=live5s2"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="js/theme.js"></script>
@@ -36,9 +36,9 @@
     <link rel="icon" href="images/logo.jpg" />
     <link rel="stylesheet" href="css/styles.css" />
     <link rel="stylesheet" href="css/home.css" />
-    <link rel="stylesheet" href="css/orbit.css" />
+    <link rel="stylesheet" href="css/orbit.css?v=live5s2" />
     <script src="js/site.js?v=reader2" defer></script>
-    <script src="js/assistant/voice.js?v=reader2" defer></script>
+    <script src="js/assistant/voice.js?v=live5s2" defer></script>
     <script src="data/school-data.js" defer></script>
     <script src="js/assistant/answers.js" defer></script>
     <script src="js/assistant/orbit-math.js" defer></script>
@@ -54,7 +54,7 @@
     <script src="js/assistant/orbit-lab.js?v=reader2" defer></script>
     <script src="js/assistant/orbit-photo.js?v=photo3" defer></script>
     <script src="js/assistant/orbit-bulletin.js" defer></script>
-    <script src="js/assistant/orbit.js?v=chat1" defer></script>
+    <script src="js/assistant/orbit.js?v=live5s2" defer></script>
     <script defer src="js/tools.js"></script>
     <link rel="stylesheet" href="css/bulletin.css" />
     <script src="js/live-news.js" defer></script>

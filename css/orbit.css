@@ -655,6 +655,8 @@ body:has(#orbit[open]) {
 @media (prefers-reduced-motion: reduce) { .orbit-dots i { animation: none; } }
 
 #orbit-confirm {
+  max-height: max(110px, calc(100dvh - 185px));
+  overflow: auto;
   width: 100%;
   padding: 14px;
   background: #edf3ff;
@@ -674,7 +676,16 @@ body:has(#orbit[open]) {
   border-radius: 16px;
   font-weight: 700;
 }
-#orbit-handsfree { color: white; background: var(--blue); }
+#orbit-handsfree, #orbit-mic-pack { color: white; background: var(--blue); }
+#orbit-manual, #orbit-voice-status .orbit-text {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font: inherit;
+  padding: 8px 11px;
+}
+#orbit-mic-pack:disabled {opacity:.7}
+#orbit-mic-hint:empty {display:none}
 #orbit:has(#orbit-confirm:not([hidden])) #orbit-visual {
   height: 38px;
 }

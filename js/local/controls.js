@@ -59,23 +59,34 @@
       source.textContent=language==='en'&&localName()&&!fallback?localName():'Device voice';
     };
     refresh();
-    function read(){
-      if(active?.play===play){stop();return}
+    function read(now=false){
+      const instant=now===true;
+      if(active?.play===play&&!instant){stop();return}
       if(preview&&(!localName()||selected!==preview))return;
-      stop();beforePlay?.();fallback=false;refresh();
+      stop();beforePlay?.();fallback=instant;refresh();
+      let offer;
       const job={play,finish(error){
         if(active!==job)return;
+        clearTimeout(offer);
         active=null;setState('idle');refresh();
         feedback.textContent=error?(preview?'Preview unavailable. Check this voice.':'No audio available. Check voice settings.'):fallback?'Played with the device voice.':'';
         fallback=false;
         if(error||preview){sync();refreshReaders()}
       }};
       active=job;
-      feedback.textContent='Preparing…'; setState('pending');
+      feedback.textContent=instant?'Starting device voice…':'Preparing…'; setState('pending');
       if(!window.NewaySpeech||!message){job.finish(true);return}
+      if(!preview&&!instant&&localName()&&language==='en'){
+        offer=setTimeout(()=>{
+          if(active!==job||play.dataset.phase!=='pending')return;
+          if(!window.speechSynthesis?.getVoices?.().some(v=>v.localService&&/^en\b/i.test(v.lang)))return;
+          feedback.textContent='';
+          button(feedback,'nl-voice-label','Use device voice now',()=>{if(active===job)read(true)});
+        },2200);
+      }
       window.NewaySpeech.speak(message,{
-        engine:localName()?selected:'device',strict:!!preview,device:deviceId,lang:language,voice:choice,speed:Number(document.getElementById('orbit-speed')?.value)||1,
-        onstart(){if(active===job){feedback.textContent=fallback?'Using the device voice.':preview?localName():'';setState('playing')}},
+        engine:!instant&&localName()?selected:'device',strict:!!preview,device:deviceId,lang:language,voice:choice,speed:Number(document.getElementById('orbit-speed')?.value)||1,
+        onstart(){clearTimeout(offer);if(active===job){feedback.textContent=fallback?'Using the device voice.':preview?localName():'';setState('playing')}},
         onfallback(){if(active===job){fallback=true;sync();refreshReaders()}},
         onend(){job.finish()},onerror(){job.finish(true)}
       }).catch(()=>job.finish(true));

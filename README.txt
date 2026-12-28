@@ -49,6 +49,21 @@ the named voice is active. Device voice means your browser is reading.
 Each optional engine may use several GB of RAM. Start one at a time on
 devices with limited memory.
 
+Live Voice
+Open Orbit, then choose Live Voice. On supported browsers, choose Set up
+speech if prompted. If the browser lacks a built-in English speech pack,
+you can choose Load English speech. The first download is about 55 MB
+including engine files. A browser may clear the cache. Microphone audio
+is processed on the device. Start live first, then grant mic permission.
+Orbit waits for five quiet seconds before sending a completed transcript.
+Speaking again restarts the wait. Editing switches to manual Send.
+End live stops listening. A live session pauses after eight automatic
+replies. For a faster start with a slow optional reader, use the one-time
+device voice button when offered. This keeps your saved voice selection.
+Availability depends on the browser, microphone permission and language.
+Use your keyboard microphone or type and tap Send if needed. Your keyboard
+has its own privacy settings. Speech setup works best on HTTPS.
+
 New study tools
 Open Orbit Live and ask "What are the parts of the lungs?" The diagram
 opens at full size. Or choose Grade 10, Biology, Unit 5, Topic 5.1,

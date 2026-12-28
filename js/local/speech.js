@@ -123,7 +123,7 @@
       return original.call(self,input,...args);
     };
     try{
-      await loadPack((n,label)=>progress(.82+.17*n,label));
+      await loadPack((n,label)=>progress(.82+.17*n,label),saved);
     }finally{self.fetch=original}
   }
 
@@ -133,20 +133,24 @@
     let cache;
     try { cache = await caches.open('kokoro-voices'); } catch { return; }
     let done = 0;
-    for (const id of ids) {
+    async function prepare(id) {
       const url = modelFiles + id + '.bin';
       try {
         if (!(await cache.match(url))) {
           const r = await fetch(url, {credentials:'omit', referrerPolicy:'no-referrer'});
-          if (!r.ok) continue;
-          const buffer = await r.arrayBuffer();
-          if (buffer.byteLength === 510 * 256 * 4) await cache.put(url, new Response(buffer));
+          if (r.ok) {
+            const buffer = await r.arrayBuffer();
+            if (buffer.byteLength === 510 * 256 * 4) await cache.put(url, new Response(buffer));
+          }
         }
       } catch { /* Kokoro retries missing voice files on first use. */ }
       progress(.93 + .06 * ++done / ids.size, 'Preparing voices…');
     }
+    // Two small batches avoid six consecutive network round trips on setup.
+    const pending = [...ids];
+    while (pending.length) await Promise.all(pending.splice(0,3).map(prepare));
   }
-  async function loadPack(progress) {
+  async function loadPack(progress,saved=false) {
     const token=version;
     progress(.01, 'Opening the voice library…');
     const {KokoroTTS} = await import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js');
@@ -164,7 +168,8 @@
     });
     if (typeof model?.generate !== 'function') throw new Error(errorText);
     if(token!==version)throw new DOMException('Cancelled','AbortError');
-    await cacheVoices(progress);
+    // Restoring a saved pack should never wait for unrelated speakers.
+    if(!saved)await cacheVoices(progress);
     if(token!==version)throw new DOMException('Cancelled','AbortError');
     tts = model;
   }
@@ -281,12 +286,24 @@
   function splitText(text) {
     const lines = [];
     let rest = text.trim().replace(/\s+/gu,' ');
-    while (rest.length > 165) {
+    // Start with a short, audible phrase. Keep later sections longer for
+    // natural phrasing and avoid breaking words just to fit the first clip.
+    while (rest.length > (lines.length ? 165 : 40)) {
+      const first = !lines.length;
+      const limit = first ? 58 : 165;
+      const part = rest.slice(0,limit+1);
       let end = 0;
-      const part = rest.slice(0, 165);
-      for (const match of part.matchAll(/[.!?።፧,;:]\s+/gu)) end = match.index + 1;
-      if (end < 36) end = part.lastIndexOf(' ');
-      if (end < 1) end = /[\uD800-\uDBFF]$/.test(part) ? 164 : 165;
+      for (const match of part.matchAll(/[.!?።፧,;:]\s/gu)) {
+        if(match.index+1<(first?14:36))continue;
+        end = match.index+1;
+        if(first)break;
+      }
+      if (first && rest.length<=64 && (!end || rest.length-end<12)) break;
+      if (!end) end = part.lastIndexOf(' ');
+      if (end < 1) {
+        end = rest.indexOf(' ');
+        if (end < 1 || end > 165) end = /[\uD800-\uDBFF]/.test(rest[164]) ? 164 : 165;
+      }
       lines.push(rest.slice(0,end));
       rest = rest.slice(end).trimStart();
     }
@@ -296,6 +313,7 @@
   function finish(job, error) {
     if (active !== job) return;
     active = null;
+    job.cancelRequest?.();
     job.cancel?.();
     if (error) say(job.options.onerror, error);
     else say(job.options.onend);
@@ -337,10 +355,13 @@
       voice.onstart = () => started(job);
       voice.onend = () => { clean(); resolve(); };
       voice.onerror = () => { clean(); reject(unavailable); };
-      try { synth.speak(voice); } catch { clean(); reject(unavailable); }
+      try {
+        if (synth.paused) synth.resume();
+        synth.speak(voice);
+      } catch { clean(); reject(unavailable); }
     });
   }
-  async function play(job, clip) {
+  async function play(job, clip, onPlaying) {
     if (active !== job) return;
     if (context.state !== 'running') throw new Error('Audio suspended');
     const sound = context.createBuffer(1,clip.data.length,clip.rate);
@@ -358,9 +379,31 @@
       }
       job.cancel = () => { try { player.stop(); } catch {} done(); };
       player.onended = done;
-      try { player.start(); started(job); }
+      try {
+        player.start();
+        started(job);
+        if(active===job)onPlaying();
+      }
       catch (error) { player.disconnect(); job.cancel = null; reject(error); }
     });
+  }
+  // Keep at most one next clip in memory and never run two model jobs at
+  // once. A speculative failure is handled when its turn to play arrives.
+  async function prepare(job,text,engine) {
+    const {options,speed}=job;
+    if (!text || active!==job) return;
+    try {
+      if(engine==='qwen'){
+        const qwen=window.NewayQwen;
+        job.cancelRequest=()=>qwen.cancel();
+        try { return {clip:await qwen.generate(text,context,speed)}; }
+        finally {job.cancelRequest=null;}
+      }
+      const work = sequence.then(() => active === job
+        ? run('generate',{text,voice:options.voice,speed}) : null);
+      sequence = work.catch(() => {});
+      return {clip:await bounded(work,60000,'Voice generation timed out')};
+    } catch(error) {return {error};}
   }
   async function speak(text, options = {}) {
     stop();
@@ -374,50 +417,41 @@
     let usePack = (!mode||mode==='kokoro') && ready && ids.has(options.voice) && /^en(?:-|_|$)/i.test(options.lang || 'en');
     try {
       if(options.strict && !useQwen && !usePack)throw Error('Connect this voice before previewing it.');
-      for (const chunk of chunks) {
+      let next;
+      for (const [index,chunk] of chunks.entries()) {
         if (active !== job) return;
         const lang = language(chunk, options.lang);
-        if (useQwen && /^en(?:-|_|$)/i.test(lang)) {
+        if ((useQwen || usePack) && /^en(?:-|_|$)/i.test(lang)) {
+          const engine = useQwen ? 'qwen' : 'kokoro';
           try {
             if (!context || context.state === 'closed') context = new AudioEngine();
-            job.cancel=()=>qwen.cancel();
             if(context.state!=='running')await bounded(context.resume(),3500,'Audio suspended');
             if(active!==job)return;
-            const clip=await qwen.generate(chunk,context,speed);
+            const prepared=await (next || prepare(job,chunk,engine));
+            next=null;
             if(active!==job)return;
-            await play(job,clip);
-            continue;
-          } catch {
-            if(active!==job)return;
-            qwen.disconnect();
-            job.cancel=null;
-            useQwen=false;
-            if(options.strict)throw Error('Qwen3-TTS could not play. Check the local reader.');
-            say(options.onfallback, 'Qwen3-TTS unavailable. Switching reader.');
-          }
-        }
-        if (usePack && /^en(?:-|_|$)/i.test(lang)) {
-          try {
-            if (!context || context.state === 'closed') context = new AudioEngine();
-            if (context.state !== 'running') await bounded(context.resume(),3500,'Audio suspended');
-            if (active !== job) return;
-            // Only one inference is allowed at once, even after a quick stop and replay.
-            const work = sequence.then(() => active === job
-              ? run('generate', {text:chunk,voice:options.voice,speed}) : null);
-            sequence = work.catch(() => {});
-            const clip = await bounded(work, 60000, 'Voice generation timed out');
-            if (active !== job) return;
-            await play(job,clip);
+            if(!prepared?.clip)throw prepared?.error || Error('No speech');
+            await play(job,prepared.clip,()=>{
+              const following=chunks[index+1];
+              if(following && /^en(?:-|_|$)/i.test(language(following,options.lang))){
+                next=prepare(job,following,engine);
+              }
+            });
             continue;
           } catch (error) {
             if (active !== job) return;
-            if (error?.message === 'Voice generation timed out' && worker) {
-              release();
-              sequence = Promise.resolve();
+            next=null;
+            if(engine==='qwen'){
+              qwen.disconnect();
+              useQwen=false;
+              if(options.strict)throw Error('Qwen3-TTS could not play. Check the local reader.');
+              say(options.onfallback, 'Qwen3-TTS unavailable. Switching reader.');
+            } else {
+              if (error?.message === 'Voice generation timed out' && worker) release();
+              usePack = false;
+              if(options.strict)throw Error('Kokoro could not play this voice. Check your connection.');
+              say(options.onfallback, 'Using the device reader for this message.');
             }
-            usePack = false;
-            if(options.strict)throw Error('Kokoro could not play this voice. Check your connection.');
-            say(options.onfallback, 'Using the device reader for this message.');
           }
         }
         if(options.strict)throw Error('This voice reads English only.');

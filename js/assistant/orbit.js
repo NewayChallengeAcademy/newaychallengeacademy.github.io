@@ -128,9 +128,12 @@
           <div id="orbit-audio">
             <p id="orbit-voice-status" role="status"></p>
             <div id="orbit-confirm" hidden>
-              <p>Each pause sends your spoken question. Orbit reads its reply, then listens again for up to eight turns. You can end anytime.</p>
+              <p>Speak at your own pace. Orbit waits for 5 seconds of quiet before sending. Keep talking to restart the wait.</p>
+              <p id="orbit-mic-hint" role="status"></p>
               <button type="button" id="orbit-cancel">Cancel</button>
-              <button type="button" id="orbit-handsfree">Start live</button>
+              <button type="button" id="orbit-mic-pack" hidden>Set up speech</button>
+              <button type="button" id="orbit-handsfree" hidden>Start live</button>
+              <button type="button" id="orbit-manual" hidden>Use keyboard mic</button>
             </div>
             <button type="button" id="orbit-stop" hidden>Stop audio</button>
             <button id="orbit-end" type="button" hidden>End live</button>
@@ -693,7 +696,8 @@
     // Two waves of dots. Run lookups and inference in parallel with the animation.
     let minimumElapsed = false, pending = "", started = false, received = false;
     let progress = "";
-    const minimum = new Promise(resolve => setTimeout(resolve, 1800));
+    // Live Voice already waits for silence. Keep the longer pause in typed chat.
+    const minimum = new Promise(resolve => setTimeout(resolve, voice.live ? 520 : 1800));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
@@ -873,9 +877,9 @@
       const audioReader=showReply(reply, started ? waiting : undefined);
       remember(original, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {
-        if (extras.localName()) audioReader.read();
+        if (extras.localName() && !voice.live) audioReader.read();
         else Promise.resolve().then(() => voice.play(reply.answer)).catch(reportError);
-      }
+      } else if (voice.live && !voice.enabled) voice.textReply();
     } catch (error) {
       clearTimeout(deadline);
       if (request !== controller) return;

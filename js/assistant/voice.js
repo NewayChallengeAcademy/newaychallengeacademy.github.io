@@ -1,6 +1,7 @@
 // A selected voice identifies the actual reader used for both preview and replies.
 window.orbitVoice = function (get, resize, reportError) {
   const synth = window.speechSynthesis;
+  const rootScript=document.currentScript?.src || document.querySelector?.('script[src*="assistant/voice.js"]')?.src;
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   const AudioEngine = window.AudioContext || window.webkitAudioContext;
   const bundled = "file:" === "file:";
@@ -225,7 +226,7 @@ window.orbitVoice = function (get, resize, reportError) {
   }
   function hint() {
     if (pendingReply) return "\u00a0";
-    if (!adultConfirmed) return window.NewayMic && Recognition ? "Dictate checks for on-device speech first. Live Voice stays on this device." : (canDictate() ? "Voice input stays on this device." : localUnavailable);
+    if (!adultConfirmed) return "Live Voice waits 5 seconds after you finish speaking.";
     if (!Recognition) return "Type or use the mic on your keyboard.";
     return "Your browser may process speech online.";
   }
@@ -254,11 +255,19 @@ window.orbitVoice = function (get, resize, reportError) {
   }
   function fill() {
     labelMic(Recognition || !adultConfirmed ? "Dictate" : "Keyboard mic");
-    start.hidden = live || !!speaking || !!recognition;
-    talk.hidden = live;
+    start.hidden = live || !!speaking || !!recognition || !confirm.hidden;
+    talk.hidden = live || !confirm.hidden;
     if (!recognition && !speaking) status.textContent = hint();
   }
   function stop(keepLive = false) {
+    generation++;
+    cancelQuiet();
+    clearTimeout(retryMic);
+    clearTimeout(idleTimer);
+    idleTimer=undefined;
+    lastWords="";
+    pendingWords=false;
+    rapidStops=0;
     status.hidden = false;
     confirm.hidden = true;
     start.setAttribute("aria-expanded","false");
@@ -266,6 +275,7 @@ window.orbitVoice = function (get, resize, reportError) {
     clearTimeout(timer);
     if (keepLive !== true) {
       live = false;
+      route="";
       turns = 0;
       end.hidden = true;
     }
@@ -274,6 +284,7 @@ window.orbitVoice = function (get, resize, reportError) {
     try { mic?.abort(); } catch {}
     const wasPlaying = speaking;
     speaking = null;
+    clearTimeout(wasPlaying?.offer);
     if(wasPlaying?.localModel)window.NewaySpeech.stop();
     wasPlaying?.controller?.abort();
     if (wasPlaying?.native) synth?.cancel();
@@ -306,6 +317,7 @@ window.orbitVoice = function (get, resize, reportError) {
   function finish() {
     stop(true);
     if (!live) return;
+    if (route==="keyboard" && get().open && !document.hidden) return manualEntry();
     if (!get().open || document.hidden || input.value || ++turns >= 8) {
       stop();
       status.textContent = "Conversation paused. Tap Live Voice to talk again.";
@@ -329,35 +341,146 @@ window.orbitVoice = function (get, resize, reportError) {
     else stop();
   }
   read.onclick = () => audio(!enabled);
-  labelButton(start, "Live Voice");
-  start.onclick = () => {
+  const handsfree=get("handsfree"),packButton=get("mic-pack"),manual=get("manual"),micHint=get("mic-hint");
+  const pauseMs=5000;
+  let generation=0, route="", setup="", locale="", quietTimer, retryMic, idleTimer;
+  let pendingWords=false, lastWords="", rapidStops=0, deadline=0;
+  let fallbackLoader;
+  function liveLanguage() {
+    const lang=readers.get(speaker.value)?.lang || deviceLanguage;
+    return lang==="am"?"am-ET":lang==="om"?"om-ET":"en-US";
+  }
+  const canDictate=()=>!!Recognition && typeof Recognition.available==="function";
+  function idlePrompt() {
+    return readers.has(speaker.value)
+      ? "Orbit reads replies aloud and listens again for up to eight turns."
+      : "You’ll see replies as text until you choose a device voice.";
+  }
+  function readyToStart(path) {
+    route=path;
+    handsfree.hidden=false;
+    packButton.hidden=manual.hidden=true;
+    micHint.textContent=languages[locale.slice(0,2)]+" · Speech stays on this device. "+idlePrompt();
+  }
+  const activeSetup=id=>id===generation&&!confirm.hidden&&get().open&&!document.hidden;
+  async function boundedCheck() {
+    if(!canDictate()||window.isSecureContext===false)return "unavailable";
+    const mic=new Recognition();
+    if(!("processLocally" in mic))return "unavailable";
+    mic.processLocally=true;
+    if(!mic.processLocally)return "unavailable";
+    let guard;
+    try {
+      return await Promise.race([
+        Recognition.available({langs:[locale],processLocally:true}),
+        new Promise(resolve=>{guard=setTimeout(()=>resolve("unavailable"),3600)})
+      ]);
+    } finally {clearTimeout(guard)}
+  }
+  async function alternative(id, reason="") {
+    if(!activeSetup(id))return;
+    handsfree.hidden=packButton.hidden=true;
+    manual.hidden=false;
+    micHint.textContent=reason || "Checking other on-device options…";
+    if(locale==="en-US" && !window.NewayLiveASR && rootScript && window.isSecureContext!==false &&
+        navigator.mediaDevices?.getUserMedia && typeof Worker==="function"){
+      try {
+        fallbackLoader ||= new Promise((resolve,reject)=>{
+          const script=document.createElement("script");
+          script.src=new URL("live-asr.js",rootScript).href;
+          script.onload=()=>{script.remove();resolve()};
+          script.onerror=()=>{script.remove();reject(Error())};
+          document.head.append(script);
+        });
+        await fallbackLoader;
+      }catch{fallbackLoader=null}
+    }
+    if(!activeSetup(id))return;
+    const backup=window.NewayLiveASR;
+    if(locale==="en-US" && backup?.supported){
+      if(backup.ready)return readyToStart("pack");
+      setup="pack";
+      packButton.disabled=false;
+      packButton.hidden=false;
+      packButton.textContent="Load English speech";
+      micHint.textContent=reason+" Use an English speech pack ("+backup.sizeLabel+" on first use). Audio stays on your device.";
+    }else{
+      micHint.textContent=(reason||"Hands-free speech isn’t supported here for "+languages[locale.slice(0,2)]+".")+
+        " Use your keyboard’s mic or type, then tap Send. "+idlePrompt();
+    }
+  }
+  async function inspectSpeech(){
+    const id=generation;
+    locale=liveLanguage();
+    setup=route="";
+    handsfree.hidden=packButton.hidden=manual.hidden=true;
+    micHint.textContent="Checking speech support…";
+    let state;
+    try { state=await boundedCheck(); }catch{}
+    if(!activeSetup(id))return;
+    if(state==="available") return readyToStart("native");
+    if(locale==="en-US"&&window.NewayLiveASR?.ready)return readyToStart("pack");
+    if(["downloadable","downloading"].includes(state)&&typeof Recognition.install==="function"){
+      setup="native";
+      packButton.textContent="Set up "+languages[locale.slice(0,2)]+" speech";
+      packButton.disabled=false;
+      packButton.hidden=manual.hidden=false;
+      micHint.textContent="Your browser may need to download a language pack once. Your voice stays on this device.";
+      return;
+    }
+    return alternative(id);
+  }
+  packButton.onclick=async()=>{
+    const id=generation;
+    if(!activeSetup(id)||packButton.hidden||packButton.disabled)return;
+    packButton.disabled=true;
+    micHint.textContent="Setting up on-device speech…";
+    try {
+      if(setup==="native"){
+        const installed=await Recognition.install({langs:[locale],processLocally:true});
+        if(!activeSetup(id))return;
+        if(installed!==false && await boundedCheck()==="available"){
+          if(activeSetup(id))readyToStart("native");
+          return;
+        }
+        throw Error();
+      }
+      await window.NewayLiveASR.prepare((part,label)=>{
+        if(activeSetup(id))micHint.textContent=(label||"Loading speech")+" · "+Math.round(100*part)+"%";
+      });
+      if(activeSetup(id))readyToStart("pack");
+    }catch{
+      if(activeSetup(id))await alternative(id,"Setup didn’t finish. Check your connection and available storage.");
+    }finally{if(activeSetup(id))packButton.disabled=false}
+  };
+  labelButton(start,"Live Voice");
+  start.onclick=()=>{
     stop();
-    if (!adultConfirmed && !canDictate()) return warn(problem("local-only", localUnavailable));
-    if (!readers.has(speaker.value)) return warn(unavailable());
-    if (!Recognition) return warn(problem("speech-recognition-unavailable",
-      "Live Voice isn’t supported in this browser. Type or use your keyboard’s microphone."));
-    confirm.hidden = false;
-    status.hidden = talk.hidden = start.hidden = true;
+    if(!get().open || document.hidden || pendingReply || input.value.trim())return;
+    confirm.hidden=false;
+    status.hidden=talk.hidden=start.hidden=true;
     start.setAttribute("aria-expanded","true");
     get("cancel").focus();
+    inspectSpeech();
   };
-  get("cancel").onclick = () => { stop(); start.focus(); };
-  get("handsfree").onclick = () => {
+  get("cancel").onclick=()=>{stop();start.focus()};
+  function begin(path){
+    if(confirm.hidden || !path || !get().open || document.hidden || input.value.trim() || pendingReply)return;
     stop();
-    if (input.value.trim() || pendingReply) return;
-    audio(true);
-    if (!enabled) return;
-    live = true;
-    end.hidden = false;
-    listen();
+    route=path;
+    if(readers.has(speaker.value))audio(true);
+    live=true;
+    start.hidden=talk.hidden=true;
+    end.hidden=false;
     end.focus();
-  };
-  end.onclick = () => {
-    stop();
+    listen();
+  }
+  handsfree.onclick=()=>{if(!handsfree.hidden)begin(route)};
+  manual.onclick=()=>{if(!manual.hidden)begin("keyboard")};
+  end.onclick=()=>{
     audio(false);
-    status.textContent = "Live conversation ended. Mic and audio are off.";
+    status.textContent="Live conversation ended. Mic and audio are off.";
   };
-
   function phrases(text, lang) {
     let clean = text
       .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
@@ -392,6 +515,12 @@ window.orbitVoice = function (get, resize, reportError) {
     if (!clean) return [];
     const parts = [];
     let remaining = clean;
+    // Start native playback at the first short sentence of a longer answer.
+    const lead=remaining.slice(0,100).match(/^.{12,}?[.!?።](?=\s)/u);
+    if(lead && remaining.length>115){
+      parts.push(lead[0]);
+      remaining=remaining.slice(lead[0].length).trimStart();
+    }
     while (remaining.length > 220) {
       const head = remaining.slice(0, 220);
       const natural = [...head.matchAll(/[.!?።;:,](?=\s)/gu)].at(-1);
@@ -520,9 +649,27 @@ window.orbitVoice = function (get, resize, reportError) {
     try {
       if(job.localModel){
         voiceLabel('Preparing · '+job.label);
+        if(live)job.offer=setTimeout(()=>{
+          if(speaking!==job)return;
+          const local=voices().find(v=>v.localService&&language(v)==="en");
+          if(!local)return;
+          const useDevice=document.createElement("button");
+          useDevice.type="button";
+          useDevice.className="orbit-text";
+          useDevice.textContent="Use device voice now";
+          useDevice.onclick=()=>{
+            if(speaking!==job)return;
+            // Switch just this reply. Ignore cancellation callbacks from the slow reader.
+            const native={parts:job.parts,id:voiceKey(local)};
+            speaking=native;
+            window.NewaySpeech.stop();
+            playBrowser(native);
+          };
+          status.replaceChildren(useDevice);
+        },2200);
         await window.NewayExtras.playSelected(job.parts.join(' '),{
           speed:Number(browserSpeed),
-          onstart(){if(job===speaking){voiceLabel('Speaking · '+job.label);animate('speaking')}},
+          onstart(){clearTimeout(job.offer);if(job===speaking){voiceLabel('Speaking · '+job.label);animate('speaking')}},
           onend(){if(job===speaking)finish()},
           onerror(){if(job===speaking){warn(problem('voice-unavailable','Cannot play '+job.label+'. Check AI & voice.'));populateVoices()}}
         });
@@ -603,6 +750,10 @@ window.orbitVoice = function (get, resize, reportError) {
       (text.match(/[ሀ-ፚ]/g) || []).length > (text.match(/[a-z]/gi) || []).length
         ? "am" : reader.lang === "om" ? "om" : "en";
     playingButton = button;
+    if (live && reader.lang !== lang) {
+      status.textContent="See the reply on screen. Choose a matching voice for audio.";
+      return finish();
+    }
     if (reader.lang !== lang)
       return warn(problem("voice-language", "Choose an " + languages[lang] + " voice to read this reply."));
     const parts = phrases(text, lang);
@@ -615,105 +766,180 @@ window.orbitVoice = function (get, resize, reportError) {
     return speak(job);
   }
 
-  const localUnavailable = "On-device dictation is unavailable. You can still type or use your keyboard microphone.";
-  function canDictate() {
-    return Recognition && (adultConfirmed || typeof Recognition.available === "function");
+  // Keep one draft across recognition sessions. Some mobile browsers end a
+  // continuous session at each sentence. Only a completed utterance may send.
+  function cancelQuiet(){
+    clearTimeout(quietTimer);
+    quietTimer=undefined;
   }
-  async function listen() {
-    if (!get().open || document.hidden || pendingReply) return stop();
-    const localOnly = !adultConfirmed;
-    if (localOnly && !canDictate()) return warn(problem("local-only", localUnavailable));
-    input.blur();
-    const existing = input.value.trim();
-    const selected = readers.get(speaker.value)?.lang;
-    const preferredLanguage = selected || deviceLanguage;
-    const lang = /[ሀ-ፚ]/.test(existing) || (!existing && preferredLanguage === "am") ? "am-ET"
-      : preferredLanguage === "om" ? "om-ET" : "en-US";
+  function quietAfterFinal(when=performance.now()){
+    if(!live||pendingWords||!lastWords||route==="keyboard")return;
+    cancelQuiet();
+    const id=generation, draft=input.value;
+    deadline=when+pauseMs;
+    status.textContent="Listening · Continue speaking or pause for 5 seconds";
+    quietTimer=setTimeout(()=>{
+      if(id!==generation||!live||pendingReply||document.hidden||!get().open||speaking)return;
+      quietTimer=undefined;
+      if(!recognition||recognition.pending||pendingWords||!draft.trim()||input.value!==draft)return;
+      stop(true);
+      get("form").requestSubmit();
+    },Math.max(0,deadline-performance.now()));
+  }
+  function manualEntry(message){
+    stop(true);
+    route="keyboard";
+    start.hidden=talk.hidden=true;
+    status.textContent=message || "Use your keyboard’s mic or type. Tap Send when you’re finished.";
+    input.focus();
+  }
+  function idleLimit(){
+    clearTimeout(idleTimer);
+    // Inactivity only. There is no time limit on a person speaking.
+    idleTimer=setTimeout(()=>{
+      if(!live||pendingWords||input.value.trim())return;
+      stop();
+      status.textContent="Live paused after a minute without speech. Tap Live Voice to resume.";
+    },60000);
+  }
+  function listen(){
+    if(!get().open||document.hidden||pendingReply)return stop();
+    if(route==="keyboard")return manualEntry();
+    const existing=input.value.trim();
+    const lang=live?locale:liveLanguage();
     let mic;
-    try {
-      mic = recognition = new Recognition();
-      mic.lang = lang;
-      if (localOnly) {
-        // Do not request a download or fall back to remote recognition.
-        if (!("processLocally" in mic)) throw new Error(localUnavailable);
-        mic.processLocally = true;
-        status.textContent = "Checking on-device dictation…";
-        const state = await Recognition.available({langs:[lang], processLocally:true});
-        if (recognition !== mic) return;
-        if (state !== "available" || mic.processLocally !== true) {
-          audio(false);
-          return warn(problem("local-only", localUnavailable));
-        }
-        if (!get().open || document.hidden || pendingReply) return stop();
+    try{
+      mic=route==="pack"?window.NewayLiveASR.create():new Recognition();
+      mic.lang=lang;
+      if(route!=="pack"){
+        if(!("processLocally" in mic))throw Error();
+        mic.processLocally=true;
+        if(!mic.processLocally)throw Error();
       }
-    } catch (error) {
-      if (mic && recognition !== mic) return;
-      if (localOnly) {
-        audio(false);
-        return warn(problem("local-only", localUnavailable));
-      }
-      warn(problem(error.name, error.message || "Use the microphone on your keyboard, or type your question."));
+      mic.continuous=live;
+      mic.interimResults=true;
+    }catch{
+      if(live)return manualEntry("Speech couldn’t start. Use your keyboard’s mic or type, then tap Send.");
+      input.focus();
+      status.textContent="Use your keyboard’s mic or type a message.";
       return;
     }
-    mic.continuous = false;
-    mic.interimResults = true;
-    mic.onspeechstart = () => { if (recognition === mic) pulse(); };
-    mic.onresult = (event) => {
-      if (recognition !== mic) return;
-      const results = Array.from(event.results);
-      const words = results.map(result => result[0].transcript).join(" ").trim();
-      input.value = (existing + " " + words).trim().slice(0, input.maxLength);
+    recognition=mic;
+    const valid=()=>recognition===mic&&get().open&&!document.hidden&&!pendingReply;
+    const startedAt=performance.now();
+    let heard=false, interim=false, activeSpeech=false, segmentFinal=false;
+    function activity(){
+      if(!valid())return;
       pulse();
-      resize();
-      if (!results.every(result => result.isFinal)) return;
-      stop(true);
-      if (live && words && !existing && words.length <= input.maxLength) {
-        get("form").requestSubmit();
-      } else {
-        stop();
-        status.textContent = "Check your words, then tap Send.";
+      if(!live)return;
+      pendingWords=activeSpeech=true;
+      segmentFinal=false;
+      cancelQuiet();
+      clearTimeout(idleTimer);
+      status.textContent="Listening…";
+    }
+    mic.onspeechstart=activity;
+    mic.onspeechend=mic.onsoundend=()=>{
+      if(!valid()||!live||!activeSpeech)return;
+      activeSpeech=false;
+      if(!interim&&!mic.pending){
+        pendingWords=false;
+        if(heard||lastWords)quietAfterFinal();
+        else idleLimit();
       }
     };
-    mic.onerror = (event) => {
-      if (recognition !== mic) return;
-      if (localOnly) return warn(problem(event.error, event.error === "not-allowed"
-        ? "Allow microphone access for on-device dictation, or type instead."
-        : "On-device dictation couldn’t hear you. Try again or type instead."));
-      warn(problem(event.error, event.message || (["not-allowed","service-not-allowed"].includes(event.error)
-        ? "Allow microphone access in your browser or type a message."
-        : "Couldn’t hear that. Try again or use your keyboard’s mic.")));
+    mic.onresult=event=>{
+      if(!valid())return;
+      const results=Array.from(event.results);
+      const words=results.map(row=>row[0]?.transcript?.trim()||"").filter(Boolean).join(" ");
+      if(!words)return;
+      heard=true;
+      rapidStops=0;
+      clearTimeout(idleTimer);
+      cancelQuiet();
+      pulse();
+      const draft=(existing+" "+words).trim();
+      const limit=input.maxLength>0?input.maxLength:2000;
+      input.value=draft.slice(0,limit);
+      resize();
+      if(draft.length>limit){
+        stop();
+        status.textContent="This message is full. Check the draft and send it in shorter parts.";
+        return;
+      }
+      interim=results.some(r=>!r.isFinal);
+      if(!live){
+        if(!interim){stop();status.textContent="Check your words, then tap Send."}
+        return;
+      }
+      lastWords=draft;
+      // Some engines finalize a sentence while the person is still talking.
+      // A final transcript alone cannot end a speech segment that is still open.
+      segmentFinal=!interim;
+      pendingWords=interim||activeSpeech||!!mic.pending;
+      if(pendingWords){ status.textContent="Listening…";return }
+      // A local model can still be transcribing while the speaker is quiet.
+      quietAfterFinal(route==="pack"&&Number.isFinite(mic.lastSpeechEnd)?mic.lastSpeechEnd:performance.now());
     };
-    mic.onend = () => { if (recognition === mic) stop(); };
-    try {
-      mic.start();
-      talk.hidden = live;
-      start.hidden = true;
+    function ended(){
+      if(!valid())return;
+      recognition=null;
+      if(!live)return stop();
+      if(activeSpeech&&segmentFinal&&!mic.pending){
+        pendingWords=activeSpeech=false;
+        quietAfterFinal();
+      }
+      // Never submit an uncertain transcript following a broken connection.
+      if(interim||activeSpeech||mic.pending)return manualEntry("Listening stopped. Check your words and tap Send when ready.");
+      if(heard||performance.now()-startedAt>1400)rapidStops=0;
+      else if(++rapidStops>3)return manualEntry("Your microphone stopped. Use your keyboard’s mic or type, then tap Send.");
+      const id=generation;
+      retryMic=setTimeout(()=>{
+        if(id!==generation||!live||recognition||speaking||pendingReply)return;
+        listen();
+      },140);
+    }
+    function failed(event){
+      if(!valid())return;
+      const code=event?.error||event?.name;
+      if(code==="no-speech"&&live&&!pendingWords){ended();return}
+      const note=["not-allowed","service-not-allowed","NotAllowedError","SecurityError"].includes(code)
+        ?"Microphone blocked. Allow it in site permissions and reopen Live, or type and tap Send."
+        :"Microphone unavailable. Use your keyboard’s mic or type, then tap Send.";
+      if(live)return manualEntry(note);
+      stop();status.textContent=note;
+    }
+    mic.onerror=failed;
+    mic.onend=ended;
+    mic.onstart=()=>{
+      if(valid()&&!input.value.trim())status.textContent=live?"Listening · 5 seconds of quiet before sending":"Listening…";
+    };
+    try{
+      input.blur();
+      talk.hidden=live;
+      start.hidden=true;
       labelMic("Stop mic");
-      talk.setAttribute("aria-pressed", "true");
+      talk.setAttribute("aria-pressed","true");
       talk.classList.add("listening");
       animate("listening");
-      status.textContent = live ? "Listening · Sends when you pause" : "Listening…";
-      timer = setTimeout(() => { if (mic === recognition) stop(); }, 45000);
-    } catch (error) {
-      warn(problem(error.name, error.message || "Microphone unavailable. You can type instead."));
-    }
+      if(!existing)status.textContent="Starting microphone…";
+      if(live&&!existing&&!idleTimer)idleLimit();
+      const startTask=mic.start();
+      startTask?.catch?.(failed);
+      if(existing&&live&&lastWords&&quietTimer===undefined)quietAfterFinal(deadline-pauseMs);
+    }catch(error){failed(error)}
   }
-  talk.onclick = () => {
-    if (recognition) return stop();
+  talk.onclick=()=>{
+    if(recognition)return stop();
     stop();
-    if (!adultConfirmed && !canDictate()) {
+    if(!canDictate()){
       input.focus();
-      status.textContent = localUnavailable;
-      return;
-    }
-    if (!Recognition) {
-      input.focus();
-      status.textContent = "Use your keyboard’s microphone, then tap Send.";
+      status.textContent="Use Live Voice to set up speech, or use your keyboard’s mic.";
       return;
     }
     listen();
   };
-  document.addEventListener("visibilitychange", () => { if (document.hidden) stop(); });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
   const samples = {
     am: "ሰላም፣ እኔ ኦርቢት ነኝ። ድምፄ እንዴት ነው?",
     om: "Akkam! Ani Oorbiti. Deebii kee akkanatti nan dubbisa.",
@@ -813,7 +1039,14 @@ window.orbitVoice = function (get, resize, reportError) {
       return enabled;
     },
     prepare() { stop(true); },
-    interrupt() { if (!confirm.hidden || live || recognition || speaking) stop(); },
+    get live() {return live},
+    textReply() {if(live&&!speaking)finish()},
+    interrupt() {
+      if(live){
+        // Editing takes ownership of the draft. Never send typed text on a timer.
+        manualEntry("Editing · Tap Send when you’re ready.");
+      } else if (!confirm.hidden || recognition || speaking) stop();
+    },
     stopPreview() { if (playingButton === preview) stop(); },
     checkVoices,
     resetAccess,
