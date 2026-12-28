@@ -251,7 +251,7 @@
     session.interrupted=true;
     try{Promise.resolve(session.engine.interruptGenerate()).catch(()=>{})}catch{}
   }
-  async function ask(question, contextString = '') {
+  async function ask(question, contextString = '', spoken = false) {
     const session = current;
     if (!session) throw failure('Phi-4-mini has not been loaded.');
     if (answering) throw failure('Another explanation is still being prepared.');
@@ -262,12 +262,13 @@
     try {
       const reply = await guarded(session, session.engine.chat.completions.create({
         messages: [
-          {role:'system', content:tutor},
+          {role:'system', content:spoken ? tutor+' Voice call. Use just one or two short sentences, under 35 words.' : tutor},
           {role:'user', content:JSON.stringify({lesson:context,question:q})}
         ],
-        temperature:0.25, max_tokens:MAX_REPLY, stream:false
+        temperature:0.25, max_tokens:spoken?80:MAX_REPLY, stream:false
       }), 90000, 'Phi-4-mini took too long to answer.');
       if (session !== current || session.interrupted) throw new DOMException('Cancelled','AbortError');
+      if(spoken && reply?.choices?.[0]?.finish_reason==="length")return "[LOOKUP]";
       const content = reply?.choices?.[0]?.message?.content;
       const answer = typeof content === 'string' ? clean(content
         .replace(/<think>[\s\S]*?(?:<\/think>|$)/gi,'')

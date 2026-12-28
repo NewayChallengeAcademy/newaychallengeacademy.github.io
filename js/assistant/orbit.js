@@ -5,12 +5,12 @@
     `
     <button id="orbit-button" type="button" aria-haspopup="dialog" aria-controls="orbit"
             aria-label="Open Orbit Live" title="Open Orbit Live">
-      <img src="${window.newayAssetPrefix}images/orbit.svg" width="62" height="62" alt="">
+      <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="62" height="62" alt="">
     </button>
     <dialog id="orbit" aria-labelledby="orbit-name">
       <div class="orbit-panel" id="orbit-panel">
         <header class="orbit-top">
-          <img src="${window.newayAssetPrefix}images/orbit.svg" width="39" height="39" alt="">
+          <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="39" height="39" alt="">
           <strong id="orbit-name">Orbit Live</strong>
           <button id="orbit-history" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false" aria-controls="orbit-saved">
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -115,7 +115,7 @@
           <div id="orbit-audio">
             <p id="orbit-voice-status" role="status"></p>
             <div id="orbit-confirm" hidden>
-              <p>Orbit listens until you pause for 5 seconds. Spoken turns stay out of chat history.</p>
+              <p>Orbit waits 5 seconds after you speak. The mic stays ready during silence until you mute or end the call. Captions aren’t saved.</p>
               <p id="orbit-mic-hint" role="status"></p>
               <button type="button" id="orbit-cancel">Cancel</button>
               <button type="button" id="orbit-mic-pack" hidden>Set up speech</button>
@@ -170,11 +170,19 @@
         </div>
       </div>
       <section id="orbit-call" hidden aria-label="Live voice call">
+        <img class="orbit-live-mark" src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="38" height="38" alt="Orbit">
+        <button id="orbit-cc" type="button" aria-pressed="true" aria-label="Live captions" title="Hide captions">
+          <svg viewBox="0 0 28 22" width="25" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="25" height="19" rx="5"/>
+            <path stroke-linecap="round" d="M11.7 8.6a3.5 3.5 0 1 0 0 4.8M21.2 8.6a3.5 3.5 0 1 0 0 4.8"/>
+          </svg>
+        </button>
         <div class="orbit-capsule" aria-hidden="true">
           <div class="orbit-gem"></div>
           <div class="orbit-bars"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
         <span id="orbit-call-state" role="status"></span>
+        <div id="orbit-caption" aria-live="off" dir="auto"><span class="caption-line"><strong id="orbit-speaker-name"></strong><span id="orbit-words"></span></span></div>
         <div class="orbit-call-actions">
           <button type="button" id="orbit-mute" aria-label="Mute microphone" title="Mute microphone" aria-pressed="false">
             <svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round">
@@ -191,7 +199,7 @@
       </section>
       <div id="orbit-sample" hidden>
         <div class="orbit-demo-header">
-          <span id="orbit-sample-title">Voice preview</span>
+          <span id="orbit-sample-title"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="34" height="34" alt="">Voice preview</span>
           <button id="orbit-sample-close" type="button" aria-label="Close preview">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
           </button>
@@ -229,9 +237,52 @@
     if (error?.source !== "speech" && !byId("preferences").hidden) byId("settings-error").textContent = text;
   }
 
+  // A single temporary subtitle. Never copy speech to the composer, log or storage.
+  const line=byId("caption"), cc=byId("cc"), nameTag=byId("speaker-name"), words=byId("words");
+  let captions=true, fade, erase;
+  try {captions=localStorage.getItem("orbit.cc")!=="off"} catch {}
+  function setCaptions(){
+    cc.setAttribute("aria-pressed",String(captions));
+    cc.title=captions?"Hide captions":"Show captions";
+  }
+  function subtitle(who, value){
+    clearTimeout(fade);
+    clearTimeout(erase);
+    const clear=()=>{
+      nameTag.textContent=words.textContent="";
+      delete line.dataset.who;
+      line.classList.remove("show");
+    };
+    if(!value||!who||(!captions&&!chat.classList.contains("voice-demo")))return clear();
+    const text=String(value).replace(/\s+/g," ").trim();
+    if(!text)return clear();
+    const user=who==="you";
+    // Keep the newest few words of a long dictation on the screen.
+    const max=window.innerWidth<430||window.innerHeight<500?58:100;
+    const fragment=text.length<=max ? text : user
+      ? "…"+text.slice(-max).replace(/^\S{1,16}\s/,"")
+      : text.slice(0,max).replace(/\s+\S{1,16}$/,"")+"…";
+    line.dataset.who=who;
+    nameTag.textContent=user?"You: ":"Orbit: ";
+    words.textContent=fragment;
+    line.classList.add("show");
+    fade=setTimeout(()=>{
+      line.classList.remove("show");
+      erase=setTimeout(clear,240);
+    },user?4800:Math.min(7200,3000+fragment.length*42));
+  }
+  cc.onclick=()=>{
+    captions=!captions;
+    setCaptions();
+    if(!captions)subtitle();
+    try{localStorage.setItem("orbit.cc",captions?"on":"off")}catch{}
+  };
+  setCaptions();
   // A call has its own short conversation context, never the typed chat or its storage.
   let spokenTurns=[], callRequest, callGrade;
   function leaveCall(){
+    subtitle();
+    cancelDraft();
     spokenTurns=[];
     callGrade=undefined;
     if(callRequest){
@@ -242,7 +293,7 @@
     }
   }
   const voice = window.orbitVoice(byId, resize, reportError,
-    words=>ask(words,true), leaveCall);
+    words=>ask(words,true), leaveCall, subtitle, prepareDraft);
   const extras = window.NewayExtras;
   extras.setBeforePlay(() => voice.stop());
   for (const id of ["history","new","settings","preview","draft","start","talk","read"])
@@ -589,11 +640,13 @@
     function select(isOrbit){
       call.dataset.speaker=isOrbit?"orbit":"you";
       call.dataset.state=isOrbit?"speaking":"heard";
+      subtitle(call.dataset.speaker,isOrbit?"Gravity keeps it in orbit around Earth.":"Why does the Moon stay close to Earth?");
       you.setAttribute("aria-pressed",String(!isOrbit));
       orbit.setAttribute("aria-pressed",String(isOrbit));
     }
     function reset(){
       clearInterval(timer);
+      subtitle();
       chat.removeEventListener("close",reset);
       window.removeEventListener("hashchange",leave);
       chat.classList.remove("voice-demo","voice-call");
@@ -747,6 +800,67 @@
     event.preventDefault();
     if(!voice.live)return ask(field.value.trim(),false);
   };
+  const detectedGrade=question=>question.match(/(?:\b(?:grade|class|kutaa)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|[1-9])(?:st|nd|rd|th)?\s*(?:grade|ኛ\s*ክፍል))/i);
+  const schoolSafetyMatch=question=>/\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(question);
+  const asksForMore=question=>/still.{0,12}(?:confused|don.t|do not|unclear)|don.t understand|do not understand|explain again|(?:show|watch).{0,15}video|^video[.!? ]*$|አልገባኝ|አልተረዳሁ|hin hubanne|hin galle/i.test(question);
+  function prefersTools(){
+    return !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
+  }
+  function liveAnswer(reply,question){
+    if(!reply?.answer)return "";
+    let text=reply.answer;
+    // A single useful explanation first. Example and quiz follow-ups still
+    // use the same lesson ID, and an explicit request keeps the whole example.
+    if(reply.lessonRef?.step==="lesson"&&!/\b(example|detail|step by step|quiz|practice)\b/i.test(question)){
+      text=text.split(/\n\n/)[0];
+    }
+    return text.replace(/Yes, I can read your messages\./,"Yes, I can hear you.")
+      .replace(/(?:^|\n+)Type “(?:example|quiz me)”[^\n]*$/i,"").trim();
+  }
+  function answerWithNotice(reply,phrasing,question,spoken){
+    const text=spoken?liveAnswer(reply,question):reply.answer;
+    return phrasing?.notice?phrasing.notice+"\n\n"+text:text;
+  }
+
+  // Until the pause expires, use only the bundled guide, greeting and
+  // calculation functions. No typed turn, model prompt, search or history.
+  let draft;
+  function cancelDraft(){
+    const old=draft;
+    draft=undefined;
+    old?.controller.abort();
+    if(old)extras.dropLive?.();
+  }
+  async function prepareDraft(original){
+    cancelDraft();
+    if(!original||!voice.live||document.hidden||!chat.open||request||photo.attached||!audience)return;
+    const phrasing=window.NewayPhrasing?.prepare(original,window.NewayResearch?.langOf(original,context.subject));
+    const question=phrasing?.question||original;
+    if(schoolSafetyMatch(question)||asksForMore(question)||window.NewayResearch?.explicit?.(question)||window.orbitClock(question))return;
+    const match=detectedGrade(question);
+    const chosenGrade=(match&&Number(match[1]||match[2]))||callGrade||Number(grade.value);
+    const studyGrade=chosenGrade||(audience==="child"?4:8);
+    const previous=spokenTurns.filter(m=>m.role==="model").at(-1)?.lessonRef;
+    const job=draft={original,question,chosenGrade,controller:new AbortController()};
+    const {signal}=job.controller;
+    try{
+      let reply;
+      if(phrasing?.answer)reply={answer:phrasing.answer,tool:"Orbit · Local"};
+      else {
+        const lang=window.NewayResearch?.langOf(question,context.subject);
+        reply=await window.newayStudyGuide?.(question,{grade:chosenGrade,level:level.value,lang,previous},signal);
+        if(signal.aborted||job!==draft)return;
+        if(!reply)reply=window.orbitEveryday?.(question,studyGrade,prefersTools(),spokenTurns);
+        if(!reply&&prefersTools()){
+          const calc=window.orbitCalculate?.(question);
+          if(calc)reply={answer:calc,tool:"Calculator"};
+        }
+      }
+      if(!reply?.answer||reply.needsAnswer||job!==draft||!voice.live||document.hidden||signal.aborted)return;
+      job.reply=reply;
+      if(!reply.lang||reply.lang==="en")await voice.stage?.(answerWithNotice(reply,phrasing,question,true));
+    }catch{ /* The normal turn can always run without this optimization. */ }
+  }
   async function ask(original, spoken) {
     if(spoken && (!voice.live || photo.attached || document.hidden))return;
     const turns=spoken ? spokenTurns : active?.messages||[];
@@ -757,7 +871,7 @@
     // Preserve the submitted message for display and history. Never rewrite an attachment.
     const phrasing = !image && window.NewayPhrasing?.prepare(original, window.NewayResearch?.langOf(original,context.subject));
     const question = phrasing?.question || original;
-    const saidGrade = question.match(/(?:\b(?:grade|class|kutaa)\s*(1[0-2]|[1-9])\b|\b(1[0-2]|[1-9])(?:st|nd|rd|th)?\s*(?:grade|ኛ\s*ክፍል))/i);
+    const saidGrade = detectedGrade(question);
     if (saidGrade && spoken) callGrade=Number(saidGrade[1] || saidGrade[2]);
     if (saidGrade && !spoken) {
       grade.value = saidGrade[1] || saidGrade[2];
@@ -778,7 +892,14 @@
     if(spoken)callRequest=controller;
     else message("user", image ? "Photo attached · " + original : original);
 
-    const useTools = !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
+    const useTools=prefersTools();
+    let prepared;
+    if(spoken&&draft){
+      if(draft.original===original&&draft.question===question&&draft.chosenGrade===chosenGrade&&draft.reply){
+        prepared=draft.reply;
+        draft=undefined;
+      }else cancelDraft();
+    }
     const waiting = spoken ? null : message("thinking", "Thinking");
     if(!spoken){
       waiting.setAttribute("role", "status");
@@ -797,13 +918,14 @@
     let minimumElapsed = false, pending = "", started = false, received = false;
     let progress = "";
     // Live Voice already waits for silence. Keep the longer pause in typed chat.
-    const minimum = new Promise(resolve => setTimeout(resolve, spoken ? 520 : 1800));
+    const minimum = new Promise(resolve=>setTimeout(resolve,spoken?180:1800));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
+    // A stalled search must release the turn even when its provider ignores cancellation.
     const finishLimit = setTimeout(() => {
-      controller.abort(new DOMException("The response did not finish within 90 seconds.", "TimeoutError"));
-    }, 90000);
+      controller.abort(new DOMException("The response took too long.", "TimeoutError"));
+    }, spoken ? 8500 : 90000);
     function markReceived() {
       received = true;
       clearTimeout(deadline);
@@ -846,12 +968,13 @@
     let visual;
     async function generate() {
       const audienceRestricted = audience !== "adult";
-      if (audienceRestricted && /\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(question))
+      if (audienceRestricted && schoolSafetyMatch(question))
         throw Object.assign(Error("Please ask a safe school question. A trusted adult can help with sensitive topics."), {code:"SCHOOL_SAFETY"});
       if (!image) {
+        if(prepared)return prepared;
         if(phrasing?.answer)return {answer:phrasing.answer,tool:"Orbit · Local"};
         if(window.NewayResearch?.explicit?.(question))return {answer:"",tool:"Study help",needsAnswer:true};
-        const needHelp=/still.{0,12}(?:confused|don.t|do not|unclear)|don.t understand|do not understand|explain again|(?:show|watch).{0,15}video|^video[.!? ]*$|አልገባኝ|አልተረዳሁ|hin hubanne|hin galle/i.test(question);
+        const needHelp=asksForMore(question);
         const last=turns.filter(m=>m.role==="model").at(-1);
         if(needHelp){
           const key=plates?.topic(question,studyContext);
@@ -874,7 +997,7 @@
         },signal);
         signal.throwIfAborted();
         if(school){
-          if(school.lessonRef.step==="lesson"&&!wordsOnly)
+          if(!spoken&&school.lessonRef?.step==="lesson"&&!wordsOnly)
             visual=plates?.orbit(question,studyGrade,studyContext)||window.orbitVisuals?.(question,studyGrade);
           return school;
         }
@@ -895,7 +1018,7 @@
         if (element) return element;
         if (visual) {
           const localized = window.orbitLanguage?.((/Environmental Science/i.test(studyContext.subject)?"በአማርኛ ":"")+question, visual.topic, studyGrade);
-          const material = await window.orbitBooks(question,studyContext).catch(() => []);
+          const material = spoken ? [] : await window.orbitBooks(question,studyContext).catch(() => []);
           signal.throwIfAborted();
           return { tool: "Illustrated guide · Grade " + studyGrade, answer: localized?.explanation || visual.explanation,
             sources:material.slice(0,1).map(({title,url})=>({title,url})) };
@@ -911,7 +1034,7 @@
         const backup = () => localAnswer().then(reply => ({
           ...reply, tool:"Offline backup · " + (reply.tool || "Study help")
         }));
-        return window.orbitWithBackup({...studyContext,question,history,audience},connection,signal,backup);
+        return window.orbitWithBackup({...studyContext,question,history,audience,spoken},connection,signal,backup,spoken?3500:14500);
       }
       const cloudProvider = aiChoice.checked && schoolAllowed() ? aiChoice.dataset.provider : null;
       const info = await checkAi().catch(error => {
@@ -926,7 +1049,7 @@
         throw Object.assign(new Error("Confirm your photo and check the selected model in Orbit settings."),{code:"VISION_NOT_CONFIGURED"});
       const studySources = !image && /\b(?:textbook|my book|the book|unit \d+|in (?:the |our )?chapter)\b/i.test(question)
         ? (await window.orbitBooks(question,studyContext).catch(()=>[])).slice(0,2) : [];
-      const input = { ...studyContext, question, history, audience,
+      const input = { ...studyContext, question, history, audience, ...(spoken?{spoken:true}:{}),
         ...(studySources.length ? {excerpts:studySources.map(hit=>hit.text.slice(0,600))} : {}),
         ...(image ? {image, photoConsent:true} : {}),
         useCloud:!!cloudProvider && info.personal, cloudProvider, adultConfirmed:adultConfirmed };
@@ -952,14 +1075,14 @@
       if (!image && references && (reply.needsAnswer || reply.tool?.endsWith("Live lookup unavailable") ||
           (reply.tool==="Browser AI" && references.uncertain(reply.answer)))) {
         const lang=references.langOf(question,studyContext.subject);
-        const extra=await references.resolve({question,lang,signal,
+        const extra=await Promise.race([references.resolve({question,lang,signal,spoken,
           context:["Grade "+studyGrade,level.value,studyContext.subject,studyContext.unit].filter(Boolean).join(" · "),
-          status:showProgress});
+          status:showProgress}),aborted]);
         if(request!==controller)return;
         signal.throwIfAborted();
         Object.assign(reply,extra,{lang});
       }
-      if(phrasing?.notice)reply.answer=phrasing.notice+"\n\n"+reply.answer;
+      reply.answer=answerWithNotice(reply,phrasing,question,spoken);
       // Overlap local synthesis with the existing thinking animation. A call
       // never enters the text reader's cache, nor does restoring a saved chat.
       if(!spoken && chat.open && !document.hidden && readingLanguage(reply)==="en"){
@@ -997,7 +1120,15 @@
       clearTimeout(deadline);
       if (request !== controller) return;
       voice.thinking(false);
-      if(spoken){voice.endWithNotice("Live paused. Please reconnect to try again.");return}
+      if(spoken){
+        extras.dropLive?.();
+        if(!voice.live||document.hidden||!chat.open||error?.name==="AbortError")return;
+        const message=error?.code==="SCHOOL_SAFETY"?"Let's try a safe school question.":
+          error?.name==="TimeoutError"?"That took too long. Could you give me the key term?":
+          "I missed that. Could you say it another way?";
+        voice.play(message);
+        return;
+      }
       voice.stop();
       if (!started) waiting.remove();
       else waiting.classList.add("interrupted");

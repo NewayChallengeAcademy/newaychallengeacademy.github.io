@@ -1,6 +1,6 @@
 // Orbit Live owns the live microphone, a private draft, and a selected neural reader.
 // Spoken words never pass through the chat input or HTML form.
-window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
+window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCaption, onDraft) {
   'use strict';
   const extras=window.NewayExtras;
   const rootScript=document.currentScript?.src || document.querySelector?.('script[src*="assistant/voice.js"]')?.src;
@@ -12,9 +12,9 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   const packAlt=get("pack-alt"),setupVoice=get("setup-voice"),micHint=get("mic-hint"),speed=get("speed");
   const locale="en-US",pauseMs=5000, model=()=>extras.localName();
   let live=false, muted=false, enabled=false, lockedVoice="", pendingReply=false;
-  let speaking, recognition, route="", setup="", generation=0, turns=0, fallbackLoader;
-  let quietTimer,retryMic,idleTimer,followUp,deadline=0,rapidStops=0;
-  let pendingWords=false,lastWords="";
+  let speaking, recognition, route="", setup="", generation=0, fallbackLoader;
+  let quietTimer,retryMic,draftTimer,followUp,deadline=0,rapidStops=0;
+  let pendingWords=false,lastWords="",stagedWords="";
   let rate="1";
   try {
     const saved=JSON.parse(localStorage.getItem("neway-speech-v1"));
@@ -22,6 +22,9 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   }catch{}
   speed.value=rate;
   const unlock=()=>extras.unlock?.();
+  function caption(who="",words=""){
+    try{onCaption?.(who,words)}catch{}
+  }
   // Feed only amplitude to the display. Browser speech events have no sample
   // levels, so the bars follow speech start/end there without opening another mic.
   function setLevel(value){
@@ -87,12 +90,22 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       resetLevel();
     }
   }
-  function cancelQuiet(){clearTimeout(quietTimer);quietTimer=undefined}
-  function releaseMic(){
+  // Look ahead only on a settled draft. A new word invalidates both the local
+  // lookup and its one-use voice clip. A real submission claims that clip.
+  function cancelQuiet(submitting=false){
+    clearTimeout(quietTimer);quietTimer=undefined;
+    clearTimeout(draftTimer);
+    const hadDraft=!!stagedWords;
+    stagedWords="";
+    if(hadDraft&&!submitting){
+      try{onDraft?.("")}catch{}
+      extras.dropLive?.();
+    }
+  }
+  function releaseMic(submitting=false){
     const mic=recognition;
     recognition=null;
-    cancelQuiet();
-    clearTimeout(idleTimer);idleTimer=undefined;
+    cancelQuiet(submitting);
     clearTimeout(retryMic);
     clearTimeout(followUp);
     lastWords="";pendingWords=false;rapidStops=0;deadline=0;
@@ -101,6 +114,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   function clearPlaying(){
     const old=speaking;
     speaking=null;
+    clearTimeout(old?.captionTimer);
     if(old?.button)old.button.textContent=old.button===preview?"Preview":"Read draft aloud";
     if(old)extras.stop();
     get("stop").hidden=true;
@@ -111,12 +125,14 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     generation++;
     releaseMic();
     clearPlaying();
-    turns=0;route="";
+    route="";
     confirm.hidden=true;
     start.setAttribute("aria-expanded","false");
     start.hidden=talk.hidden=status.hidden=false;
     if(wasLive){
       pendingReply=false;
+      caption();
+      extras.dropLive?.();
       onEnd();
       showCall(false);
       resize();
@@ -161,11 +177,20 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   function finishTurn(){
     if(!live)return;
     if(!chat.open||document.hidden)return stop();
-    if(++turns>=8)return endWithNotice("Live paused. Tap Live Voice to talk again.");
+    caption();
     if(muted){state("muted");return}
     state("connecting");
     const id=generation;
     followUp=setTimeout(()=>{if(id===generation&&live&&!muted)listen()},420);
+  }
+  function spokenText(text){
+    const message=phrases(String(text||""),"en");
+    return live ? message.replace(/\btype (?=[“"‘])/gi,"say ").replace(/\btap send\b/gi,"finish speaking") : message;
+  }
+  function stage(text){
+    if(!live||!stagedWords||muted||pendingReply||speaking||!chat.open||document.hidden||
+       !text||model()!==lockedVoice||/[ሀ-ፚ]/.test(text))return;
+    return extras.stageLive?.(spokenText(text),Number(rate));
   }
   function play(text,button=null,lang="en"){
     if(!live){
@@ -177,10 +202,16 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     if((lang&&lang!=="en"&&!/^en[-_]/i.test(lang))||/[ሀ-ፚ]/.test(text)){
       return endWithNotice("This voice supports English only.");
     }
-    let message=phrases(String(text||""),"en");
-    if(live)message=message.replace(/\btype (?=[“"‘])/gi,"say ").replace(/\btap send\b/gi,"finish speaking");
+    const message=spokenText(text);
     if(!message)return endWithNotice("No spoken answer available.");
     const job=speaking={button};
+    // A slow device can show the opening sentence while it makes the sound.
+    // During playback use the actual phrase boundary, never a guessed speed.
+    if(live)job.captionTimer=setTimeout(()=>{
+      if(!live||speaking!==job)return;
+      const first=message.split(/(?<=[.!?])\s/)[0];
+      caption("orbit",first.length>126?first.slice(0,124).replace(/\s+\S*$/,"")+"…":first);
+    },1800);
     if(button)button.textContent=button===preview?"Stop":"Stop reading";
     if(!live){
       get("stop").hidden=!!button;
@@ -194,13 +225,20 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
         onlevel:live?value=>{
           if(live&&speaking===job&&call.dataset.state==="speaking")setLevel(value);
         }:undefined,
+        onphrase:live?phrase=>{
+          if(!live||speaking!==job)return;
+          clearTimeout(job.captionTimer);
+          caption("orbit",phrase);
+        }:undefined,
         onstart(){
           if(speaking!==job)return;
+          clearTimeout(job.captionTimer);
           if(live)state("speaking");
           else status.textContent="Speaking · "+model();
         },
         onend(){
           if(speaking!==job)return;
+          clearTimeout(job.captionTimer);
           speaking=null;
           if(button)button.textContent=button===preview?"Preview":"Read draft aloud";
           get("stop").hidden=true;
@@ -227,7 +265,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     route=path;
     handsfree.hidden=handsfree.disabled=false;
     packAlt.hidden=packButton.hidden=setupVoice.hidden=true;
-    micHint.textContent="English speech is ready. Tap Start live to talk. "+model()+" · Up to eight turns";
+    micHint.textContent="English speech is ready. Tap Start live to talk. "+model()+" · Stays open during silence";
     reveal(handsfree);
   }
   async function boundedCheck() {
@@ -257,7 +295,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
         if(ok&&window.NewayLiveASR)resolve();
         else reject(Error("Offline speech could not open"));
       }
-      script.src=new URL("live-asr.js?v=speech6",rootScript).href;
+      script.src=new URL("live-asr.js?v=orbit7",rootScript).href;
       script.onload=()=>finish(true);
       script.onerror=()=>finish(false);
       document.head.append(script);
@@ -431,33 +469,41 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     mute.setAttribute("aria-label",mute.title);
     if(muted){
       releaseMic();
+      extras.dropLive?.();
+      if(!speaking)caption();
       if(!speaking&&!pendingReply)state("muted");
     }else if(!pendingReply&&!speaking)listen();
   };
   function quietAfterFinal(when=performance.now()){
     if(!live||muted||pendingWords||!lastWords)return;
-    cancelQuiet();
+    // Keep an already prepared answer through a browser recognizer restart.
+    clearTimeout(quietTimer);
+    clearTimeout(draftTimer);
     const id=generation;
     deadline=when+pauseMs;
     state("waiting");
+    if(onDraft&&stagedWords!==lastWords&&deadline-performance.now()>350){
+      draftTimer=setTimeout(()=>{
+        if(id!==generation||!live||muted||pendingReply||document.hidden||!chat.open||speaking||
+           recognition?.pending||pendingWords||!lastWords)return;
+        stagedWords=lastWords;
+        // Speculative preparation is optional. It must never delay the turn.
+        try{Promise.resolve(onDraft(lastWords)).catch(()=>{})}catch{}
+      },350);
+    }
     quietTimer=setTimeout(()=>{
       quietTimer=undefined;
       if(id!==generation||!live||muted||pendingReply||document.hidden||!chat.open||speaking)return;
       if(!recognition||recognition.pending||pendingWords||!lastWords)return;
       if(model()!==lockedVoice)return endWithNotice("Reconnect your voice in AI & voice.");
       const words=lastWords;
-      releaseMic();
+      releaseMic(true);
+      caption();
       thinking(true);
       Promise.resolve(onUtterance(words)).catch(()=>{
         if(live&&generation===id)endWithNotice("Voice call paused. Please reconnect.");
       });
     },Math.max(0,deadline-performance.now()));
-  }
-  function idleLimit(){
-    clearTimeout(idleTimer);
-    idleTimer=setTimeout(()=>{
-      if(live&&!pendingWords&&!lastWords)endWithNotice("Microphone paused after a minute of silence.");
-    },60000);
   }
   function listen(){
     if(!live||muted||recognition||speaking||pendingReply)return;
@@ -482,13 +528,12 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       if(valid()&&call.dataset.state==="heard")setLevel(value);
     };
     const startedAt=performance.now();
-    let heard=false,interim=false,activeSpeech=false,segmentFinal=false;
+    let heard=false,interim=false,activeSpeech=false,quietAt;
     mic.onspeechstart=()=>{
       if(!valid())return;
       pendingWords=activeSpeech=true;
-      segmentFinal=false;
+      quietAt=undefined;
       cancelQuiet();
-      clearTimeout(idleTimer);
       state("heard");
     };
     mic.onspeechend=mic.onsoundend=()=>{
@@ -502,49 +547,75 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
         return;
       }
       activeSpeech=false;
+      quietAt=performance.now();
       if(!interim&&!mic.pending){
         pendingWords=false;
-        if(heard||lastWords)quietAfterFinal();
-        else {state("listening");idleLimit()}
+        if(lastWords)quietAfterFinal(quietAt);
+        else state("listening");
+        quietAt=undefined;
       }
+    };
+    // An unrecognized sound is not an error. Discard only the uncertain
+    // syllables and keep listening in the same call.
+    mic.onnomatch=()=>{
+      if(!valid()||mic.pending)return;
+      pendingWords=interim=activeSpeech=false;
+      if(lastWords){
+        caption("you",lastWords);
+        quietAfterFinal(mic.lastSpeechEnd||quietAt||performance.now());
+      }else{
+        caption();
+        state("listening");
+      }
+      quietAt=undefined;
     };
     mic.onresult=event=>{
       if(!valid())return;
       const results=Array.from(event.results);
-      const words=results.map(row=>row[0]?.transcript?.trim()||"").filter(Boolean).join(" ");
-      if(!words)return;
+      const join=rows=>[existing,...rows.map(row=>row[0]?.transcript?.trim())].filter(Boolean).join(" ");
+      const draft=join(results);
+      if(!draft)return mic.onnomatch();
       heard=true;
       rapidStops=0;
-      clearTimeout(idleTimer);
       cancelQuiet();
-      const draft=(existing+" "+words).trim();
       if(draft.length>2000)return endWithNotice("That was too long. Try a shorter question.");
       interim=results.some(r=>!r.isFinal);
-      lastWords=draft;
-      segmentFinal=!interim;
+      // Interim text belongs only in the current caption. An automatic
+      // restart must never submit an uncertain fragment as a final answer.
+      lastWords=interim?join(results.filter(r=>r.isFinal)):draft;
+      caption("you",draft);
       pendingWords=interim||activeSpeech||!!mic.pending;
       if(pendingWords){state("heard");return}
-      quietAfterFinal(route==="pack"&&Number.isFinite(mic.lastSpeechEnd)?mic.lastSpeechEnd:performance.now());
+      quietAfterFinal(route==="pack"&&Number.isFinite(mic.lastSpeechEnd)?mic.lastSpeechEnd:quietAt??performance.now());
+      quietAt=undefined;
     };
     // A browser may finish recognition between sentences. Keep the five-second
     // deadline and the private draft across short, automatic restarts.
     function ended(){
       if(!valid())return;
       recognition=null;
-      if(activeSpeech&&segmentFinal&&!mic.pending){
-        pendingWords=activeSpeech=false;
-        quietAfterFinal();
+      if(interim||activeSpeech||mic.pending||pendingWords){
+        pendingWords=false;
+        if(lastWords){
+          caption("you",lastWords);
+          quietAfterFinal();
+        }else{
+          caption();
+          state("listening");
+        }
       }
-      if(interim||activeSpeech||mic.pending)return endWithNotice("Listening was interrupted. Please start Live again.");
+      // Some browsers close their recognition session on silence. Re-arm
+      // automatically, with bounded backoff for repeated immediate ends.
       if(heard||performance.now()-startedAt>1400)rapidStops=0;
-      else if(++rapidStops>3)return endWithNotice("Your microphone stopped. Check microphone access.");
+      else rapidStops=Math.min(6,rapidStops+1);
       const id=generation;
-      retryMic=setTimeout(()=>{if(id===generation)listen()},140);
+      const delay=lastWords?140:Math.min(3200,140*2**Math.max(0,rapidStops-1));
+      retryMic=setTimeout(()=>{if(id===generation)listen()},delay);
     }
     function failed(event){
       if(!valid())return;
       const code=event?.error||event?.name;
-      if(code==="no-speech"&&!pendingWords){ended();return}
+      if(code==="no-speech"){ended();return}
       if(route==="native"&&["language-not-supported","language-unavailable","network"].includes(code)){
         stop();
         confirm.hidden=false;
@@ -560,7 +631,6 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     mic.onend=ended;
     mic.onstart=()=>{if(valid()&&!lastWords)state("listening")};
     try {
-      if(!existing&&!idleTimer)idleLimit();
       const task=mic.start();
       task?.catch?.(failed);
       if(existing&&lastWords&&quietTimer===undefined)quietAfterFinal(deadline-pauseMs);
@@ -590,7 +660,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   return {
     get enabled(){return enabled},
     get live(){return live},
-    stop, play, thinking, unlock, endWithNotice,
+    stop, play, stage, thinking, unlock, endWithNotice,
     resetAccess(){enabled=false;stop()},
     prepare:stop,
     interrupt(){if(live||speaking||!confirm.hidden)stop()},

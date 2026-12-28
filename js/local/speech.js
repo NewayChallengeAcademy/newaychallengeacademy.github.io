@@ -285,23 +285,33 @@
   }
 
   const sample = 'Hi, I’m Orbit.';
-  function splitText(text) {
+  function splitText(text, live=false) {
     const lines=[];
     let rest=text.trim().replace(/\s+/gu,' ');
     // Synthesis takes about as much work as the *spoken duration*. Let the
     // first breath play while a small next phrase is built on the same CPU.
     while(rest){
       const first=!lines.length;
-      const limit=first ? 31 : 74;
+      // Live answers start with a short spoken unit. A shorter second
+      // buffer also limits gaps on a CPU slower than real-time synthesis.
+      const limit=live ? (first ? 21 : 44) : (first ? 31 : 74);
       const part=rest.slice(0,limit+1);
       let cut=0;
       for(const m of part.matchAll(/[.!?።፧,;:]\s/gu)){
-        if(m.index+1<(first?9:26))continue;
+        if(m.index+1<(live?(first?5:14):(first?9:26)))continue;
         cut=m.index+1;
         if(first)break;
       }
-      if(rest.length<=limit && (!first||!cut||rest.length-cut<10)){lines.push(rest);break}
-      if(!cut)cut=part.lastIndexOf(' ');
+      if(rest.length<=limit && (live||!first||!cut||rest.length-cut<10)){lines.push(rest);break}
+      if(!cut){
+        cut=part.lastIndexOf(' ');
+        // Prefer a breath before a short linking word, e.g. “Gravity is
+        // the attraction” rather than pausing immediately after “the”.
+        if(live && cut>9){
+          const link=part.slice(0,cut).match(/\s(?:a|an|the|or|to|of|and|with|for|by|in|at|on|from|that|as)$/i);
+          if(link && link.index>=9)cut=link.index;
+        }
+      }
       if(cut<1){
         // A long word takes priority over the soft phrase limit, but even
         // pasted page identifiers must stay below the local service limit.
@@ -319,7 +329,12 @@
   // At most 12 MiB, cleared on chat close, voice change, unload or page exit.
   const clips=new Map(), inFlight=new Map();
   let bytes=0, epoch=0, lead=null;
+  // A single pending Live turn may use the quiet period for its first
+  // phrase. No keys, transcript, shared replay cache or server requests.
+  let staged=null, stageQueued=false;
+  function dropLive(){staged=null}
   function discard() {
+    dropLive();
     epoch++;
     clips.clear(); inFlight.clear();
     bytes=0; lead=null;
@@ -354,6 +369,29 @@
     lead=job;
     return prepare(job,first,engine);
   }
+  function stageLive(text,options={}){
+    const {engine,voice}=options;
+    if(engine!=='kokoro'||!worker||!ready||!ids.has(voice)||active||document.hidden||
+      typeof text!=='string'||!text.trim()||/[ሀ-፿]/u.test(text)||!/^en(?:-|_|$)/i.test(options.lang||'en')){
+      dropLive();return false;
+    }
+    const first=splitText(text,true)[0], speed=rateOf(options);
+    if(staged?.first===first && staged.speed===speed && staged.options.voice===voice)return true;
+    staged={options:{engine,voice},speed,first,live:true};
+    // While synthesis is occupied, replace the pending target in place.
+    // Once the worker is free, only the most recent target may start.
+    if(!stageQueued){
+      stageQueued=true;
+      sequence.then(()=>{
+        stageQueued=false;
+        const job=staged;
+        if(!job||job.head||active||document.hidden||!ready||!worker)return;
+        job.head=prepare(job,job.first,'kokoro');
+        job.head.then(result=>{if(staged===job&&!result?.clip)dropLive()});
+      });
+    }
+    return true;
+  }
   function finish(job, error) {
     if (active !== job) return;
     active = null;
@@ -362,7 +400,7 @@
     if (error) say(job.options.onerror, error);
     else say(job.options.onend);
   }
-  function stop() { if (active) finish(active); }
+  function stop() { dropLive(); if (active) finish(active); }
   function started(job) {
     if (active === job && !job.playing) {
       job.playing = true;
@@ -449,9 +487,9 @@
   // stop left an ONNX operation in progress. Claim matching in-flight work
   // instead of starting the same first phrase a second time.
   async function prepare(job,text,engine) {
-    if(!text || (job!==active && job!==lead))return;
+    if(!text || (job!==active && job!==lead && job!==staged))return;
     const {options,speed}=job;
-    const reuse=!options.onlevel && (options.reuse===true || text===sample);
+    const reuse=!job.live && (options.reuse===true || text===sample);
     const key=reuse?voiceKey(engine,options,speed,text):null;
     if(key&&clips.has(key)){
       const clip=clips.get(key);
@@ -466,7 +504,7 @@
     }
     const entry={owner:job};
     const startedEpoch=epoch;
-    const valid=()=>entry.owner===active || entry.owner===lead;
+    const valid=()=>entry.owner===active || entry.owner===lead || entry.owner===staged;
     async function synthesize(){
       try{
         let clip;
@@ -505,11 +543,15 @@
   // without handing any text to a different voice or to an OS speech service.
   async function speak(text, options = {}) {
     if(!options.welcome && typeof Event==='function')window.dispatchEvent?.(new Event('neway:stop-welcome'));
-    stop();
-    const chunks = splitText(String(text || ''));
+    const live=!!(options.onlevel||options.onphrase);
+    const chunks=splitText(String(text || ''), live);
     const speed=rateOf(options);
+    const candidate=live&&options.engine==='kokoro'&&staged?.head&&
+      staged.first===chunks[0]&&staged.speed===speed&&staged.options.voice===options.voice ? staged : null;
+    stop();
     lead=null;
-    const job = {options,speed,playing:false};
+    // Transfer ownership so an in-flight first phrase can finish once.
+    const job = Object.assign(candidate||{}, {options,speed,playing:false,live});
     active = job;
     const engine=options.engine, qwen=window.NewayQwen;
     try {
@@ -521,7 +563,9 @@
       if(!available)throw Error('Choose a downloaded voice in AI & voice.');
       const ctx=output();
       if(ctx.state!=='running')await bounded(ctx.resume(),3500,'Audio suspended');
-      let next;
+      let next=job.head;
+      delete job.head;
+      delete job.first;
       for(const [index,chunk] of chunks.entries()){
         if(active!==job)return;
         const prepared=await (next || prepare(job,chunk,engine));
@@ -533,7 +577,8 @@
           throw prepared?.error || Error('The selected voice did not produce audio.');
         }
         await play(job,prepared.clip,()=>{
-          if(chunks[index+1])next=prepare(job,chunks[index+1],engine);
+          say(options.onphrase,chunk);
+          if(active===job && chunks[index+1])next=prepare(job,chunks[index+1],engine);
         });
       }
       finish(job);
@@ -541,6 +586,6 @@
       finish(job,error instanceof Error ? error : new Error('The selected voice could not play this message.'));
     }
   }
-  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, prime, discard, get ready() { return ready; }});
+  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, prime, discard, stageLive, dropLive, get ready() { return ready; }});
   window.addEventListener('pagehide', unload);
 })();

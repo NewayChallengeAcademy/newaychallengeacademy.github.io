@@ -74,8 +74,9 @@
       ageGroup:input.audience, grade:input.grade, subject:input.subject, unit:input.unit, level:input.level,
       school:window.NEWAY_SCHOOL, textbookExcerpts:input.excerpts, currentTimeUTC:new Date().toISOString(), timezone:"Africa/Addis_Ababa"
     });
+    const voiceHint=input.spoken?" This is a voice call. Give one clear answer in one or two short sentences. No links or headings.":"";
     const session = await window.LanguageModel.create({
-      ...options, signal, initialPrompts:[{ role:"system", content:tutor + "\n" + context }, ...recent]
+      ...options, signal, initialPrompts:[{ role:"system", content:tutor + voiceHint + "\n" + context }, ...recent]
     });
     try {
       let answer = "";

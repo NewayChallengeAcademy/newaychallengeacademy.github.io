@@ -93,7 +93,7 @@
     greeting.setAttribute("aria-labelledby", "school-greeting-title");
     greeting.innerHTML = `
       <button class="dismiss" type="button" aria-label="Close welcome">×</button>
-      <div class="welcome-art" aria-hidden="true"><img src="${window.newayAssetPrefix}images/orbit.svg" width="82" height="82" alt=""></div>
+      <div class="welcome-art" aria-hidden="true"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="82" height="82" alt=""></div>
       <h2 id="school-greeting-title">Welcome to <span>Neway Challenge Academy</span> Website</h2>
       <div class="welcome-actions">
         <button class="button" type="button" autofocus>Enter website</button>

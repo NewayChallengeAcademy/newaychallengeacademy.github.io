@@ -77,7 +77,19 @@ https://newaychallengeacademy.github.io/#voice-preview
 
 Orbit waits for five seconds of quiet. Speaking again restarts the wait.
 Mute discards an unfinished question. The red button ends the call.
-After eight replies, tap Live Voice to continue in a fresh session.
+Silence and the number of replies no longer end the call. The microphone
+stays ready while Live is open. Mute or end it when you're done. Leaving
+the tab or locking the screen stops the microphone for privacy.
+
+Tap CC to hide or show the temporary You and Orbit captions. Only that
+preference is saved. To see a sample without using the microphone, try
+the preview link above.
+
+During the quiet period Orbit can look up a local lesson and prepare
+its opening phrase using Kokoro. Continuing to speak cancels that draft.
+A slow connection or device may still delay playback. A stalled answer
+lookup returns control to the conversation. If you want a longer lesson,
+ask for an example, a quick check or a detailed explanation.
 
 Speech recognition runs locally. The question goes through the same
 study tools as typed questions. Live holds recent turns in memory for

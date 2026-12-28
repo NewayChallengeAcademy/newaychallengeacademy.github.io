@@ -50,6 +50,11 @@
     recent=text.slice(0,200);
     if(selected==='kokoro')warm(recent);
   }
+  function dropLive(){pack?.dropLive?.()}
+  function stageLive(text,speed=readerSpeed()){
+    if(selected!=='kokoro'||!pack?.ready||document.hidden){dropLive();return false}
+    return pack.stageLive?.(text,{engine:selected,voice:choice,speed})||false;
+  }
   function reader(parent,content,lang='en',withLabel=true,preview='') {
     const row=node('div',parent,'nl-reader');
     const play=button(row,'nl-play','',read);
@@ -381,15 +386,21 @@
     panel.sync();if(!panel.open)panel.showModal();
     warm(previewText);
   }
-  async function backup(question,context,signal){
+  async function backup(question,context,signal,spoken=false){
     const engine=window.NewayPhi;
     if(!engine?.ready||signal?.aborted||typeof question!=='string'||!question.trim())return null;
-    let timer;
-    const cancel=()=>engine.interrupt?.();
+    // A GPU can acknowledge interruptGenerate before its promise resolves.
+    // Let the caller continue on abort even while the device winds down.
+    let timer,finish;
+    const cancelled=new Promise(resolve=>{finish=resolve});
+    const cancel=()=>{
+      finish(null);
+      try{engine.interrupt?.()}catch{}
+    };
     try{
       signal?.addEventListener('abort',cancel,{once:true});
-      const result=await Promise.race([engine.ask(question.slice(0,480),String(context).slice(0,900)),
-        new Promise(resolve=>{timer=setTimeout(()=>{cancel();resolve('')},90000)})]);
+      timer=setTimeout(cancel,90000);
+      const result=await Promise.race([engine.ask(question.slice(0,480),String(context).slice(0,900),spoken),cancelled]);
       return !signal?.aborted&&typeof result==='string'&&result.trim()?result.trim().slice(0,2800):null;
     }catch{return null}
     finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
@@ -408,6 +419,6 @@
   window.addEventListener('neway:phi-change',sync);
   window.addEventListener('online',sync);
   window.addEventListener('offline',sync);
-  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,setBeforePlay(fn){beforePlay=fn}});
+  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();

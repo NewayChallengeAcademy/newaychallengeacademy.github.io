@@ -153,7 +153,7 @@
     }catch{return null}
     finally{clearTimeout(timer);parent?.removeEventListener('abort',abort)}
   }
-  async function search(q,signal){
+  async function search(q,signal,spoken){
     if(!q||navigator.onLine===false||signal?.aborted)return null;
     const id=JSON.stringify(q);
     if(memory.has(id))return memory.get(id);
@@ -161,7 +161,7 @@
     if(!signal?.aborted){
       const sources=q.intent==='definition'&&q.lang==='en'&&/^[a-z]+$/.test(q.topic)?[dictionary,facts]:[facts,dictionary];
       for(const source of sources){
-        found=await timed(s=>source(q,s),3400,signal);
+        found=await timed(s=>source(q,s),spoken?1750:3400,signal);
         if(found||signal?.aborted)break;
       }
     }
@@ -171,7 +171,10 @@
     return found;
   }
   const uncertain=s=>!s||/\[LOOKUP\]|(?:I (?:don.t know|can.t (?:find|check|verify|answer)|cannot (?:answer|verify|access)|am not sure|don.t understand|do not know|don.t have (?:access|enough|that information))|I.m (?:not sure|unsure)|search (?:for .+ on )?google|አላውቅም|hin beeku)/iu.test(s);
-  async function resolve({question,lang='en',context='',signal,status,skipAI=false}){
+  async function resolve({question,lang='en',context='',signal,status,skipAI=false,spoken=false}){
+    // Give voice lookups one shared turn budget. Keep the written tutor's longer explanations.
+    const modelReply=()=>timed(s=>window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,s,spoken),
+      spoken?4600:90000,signal);
     if(!Object.hasOwn(words,lang))lang='en';
     const messages=words[lang],q=plan(question,lang);
     const requested=explicit(question);
@@ -182,26 +185,26 @@
     // fallback is cached. Only the server caches its successful Google replies.
     if(q&&navigator.onLine!==false&&!signal?.aborted&&configured()){
       status?.(messages[2]);
-      const primary=await timed(s=>host(q,s),5200,signal);
+      const primary=await timed(s=>host(q,s),spoken?2300:5200,signal);
       if(primary&&!signal?.aborted)return primary;
     }
-    if(!skipAI&&!factual&&!current&&window.NewayPhi?.ready&&!signal?.aborted){
+    if(!skipAI&&!factual&&!(spoken&&q)&&!current&&window.NewayPhi?.ready&&!signal?.aborted){
       status?.(messages[3]);
-      const answer=await window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,signal).catch(()=>null);
+      const answer=await modelReply();
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
     }
     if(q&&navigator.onLine!==false&&!signal?.aborted){
       status?.(messages[2]);
-      const found=await search(q,signal);
+      const found=await search(q,signal,spoken);
       if(found&&requested&&/\bgoogle\b/i.test(question)){
         const message={en:'Google results weren’t available. I used the source linked below.',am:'የጉግል ውጤት ስላልተገኘ ከታች ያለውን ምንጭ ተጠቅሜአለሁ።',om:'Bu’aan Google hin argamne. Madda armaan gadii fayyadame.'};
         return {...found,answer:found.answer+'\n\n'+message[lang]};
       }
       if(found)return found;
     }
-    if(factual&&!current&&!skipAI&&window.NewayPhi?.ready&&!signal?.aborted&&q.intent!=='population'){
+    if((factual||(spoken&&q))&&!current&&!skipAI&&window.NewayPhi?.ready&&!signal?.aborted&&q.intent!=='population'){
       status?.(messages[3]);
-      const answer=await window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,signal).catch(()=>null);
+      const answer=await modelReply();
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
     }
     let answer=messages[0];

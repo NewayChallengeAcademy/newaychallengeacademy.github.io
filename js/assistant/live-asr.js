@@ -143,7 +143,7 @@
   function create() {
     let active=false, stopping=false, stream, context, node, source, high, low;
     let pre=[], frames=[], utterance=[], speaking=false, decoding=0, quiet=0, run=0, voiced=0;
-    let floor=.0014, scratch, offset=0;
+    let floor=.0014, scratch, offset=0, steady=0, level=0, unmatched=false;
     const results=[];
     const mic = {
       lang:'en-US', processLocally:true, continuous:false, interimResults:false,
@@ -179,41 +179,76 @@
     function stop() {
       if (!active || stopping) return;
       stopping=true;
-      if (speaking) flush(true);
+      const hasSpeech=speaking;
+      if (hasSpeech) flush(true);
       release();
-      if (!decoding) finish();
+      if (!hasSpeech && !decoding) finish();
     }
-    // Decode long uninterrupted speech in bounded pieces. Only present a
-    // final recognition result once the whole utterance has gone quiet.
+    // Some recognizers emit a noise marker instead of an empty string.
+    // Neither should become a question, close the mic, or erase prior words.
+    function textOf(parts) {
+      const marker=/^(?:\[|\()\s*(?:blank[_ ]audio|no speech|silence|noise|background noise)\s*(?:\]|\))$/i;
+      return parts.filter(s=>s && !marker.test(s.trim())).join(' ').replace(/\s+/g,' ').trim();
+    }
+    function result(text,final) {
+      const row=[{transcript:text}];row.isFinal=final;
+      const resultIndex=results.length;
+      if (final) results.push(row);
+      mic.onresult?.({resultIndex,results:final?results.slice():results.concat([row])});
+    }
+    function noMatch() {
+      if (!speaking && !decoding && active) {
+        if (mic.continuous && !stopping) {
+          // A transient tap while the decoder returns can leave mic.pending
+          // true for a frame. Notify the UI once the detector is idle.
+          unmatched=run>0;
+          if (!unmatched) mic.onnomatch?.();
+        }
+        else if (!stopping) fail('no-speech');
+      }
+    }
+    // Decode long speech in bounded pieces. An already decoded piece can
+    // supply a caption without running an extra pass of the speech model.
     function flush(final) {
       const blocks=frames;
       if (final) mic.lastSpeechEnd=performance.now()-quiet*20;
-      frames=[];pre=[];run=quiet=0;
-      if (final) speaking=false;
+      frames=[];pre=[];run=0;
+      if (final) {speaking=false;quiet=0}
       if (voiced<6 && !utterance.length) {
         if (final) mic.onspeechend?.();
         return;
       }
-      if (decoding>=4) return fail('audio-capture');
-      // Padding short words avoids the model's zero-token rule for <1s.
-      const pcm=new Float32Array(Math.max(16000,blocks.length*320));
-      for (let i=0;i<blocks.length;i++) pcm.set(blocks[i],i*320);
-      const part=submit(mic,pcm);
-      decoding++;
-      part.then(()=>{if (active) decoding--},()=>fail('audio-capture'));
-      utterance.push(part);
-      if (!final) return;
+      // A split can fall in the final pause. Never decode a silent tail.
+      if (voiced) {
+        if (decoding>=4) return fail('audio-capture');
+        // Padding short words avoids the model's zero-token rule for <1s.
+        const pcm=new Float32Array(Math.max(16000,blocks.length*320));
+        for (let i=0;i<blocks.length;i++) pcm.set(blocks[i],i*320);
+        const part=submit(mic,pcm);
+        decoding++;
+        part.then(()=>{if (active) decoding--},()=>fail('audio-capture'));
+        utterance.push(part);
+        voiced=0;
+      }
+      if (!final) {
+        if (mic.interimResults) {
+          const draft=utterance;
+          Promise.all(draft).then(parts=>{
+            if (!active || stopping || draft!==utterance || !speaking) return;
+            const text=textOf(parts);
+            if (/[a-z0-9]/i.test(text)) result(text,false);
+          },()=>{ /* The part's failure handler reports decoder errors. */ });
+        }
+        return;
+      }
       const current=utterance;
-      utterance=[];voiced=0;
+      utterance=[];
       mic.onspeechend?.();
       Promise.all(current).then(parts=>{
         if (!active) return;
-        const transcript=parts.join(' ').replace(/\s+/g,' ').trim();
-        if (transcript && /[a-z0-9]/i.test(transcript)) {
-          const row=[{transcript}]; row.isFinal=true;
-          results.push(row);
-          mic.onresult?.({resultIndex:results.length-1,results:results.slice()});
-        } else if (!speaking && !decoding) return fail('no-speech');
+        const transcript=textOf(parts);
+        if (/[a-z0-9]/i.test(transcript)) result(transcript,true);
+        else noMatch();
         if ((!mic.continuous || stopping) && !decoding) finish();
       },()=>fail('audio-capture'));
     }
@@ -222,6 +257,23 @@
       let energy=0;
       for (const v of data) energy+=v*v;
       const rms=Math.sqrt(energy/data.length);
+      // A steady low hum above the initial floor can otherwise look like
+      // one endless utterance. Learn its level only after 0.8 s of stable
+      // energy. Keep the normal pre-roll so a new word wakes the detector.
+      if (rms>.0045 && rms<.024) {
+        if (!steady || rms<level*.79 || rms>level*1.24) {steady=1;level=rms}
+        else steady++;
+        if (steady===40) {
+          floor=Math.max(floor,level);
+          if (speaking && voiced<=steady && !utterance.length) {
+            speaking=false;voiced=run=quiet=0;frames=[];pre=[];
+            mic.lastSpeechEnd=performance.now();
+            mic.onspeechend?.();
+            noMatch();
+            if (!active || stopping) return;
+          }
+        }
+      } else steady=0;
       const sound=rms>Math.max(.0045, floor*(speaking?1.9:3.2));
       // Reuse the 20 ms voice detector. Only a normalized volume leaves it.
       if (mic.onlevel) {
@@ -236,8 +288,12 @@
         // A click or tap alone must not trigger decoding or stall a draft.
         const wasCandidate=run>0;
         run=sound?run+1:0;
-        if (!run && wasCandidate && results.length) mic.onspeechend?.();
+        if (!run && wasCandidate) {
+          if (unmatched) noMatch();
+          else if (results.length) mic.onspeechend?.();
+        }
         if (run<6) return;
+        unmatched=false;
         mic.lastSpeechEnd=0;
         speaking=true;voiced=run;frames=pre;pre=[];
         mic.onspeechstart?.();
@@ -245,8 +301,12 @@
       }
       frames.push(data);
       if (sound) {quiet=0;voiced++} else quiet++;
-      if (quiet>=27) flush(true);
-      else if (frames.length>=610 || (frames.length>=450 && quiet>=9)) flush(false);
+      // Let a busy decoder catch up rather than piling a new job onto its
+      // queue at every short pause. Do not keep buffering trailing silence.
+      if (quiet>=27) {
+        if (decoding>=2) {frames.pop();return}
+        flush(true);
+      } else if (frames.length>=610 || (frames.length>=300 && quiet>=9 && !decoding)) flush(false);
     }
     function receive(samples) {
       if (!active || stopping) return;

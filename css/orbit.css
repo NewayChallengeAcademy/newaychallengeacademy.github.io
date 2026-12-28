@@ -1141,3 +1141,65 @@ body:has(#orbit[open]) {
   #orbit #orbit-call::after {animation:none!important;transition:none!important}
   #orbit #orbit-call:is([data-state="heard"],[data-state="speaking"]) .orbit-bars {--motion:.86}
 }
+
+/* One caption line group for the call. The conversation log stays hidden. */
+#orbit-call .orbit-live-mark,#orbit #orbit-call #orbit-cc {
+  position:absolute;top:max(18px,4dvh,env(safe-area-inset-top));z-index:1;
+}
+#orbit-call .orbit-live-mark {
+  left:max(20px,4vw,env(safe-area-inset-left));margin-top:3px;
+  border-radius:50%;box-shadow:0 5px 14px -5px #112aaa55;
+}
+#orbit #orbit-call #orbit-cc {
+  right:max(20px,4vw,env(safe-area-inset-right));width:44px;height:44px;
+  display:grid;place-items:center;padding:0;border-radius:50%;color:var(--voice-ink);
+  border:1px solid var(--voice-line);background:var(--voice-glass);
+  box-shadow:0 4px 10px -5px #1827442e,inset 0 1px 1px var(--voice-light);
+}
+#orbit #orbit-cc[aria-pressed="true"] svg {fill:var(--voice-ink)}
+#orbit #orbit-cc[aria-pressed="true"] path {stroke:white}
+:root[data-theme="dark"] #orbit #orbit-cc[aria-pressed="true"] path {stroke:#19223d}
+#orbit.voice-demo #orbit-call :is(.orbit-live-mark,#orbit-cc){display:none}
+#orbit-sample-title {display:inline-flex;align-items:center;gap:11px}
+#orbit-caption {
+  position:absolute;inset:calc(46% + var(--glass-width)*.205 + 16px) 0 max(112px,calc(9dvh + 80px),calc(env(safe-area-inset-bottom) + 98px));
+  display:flex;flex-wrap:wrap;justify-content:center;align-items:center;align-content:center;
+  margin:auto;width:min(88vw,680px);text-align:center;color:var(--voice-ink);
+  opacity:0;transform:translateY(4px);transition:opacity .22s ease,transform .22s ease;
+  pointer-events:none;overflow-wrap:anywhere;font-family:var(--ui);
+  font-size:clamp(16px,2.6vw,23px);letter-spacing:-.024em;font-weight:530;line-height:1.38;
+}
+#orbit-caption.show {opacity:1;transform:none}
+#orbit-caption .caption-line {text-wrap:balance}
+#orbit-speaker-name {font-weight:760;color:#1656bf}
+#orbit-caption[data-who="orbit"] #orbit-speaker-name {color:#7931bb}
+:root[data-theme="dark"] #orbit-speaker-name {color:#93caff}
+:root[data-theme="dark"] #orbit-caption[data-who="orbit"] #orbit-speaker-name {color:#d3a6ff}
+#orbit.voice-demo #orbit-caption {
+  top:calc(42% + var(--glass-width)*.205 + clamp(14px,3.7dvh,46px));bottom:auto;
+  font-size:clamp(16px,2.2vw,21px);
+}
+#orbit.voice-demo .orbit-demo-select {top:calc(42% + var(--glass-width)*.205 + clamp(86px,12dvh,124px))}
+@media(max-height:690px){
+  #orbit.voice-demo .orbit-capsule {top:36%}
+  #orbit.voice-demo #orbit-caption {top:calc(36% + var(--glass-width)*.205 + 21px);font-size:16px}
+  #orbit.voice-demo .orbit-demo-select {top:calc(36% + var(--glass-width)*.205 + 83px)}
+  #orbit.voice-demo #orbit-sample-live {bottom:max(20px,5dvh,env(safe-area-inset-bottom))}
+  #orbit.voice-call:not(.voice-demo) .orbit-capsule {top:40%}
+  #orbit:not(.voice-demo) #orbit-caption {top:calc(40% + var(--glass-width)*.205 + 10px);font-size:17px}
+}
+@media(max-height:520px){
+  #orbit.voice-call .orbit-capsule,#orbit.voice-call:not(.voice-demo) .orbit-capsule {top:38%}
+  #orbit.voice-call #orbit-call #orbit-caption {
+    top:calc(38% + var(--glass-width)*.205 + 4px);bottom:max(75px,calc(env(safe-area-inset-bottom) + 55px));
+    font-size:15px;width:min(94vw,664px);line-height:1.24;
+  }
+  #orbit.voice-demo .orbit-demo-select {top:auto}
+  #orbit.voice-demo #orbit-sample-live {bottom:16px}
+  #orbit #orbit-call #orbit-cc,#orbit-call .orbit-live-mark {top:max(10px,env(safe-area-inset-top))}
+}
+@media(max-height:360px){
+  #orbit.voice-call {--glass-width:min(52vw,43dvh,255px)}
+  #orbit.voice-call #orbit-call .orbit-capsule {top:34%}
+  #orbit.voice-call #orbit-call #orbit-caption {top:calc(34% + var(--glass-width)*.205 + 6px)}
+}
