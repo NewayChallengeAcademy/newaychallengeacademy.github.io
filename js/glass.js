@@ -81,3 +81,45 @@
   document.fonts?.ready.then(onLayout);
   if ('ResizeObserver' in window) new ResizeObserver(onLayout).observe(nav);
 })();
+
+// Bend the backdrop along the capsule rim. A radial normal map leaves the
+// middle flat. Only the background is displaced so the labels remain sharp.
+(()=>{
+  const nav=document.querySelector('.school-tabs'), lens=nav?.querySelector('.nav-lens');
+  if(matchMedia('(forced-colors: active)').matches)return;
+  const motion=matchMedia('(prefers-reduced-motion:no-preference) and (hover:hover)');
+  for(const el of document.querySelectorAll('.school-tabs,.header-settings,#field-shortcut,#theme-dock .th-trigger,.index-body .button[href*="library"],#orbit-button')){
+    let frame=0;
+    el.addEventListener('pointermove',e=>{
+      if(!motion.matches||frame)return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        const r=el.getBoundingClientRect();
+        if(r.width)el.style.setProperty('--light-x',100*(e.clientX-r.x)/r.width+'%');
+      });
+    },{passive:true});
+    el.addEventListener('pointerleave',()=>{cancelAnimationFrame(frame);frame=0;el.style.removeProperty('--light-x')});
+  }
+  if(!lens||!CSS.supports('backdrop-filter','url(#tab-glass)')||!matchMedia('(min-width:840px)').matches)return;
+  try {
+    const ns='http://www.w3.org/2000/svg';
+    const add=(parent,type,attrs)=>{
+      const el=document.createElementNS(ns,type);
+      for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);
+      parent.append(el);return el;
+    };
+    const svg=add(document.body,'svg',{width:0,height:0,'aria-hidden':true,style:'position:absolute;pointer-events:none'});
+    const filter=add(add(svg,'defs',{}),'filter',{id:'tab-glass',x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
+    const c=document.createElement('canvas');c.width=192;c.height=80;
+    const g=c.getContext('2d'),img=g.createImageData(192,80);
+    for(let i=0;i<192*80;i++){
+      const x=i%192-.5-95,dx=x-Math.min(56,Math.max(-56,x)),dy=Math.floor(i/192)-39.5;
+      const r=Math.hypot(dx,dy),k=-120*Math.sin(Math.PI*Math.min(1,Math.max(0,(40-r)/17)))/(r||1);
+      img.data.set([128+dx*k,128+dy*k,128,255],4*i);
+    }
+    g.putImageData(img,0,0);
+    add(filter,'feImage',{href:c.toDataURL(),width:'100%',height:'100%',preserveAspectRatio:'none',result:'rim'});
+    add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'rim',scale:13,xChannelSelector:'R',yChannelSelector:'G'});
+    lens.style.backdropFilter='url(#tab-glass) saturate(160%)';
+  }catch{} // CSS supplies the translucent fallback.
+})();
