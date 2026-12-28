@@ -22,37 +22,62 @@
    }
    help.textContent=help.textContent?'':'Choose Install app in your browser menu, or Share → Add to Home Screen on iPhone and iPad.';
  };
- const ready=()=>say(missing?'Offline lessons saved. Some extras are unavailable ('+missing+').':navigator.onLine?'Lessons ready offline · PDFs saved separately':'Offline · Using saved lessons');
- let missing='';
+ let missing='',storage=false,checked=false,waiting=false,timeout;
+ const describe=list=>{
+   const categories=new Set();
+   for(const name of list.split(/, */)){
+     if(name.startsWith('js/note-ink/'))categories.add('handwriting');
+     else if(name.startsWith('js/ocr/'))categories.add('printed text');
+     else if(name.startsWith('audio/'))categories.add('voice');
+     else if(name.startsWith('images/'))categories.add('photos');
+     else if(name)categories.add('lesson files');
+   }
+   return [...categories].join(', ');
+ };
+ const ready=()=>{
+   if(waiting)return say('Updated lessons ready. Close all Neway tabs to switch.');
+   if(!checked)return say('Checking offline files…');
+   if(missing)return say('Offline lessons saved. '+(storage?'More browser storage needed for ':'Still to save · ')+describe(missing)+'.');
+   say(navigator.onLine?'Lessons ready offline · PDFs saved separately':'Offline · Using saved lessons');
+ };
  const retry=document.createElement('button');
  retry.type='button';retry.textContent='Retry extras';retry.hidden=true;row.append(retry);
- const report=()=>navigator.serviceWorker.controller?.postMessage('neway-offline-status');
- retry.onclick=()=>{
-   if(!navigator.onLine){say('Reconnect to download missing files.');return}
-   retry.hidden=true;say('Checking offline files…');
-   navigator.serviceWorker.controller?.postMessage('neway-offline-retry');
- };
- navigator.serviceWorker.addEventListener('controllerchange',report);
- window.addEventListener('online',report);
- const issue=()=>say(missing?'Offline setup incomplete. Reconnect to retry '+missing+'.':'Offline setup incomplete. Check free space and reopen while online.');
- navigator.serviceWorker.addEventListener('controllerchange',ready);
+ const issue=()=>say(storage?'Offline setup needs more browser storage. Free space and retry.':'Offline setup incomplete. Check free space and reopen while online.');
+ function report(repair=false){
+   const worker=navigator.serviceWorker.controller;
+   if(!worker)return;
+   if(repair&&!navigator.onLine){say('Reconnect to download missing files.');return}
+   if(repair){
+     retry.hidden=true;say('Checking offline files…');
+     clearTimeout(timeout);
+     timeout=setTimeout(()=>{retry.hidden=false;say('Still waiting for offline files. Check your connection and retry.')},60000);
+   }
+   worker.postMessage(repair?'neway-offline-retry':'neway-offline-status');
+ }
+ retry.onclick=()=>report(true);
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{waiting=false;checked=false;ready();report()});
  navigator.serviceWorker.addEventListener('message',e=>{
    if(e.data?.kind!=='neway-cache'||!Number.isInteger(e.data.percent))return;
-   missing=typeof e.data.missing==='string'?e.data.missing.slice(0,100):'';
+   if(navigator.serviceWorker.controller&&e.source!==navigator.serviceWorker.controller)return;
+   missing=typeof e.data.missing==='string'?e.data.missing.slice(0,12000):'';
+   storage=e.data.storage===true;
+   clearTimeout(timeout);
    retry.hidden=!missing||e.data.percent!==100;
    if(missing&&e.data.percent!==100)return issue();
-   if(e.data.percent===100&&navigator.serviceWorker.controller)return ready();
+   if(e.data.percent===100&&navigator.serviceWorker.controller){checked=true;return ready()}
    say('Preparing offline lessons · '+e.data.percent+'%');
  });
  const status=()=>navigator.serviceWorker.controller?ready():say(navigator.onLine?'Preparing offline lessons…':'Connect once to save lessons.');
- for(const e of ['online','offline'])addEventListener(e,status);
+ addEventListener('online',()=>{status();report(!!missing)});
+ addEventListener('offline',status);
  status();
  navigator.serviceWorker.register(new URL('sw.js',root),{scope:root.href,updateViaCache:'none'}).then(reg=>{
    function track(){
+     if(reg.waiting&&reg.active){waiting=true;ready()}
      const worker=reg.installing;
      worker?.addEventListener('statechange',()=>{
        if(worker.state==='redundant'&&!reg.active)issue();
-       if(worker.state==='installed'&&reg.active)say('Updated lessons ready. Close all Neway tabs to switch.');
+       if(worker.state==='installed'&&reg.active){waiting=true;ready()}
      });
    }
    track();reg.addEventListener('updatefound',track);

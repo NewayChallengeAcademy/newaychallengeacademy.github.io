@@ -36,12 +36,31 @@
     return b;
   }
   const usage = document.getElementById("pdf-storage");
+  let storageRequest = 0;
   async function showUsage() {
+    const ticket = ++storageRequest;
     let text = "Storage estimate unavailable.";
     try {
       const status = await navigator.storage.estimate();
       text = "Site storage estimate · " + bytes(status.usage) + " used of " + bytes(status.quota) + ".";
     } catch {}
+    // The browser quota is approximate. Sum the actual saved file sizes
+    // separately without reading the contents into memory.
+    try {
+      let sum = 0;
+      await store("readonly", db => {
+        const request = db.openCursor();
+        request.onsuccess = () => {
+          const row = request.result;
+          if (!row) return;
+          if (row.value?.file instanceof Blob) sum += row.value.file.size;
+          row.continue();
+        };
+        return request;
+      });
+      text = "Offline PDFs · " + bytes(sum) + ". " + text;
+    } catch {}
+    if (ticket !== storageRequest) return;
     usage.textContent = text;
     document.querySelectorAll(".verify-usage").forEach(el => el.textContent = text);
   }
@@ -65,7 +84,7 @@
   }
   showUsage();
   updateSaved();
-  window.addEventListener("pageshow", updateSaved);
+  window.addEventListener("pageshow", () => { updateSaved(); showUsage(); });
 
   class Feedback extends Error {}
   const assert = (value, message) => { if (!value) throw new Feedback(message); };
@@ -267,7 +286,7 @@
         updateCards();
         showUsage();
         if (col.item === item) col.status.textContent = "Saved offline on this device.";
-        if (col === candidate && dialog.open) await load(existing,item.file,true);
+        if (col === candidate && dialog.open && col.item === item) await load(existing,item.file,true,false,item.hash);
       } catch {
         if (col.item === item) {
           col.save.disabled = false;
@@ -275,7 +294,7 @@
         }
       } finally { if (col.item === item) col.bar.hidden = true; }
     }
-    async function load(col, file, fromStore = false, auto = false) {
+    async function load(col, file, fromStore = false, auto = false, savedHash = null) {
       release(col);
       compare();
       const ticket = col.run;
@@ -283,8 +302,8 @@
       col.bar.hidden = false;
       col.bar.removeAttribute("value");
       col.status.textContent = file ? "Reading PDF…" : "Contacting the education bureau…";
-      col.controller = new AbortController();
-      const alarm = setTimeout(() => col.controller?.abort(), 30000);
+      const controller = col.controller = new AbortController();
+      const alarm = setTimeout(() => controller.abort(), 30000);
       try {
         if (!file) {
           file = await fetchPDF(book,col.controller.signal,(n,size)=>{
@@ -297,6 +316,8 @@
         col.status.textContent = "Checking PDF and SHA-256…";
         const result = await inspect(file);
         if (!current()) return;
+        if (fromStore) assert(savedHash === result.hash,
+          "The saved checksum does not match. Select a fresh copy from the publisher before reading it.");
         let count = "Unknown", text = "", author = "", title = "";
         if (location.protocol !== "file:") {
           pdfModule ??= import(new URL("pdf.min.mjs", assets).href).catch(error => { pdfModule = null; throw error; });
@@ -381,7 +402,7 @@
     if (saved.has(book.id)) {
       const ticket = existing.run;
       store("readonly", db => db.get(book.id)).then(item => {
-        if (dialog.open && ticket === existing.run && item?.file) load(existing,item.file,true);
+        if (dialog.open && ticket === existing.run && item?.file) load(existing,item.file,true,false,item.hash);
       }).catch(() => { existing.status.textContent = "Unable to access the saved copy."; });
     } else if (mode === "download" && window.newayPublisherPDF(book.id)) {
       load(candidate,null,false,true);
