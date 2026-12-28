@@ -62,3 +62,31 @@ dialog.nl-panel {
  .fai-box button.nl-entry {padding:6px 9px;font-size:13px}
  .nl-panel .nl-options {gap:5px}
 }
+
+/* AI and voice settings use the viewport, with a readable content width. */
+dialog#device-settings.nl-panel {
+  position:fixed;inset:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none;
+  margin:0;border-radius:0;overflow-x:hidden;box-shadow:none
+}
+#device-settings .nl-top {padding-inline:max(20px,calc((100% - 1040px)/2));padding-top:max(14px,env(safe-area-inset-top));z-index:3}
+#device-settings .nl-body {margin-inline:auto;width:min(100%,1088px);padding:24px 24px max(34px,env(safe-area-inset-bottom));gap:18px}
+#device-settings .nl-card {align-content:start;gap:13px;padding:21px}
+#device-settings .nl-card .nl-description {line-height:1.5}
+#device-settings .nl-intro {font-size:1rem}
+#device-settings .nl-options select {min-width:0;font-weight:550}
+#device-settings .nl-packs .nl-options {display:grid;grid-template-columns:180px minmax(0,1fr)}
+#device-settings .nl-packs .nl-select {max-width:430px}
+#device-settings .nl-packs .nl-options span {font-weight:650}
+#device-settings .nl-packs .nl-select {width:100%}
+@media(min-width:820px){
+  #device-settings .nl-body {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #device-settings .nl-body :is(.nl-foot,.nl-intro,.nl-packs,.nl-card:last-of-type){grid-column:1/-1}
+  #device-settings .nl-body .nl-packs {grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
+  #device-settings .nl-packs > :not(.nl-options) {grid-column:1/-1}
+  #device-settings .nl-packs .nl-options {grid-template-columns:1fr}
+}
+@media(max-width:560px){
+  #device-settings .nl-body {padding-inline:13px;padding-top:15px;gap:12px}
+  #device-settings .nl-card {padding:15px;gap:10px}
+  #device-settings .nl-packs .nl-options {grid-template-columns:1fr;gap:4px}
+}

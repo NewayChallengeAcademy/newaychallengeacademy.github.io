@@ -69,7 +69,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     speaker.replaceChildren(new Option(info,"selected"));
     speaker.disabled=true;
     get("voice-info").textContent=name?"English replies use "+name+". Change the speaker in AI & voice.":
-      pending?"Restoring your saved speaker…":"Open AI & voice to choose Kokoro or connect Qwen3-TTS.";
+      pending?"Preparing the English voice…":"Open AI & voice to choose Kokoro or connect Qwen3-TTS.";
     preview.disabled=speed.disabled=!name;
     if(!name)enabled=false;
     read.setAttribute("aria-pressed",String(enabled));
@@ -155,7 +155,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   function setupLocalVoice(){
     handsfree.hidden=packAlt.hidden=packButton.hidden=true;
     setupVoice.hidden=false;
-    micHint.textContent=extras.pendingVoice?.()?"Restoring your saved voice…":
+    micHint.textContent=extras.pendingVoice?.()?"Preparing English voices. Check progress in AI & voice.":
       "Choose a downloaded English voice for Live. The microphone stays off until you start.";
   }
   function primeVoice(){
@@ -271,6 +271,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     if(!model())return setupLocalVoice();
     setup="";
     route=path;
+    extras.englishPrepared?.(path==="native"?"browser":"pack");
     handsfree.hidden=handsfree.disabled=false;
     packAlt.hidden=packButton.hidden=setupVoice.hidden=true;
     micHint.textContent="English speech is ready. Tap Start live to talk. "+model()+" · Stays open during silence";
@@ -293,6 +294,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   }
   function checkPack(){
     if(window.NewayLiveASR||!canUsePack())return Promise.resolve();
+    if(extras.englishModule)return extras.englishModule();
     return fallbackLoader ||= new Promise((resolve,reject)=>{
       const script=document.createElement("script");
       const timer=setTimeout(()=>finish(false),9000);
@@ -303,7 +305,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
         if(ok&&window.NewayLiveASR)resolve();
         else reject(Error("Offline speech could not open"));
       }
-      script.src=new URL("live-asr.js?v=orbit7",rootScript).href;
+      script.src=new URL("live-asr.js?v=orbit9",rootScript).href;
       script.onload=()=>finish(true);
       script.onerror=()=>finish(false);
       document.head.append(script);
@@ -319,7 +321,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     if(backup?.supported){
       if(backup.ready)return readyToStart("pack");
       setup="pack";
-      if(download)return loadPack(id,backup);
+      if(download||backup.loading)return loadPack(id,backup);
       packButton.disabled=false;
       packButton.hidden=false;
       packButton.textContent="Use speech pack ("+backup.sizeLabel+")";
@@ -396,7 +398,11 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     setup=route="";
     handsfree.hidden=packButton.hidden=packAlt.hidden=setupVoice.hidden=true;
     micHint.textContent="Checking speech support…";
-    if(window.NewayLiveASR?.ready)return readyToStart("pack");
+    if(extras.englishMode==="pack")return alternative(id);
+    if(extras.englishMode!=="browser"){
+      if(window.NewayLiveASR?.ready)return readyToStart("pack");
+      if(window.NewayLiveASR?.loading)return alternative(id);
+    }
     const state=await boundedCheck();
     if(!activeSetup(id))return;
     if(state==="available") return readyToStart("native");
@@ -678,6 +684,10 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     pauseMs=Number(pause.value);
     saveSettings();refresh();
   };
+  window.addEventListener("neway:english-ready",()=>{
+    if(!live&&model()&&activeSetup(generation)&&!route&&extras.englishMode!=="browser"&&window.NewayLiveASR?.ready)
+      readyToStart("pack");
+  });
   window.addEventListener("neway:voice-change",()=>{
     if(live&&lockedVoice!==model())return endWithNotice("Voice changed. Reopen Live to continue.");
     if(!live&&speaking)clearPlaying();

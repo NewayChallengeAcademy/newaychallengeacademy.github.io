@@ -34,3 +34,19 @@ body.playing{overflow:hidden}body.playing #bar{background:transparent;box-shadow
 #profile{min-width:44px}#profile span{min-width:0}
 @media(max-width:425px){#profile span{max-width:58px}#profile{padding-inline:10px}.score span,.score button{padding:6px 8px}}
 @media(max-width:350px){#profile span{display:none}.playing #bar{gap:5px}}
+#bar .header-settings {flex:none;padding:10px}
+@media(max-width:965px){
+  #bar .topAct {padding:10px}
+  #bar .topAct span {display:none}
+}
+@media(max-width:490px){
+  #bar #profile span {display:none}
+}
+@media(max-width:395px){
+  #bar #brand img {display:none}
+}
+@media(max-width:345px){
+  #bar #brand {font-size:18px;padding:0}
+  #bar .topAct {padding:8px}
+  #bar {padding-inline:8px}
+}

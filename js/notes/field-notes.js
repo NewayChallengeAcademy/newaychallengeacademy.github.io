@@ -38,7 +38,7 @@
       <div class="fn-pair"><strong data-fn="count">All notes</strong></div>
       <input type="search" autocomplete="off" spellcheck="false" data-fn="search" placeholder="Search notes, subjects or topics" aria-label="Search notes">
       <div data-fn="list"></div>
-      <p class="fn-privacy">Stored in this browser only. Locks after 5 minutes of inactivity. Log out before sharing this device.</p>`;
+      <p class="fn-privacy">Locked after 5 minutes of inactivity. Save an encrypted backup below to move your profile to another device.</p>`;
     const el = key => root.querySelector('[data-fn="' + key + '"]');
     const title = el("title"), body = el("body"), search = el("search");
     const lock = el("lock"), add = el("new"), save = el("save"), remove = el("delete");

@@ -40,3 +40,12 @@
   .nv-card h2 { font-size: 1.6rem; }
   .nv-card input { padding-inline: 8px; }
 }
+.nv-card .nv-modes button {min-width:0;font-size:clamp(.81rem,3vw,.93rem);padding:5px 2px}
+.nv-card input[type=file] {min-width:0;max-width:100%;font-size:.84rem}
+.nv-backup {margin:14px 0 6px;border:1px solid var(--line,#dce5ed);border-radius:14px;padding:12px 14px;font-size:.91rem;line-height:1.48;background:var(--paper,#f6f9fe);text-align:left;color:var(--ink,#17335c)}
+.nv-backup summary {cursor:pointer;font-weight:750}
+.nv-backup p {font:inherit;margin:9px 0}
+.nv-backup div {display:flex;flex-wrap:wrap;gap:7px}
+.nv-backup button {background:#214ab4;color:#fff;border-radius:11px;padding:8px 11px;min-height:40px;font-weight:650;cursor:pointer;font-size:.9rem}
+.nv-backup [hidden] {display:none!important}
+.nv-backup [role=status] {font-size:.84rem;margin-bottom:0}

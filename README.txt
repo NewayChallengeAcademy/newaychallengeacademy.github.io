@@ -9,8 +9,46 @@ Windows
 5. Open Orbit Live to ask a question or choose a voice.
 6. Open Notes to set up or unlock your notebook on this device.
 
+Finding things
+The settings gear in the top corner opens the full AI & voice page.
+School life is under News & events. Choose Practice under a Library book
+to work on that subject.
+
+In Orbit, use the four corners button to go full screen or return to
+compact view. Open the sidebar for New chat and Recent. Search matches
+questions and answers. On a touch screen, swipe left across a conversation
+to open an older one or right to return. Finish drafts before swiping.
+Ask "Solve 3x + 5 = 20" for a worked example or "Physics simulations"
+for interactive resources. Links open separately.
+
+Private profiles and encrypted backups
+The public repository holds only the application. A student's password,
+login record, notebook and conversations never go into GitHub.
+Guest text chats belong to this browser and can be seen by others using it.
+Sign in through Notes first for separate, encrypted text history. Existing
+guest chats remain separate. Live speech is never added to either list.
+
+1. On the original device, use the same browser and website address.
+   Choose Notes and log in. Open Back up my profile below your notes.
+2. Choose Download backup and keep the .neway file in your private
+   cloud folder. Update the copy after edits. Where supported, Save to
+   a folder lets you pick a NEW file in a synced folder. The page updates
+   it until you log out, close the page or switch pages. Wait for a saved
+   status before leaving. If another device edits it, choose a new file.
+3. On a new device, choose Notes, Restore, select that file and enter the
+   same profile name and password. Use a browser without another profile
+   with the same name. Existing profiles cannot be overwritten by importing.
+4. Check the restored profile before removing any old copy. Backups
+   include notes, attachments, drafts, personal practice sets and signed-in
+   Orbit text chats. Game scores, guest chats, device settings, software
+   and voice downloads stay in the original browser.
+
+There is no central server account or password reset. If you lose both
+the old browser storage and the file, GitHub cannot restore the data.
+Keep names and passwords private. Never add a backup to a public folder.
+
 Practice and simulations
-Go to pages/practice.html, choose a grade and subject, and set Questions
+In Library, use Practice under a book. On the practice page set Questions
 to any whole number from 10 through 40. Then start a unit. Shorter units
 draw the remaining review from the same subject in the same grade.
 The 119 grade and subject combinations include six supplemental Moral
@@ -38,7 +76,7 @@ Explicit search requests use approved terms and display the actual source.
 Google and Google AI Mode are not built into this download. Google results
 require a configured school search service. No sign-in details go in this ZIP.
 
-From the menu, open AI & voice. Only select Load Phi-4-mini if you want
+Open AI & voice using the gear in the header. Only select Load Phi-4-mini if you want
 the large local download. Select Use study guides to turn the model off.
 For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,
 run voice/Start-reader.cmd with Python 3.12 installed. The local window
@@ -54,12 +92,22 @@ Choose Enter website to hear a short neural welcome. Close skips the
 greeting. Listen lets you hear it first. The greeting uses a bundled
 audio clip and needs no model download or microphone permission.
 
-In AI & voice, load Kokoro or connect Qwen3-TTS, then use Preview.
-In Orbit, choose Live Voice or the microphone. Tap Set up English speech
-if asked. Leave setup open until you see English speech is ready.
-If setup stalls, you can choose Use speech pack (about 55 MB on the
-first download). This alternative recognizes English locally. Tap
-Start live when it is ready and allow microphone access. Use HTTPS.
+On first visit the website checks for local voices and local English
+recognition. On a suitable connection, missing packs start downloading
+automatically. Kokoro is about 96 MB. When on-device English is unavailable
+the recognition pack may require about 55 MB more. Use Wi-Fi. Data Saver,
+offline mode, limited space or browser rules can delay or block setup.
+Go to the gear, then Voice setup to choose Manual or switch recognition
+between Automatic, Browser on-device and Speech pack. A browser can require
+a tap for language installation. The large optional local tutor and the
+separate Qwen reader still require your choice.
+
+Each browser checks its own saved models or installed language support.
+A new browser or clearing its storage can require another download.
+If a saved pack is unavailable, check the status and retry in AI & voice.
+The microphone only opens when you tap Start live and give permission.
+Use the HTTPS school website for speech. Opening a ZIP via index.html
+supports lessons but can block browser workers and speech downloads.
 
 For typed replies, tap the speaker beside an English answer. Kokoro
 starts preparing its opening phrase locally as the answer appears.
@@ -131,7 +179,7 @@ Choose Play stories. You can also
 choose Grade 7, Mathematics, Unit 1, then topic 1.1. Give pupils who do
 both activities one badge in the overlap. Fill the other groups and open
 the gates. Use Book AI to see a hint, the lesson or an explanation video.
-There is no age form. The notebook profile is only for local notes.
+There is no age form. Profiles keep notes, private practice and text chats together.
 
 More activities
   Grade 1, English, Unit 1                 Bind a word from loose tiles
@@ -173,8 +221,7 @@ These extras need a compatible browser and an internet connection to load.
 HTTPS hosting is recommended. On a local file, browser restrictions can
 prevent a model or its cache from loading. Selected models reconnect from cache
 on a new page when possible. Never enter private information in a chat.
-Notes and history stay with the current browser and website address.
-Keep your old copy for access to notes stored there.
+Keep your old browser and website address until you have verified your encrypted backup on the new device.
 
 Where to edit the site
 

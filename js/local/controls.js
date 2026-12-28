@@ -1,4 +1,5 @@
-// Shared device settings for Orbit and Book AI. The optional engines are idle until requested.
+// Shared device settings for Orbit and Book AI. Speech packs can start automatically.
+// The large Phi model and the separate Qwen reader remain opt-in.
 (() => {
   'use strict';
   const voices = new Map([['af_heart','Heart'],['af_bella','Bella'],['af_sky','Sky'],
@@ -133,6 +134,139 @@
   const savedReader=saved(pref);
   let selected=['kokoro','qwen'].includes(savedReader) ? savedReader :
     (qwen?.local && savedReader!=='off' ? 'qwen' : 'off');
+  // Automatic setup is per browser profile. Only model files and preferences
+  // are involved. No audio context or microphone is opened by this code.
+  const settingsURL=document.currentScript?.src;
+  const modeKey='neway.speech.downloads.v1',recognitionKey='neway.speech.english.v1';
+  let automatic=saved(modeKey)!=='manual' && !(savedReader==='off'&&!saved(modeKey));
+  let recognition=['browser','pack'].includes(saved(recognitionKey))?saved(recognitionKey):'auto';
+  let initialized=false,deferred=false,englishLoader;
+  const speech={note:'Checking English recognition…',ready:'',task:null,progress:0};
+  function holdReason(kind){
+    if(!automatic)return 'Manual downloads are on.';
+    if(navigator.onLine===false)return 'Waiting for a connection.';
+    const conn=navigator.connection;
+    if(conn?.saveData||['slow-2g','2g'].includes(conn?.effectiveType))return 'Waiting for a faster connection or Data Saver to turn off.';
+    try{
+      if(sessionStorage.getItem('neway.speech.temporary.'+kind)==='yes')
+        return 'This browser could not save the pack. Download it here for this tab.';
+    }catch{}
+    return '';
+  }
+  function recordStorage(kind,stored){
+    // A browser with private or disabled storage must not keep fetching
+    // 100 MB every time the student moves between school pages.
+    const key='neway.speech.temporary.'+kind;
+    try{if(stored)sessionStorage.removeItem(key);else sessionStorage.setItem(key,'yes')}catch{}
+  }
+  async function localEnglish(){
+    const Native=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!Native?.available || window.isSecureContext===false)return 'unavailable';
+    let timer;
+    try{
+      const check=new Native();
+      if(!('processLocally' in check))return 'unavailable';
+      check.processLocally=true;
+      if(!check.processLocally)return 'unavailable';
+      return await Promise.race([Native.available({langs:['en-US'],processLocally:true}),
+        new Promise(resolve=>{timer=setTimeout(()=>resolve('unavailable'),3500)})]);
+    }catch{return 'unavailable'}
+    finally{clearTimeout(timer)}
+  }
+  async function englishModule(){
+    if(window.NewayLiveASR)return window.NewayLiveASR;
+    if(!settingsURL||!window.Worker||!window.WebAssembly||!navigator.mediaDevices?.getUserMedia||
+        !window.isSecureContext||!(window.AudioContext||window.webkitAudioContext))return;
+    if(!englishLoader)englishLoader=new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      const timer=setTimeout(()=>finish(false),12000);
+      function finish(ok){
+        clearTimeout(timer);
+        script.onload=script.onerror=null;
+        script.remove?.();
+        if(ok&&window.NewayLiveASR)resolve(window.NewayLiveASR);
+        else reject(Error('English speech could not open.'));
+      }
+      script.src=new URL('../assistant/live-asr.js?v=orbit9',settingsURL).href;
+      script.onload=()=>finish(true);
+      script.onerror=()=>finish(false);
+      document.head.append(script);
+    }).catch(()=>{englishLoader=null;return undefined});
+    return englishLoader;
+  }
+  function clearEnglish(){
+    speech.task=null;
+    speech.ready='';
+    speech.progress=0;
+    window.NewayLiveASR?.cancelSetup?.();
+  }
+  async function prepareEnglish(manual=false){
+    if(speech.task)return;
+    const task=speech.task={manual};
+    const valid=()=>speech.task===task;
+    const note=(message,progress=0)=>{
+      if(valid()){speech.note=message;speech.progress=progress;sync()}
+    };
+    speech.ready='';
+    note('Checking English recognition…');
+    try{
+      if(recognition!=='pack'){
+        const native=await localEnglish();
+        if(!valid())return;
+        if(native==='available'){
+          speech.ready='browser';
+          return note('English ready · Browser on-device recognition.');
+        }
+        if(recognition==='browser'){
+          return note(native==='downloadable'||native==='downloading'?
+            'Open Live Voice to finish the browser’s English setup.':
+            'This browser has no on-device English. Choose Speech pack above.');
+        }
+      }
+      const asr=await englishModule();
+      if(!valid())return;
+      if(!asr?.supported)return note('Use a supported browser on the secure school website for English speech.');
+      if(!asr.ready){
+        const stored=await asr.cached?.();
+        if(!valid())return;
+        const hold=!manual&&!stored&&!asr.loading&&holdReason('english');
+        if(hold)return note(hold);
+        note(stored?'Opening the saved English pack…':'Preparing English recognition…');
+        await asr.prepare((n,label)=>note((label||'Loading English speech…')+' '+Math.floor(n*100)+'%',n));
+      }
+      if(!valid())return;
+      if(!asr.ready)throw Error();
+      const stored=await asr.cached?.();
+      if(!valid())return;
+      recordStorage('english',stored);
+      speech.ready='pack';
+      note(stored?'English ready · Speech pack saved on this device.':'English ready for this tab. This browser could not confirm a saved copy.');
+    }catch{
+      note('English could not start. Check your connection and available storage, then retry.');
+    }finally{
+      if(valid()){
+        speech.task=null;sync();
+        if(speech.ready==='pack'&&typeof CustomEvent==='function')window.dispatchEvent(new CustomEvent('neway:english-ready'));
+      }
+    }
+  }
+  function englishPrepared(path){
+    if(speech.task||speech.ready===path)return;
+    if(path==='browser'){
+      speech.ready=path;speech.note='English ready · Browser on-device recognition.';
+    }else if(path==='pack'&&window.NewayLiveASR?.ready){
+      speech.ready=path;speech.note='English ready · On-device speech pack.';
+    }
+    sync();
+  }
+  function startup(){
+    initialized=true;
+    deferred=document.hidden;
+    if(deferred)return;
+    if(selected==='off'&&saved(pref)!=='off'&&!qwen?.local)selected='kokoro';
+    if(selected==='kokoro'&&!pack?.ready&&!current.kokoro.task)start('kokoro',true);
+    if(!speech.ready&&!speech.task)prepareEnglish();
+  }
   let previous, previousPending;
   const engines={ai:phi,kokoro:pack,qwen};
   function localName(){
@@ -201,7 +335,7 @@
     const state=current[kind], engine=engines[kind];
     if(!engine||state.task)return;
     if(!restore)stop();
-    const task=state.task={};
+    const task=state.task={background:restore};
     if(kind!=='ai')refreshReaders();
     const valid=()=>state.task===task;
     const report=(value,text)=>{
@@ -230,16 +364,17 @@
         if(restore){if(!(await phi.resume(report)))return}
         else await phi.load(report);
       } else {
-        if(restore){
-          const available=await pack.cached();
-          if(!valid())return;
-          if(!available){
-            state.note='The saved pack is missing. Download it again to use Kokoro.';return;
-          }
+        const available=await pack.cached();
+        if(!valid())return;
+        if(restore&&!available){
+          const hold=initialized?holdReason('voice'):'Checking saved voices…';
+          if(hold){state.note=hold;return}
         }
-        await pack.load(report,restore);
+        await pack.load(report,!!available);
         if(!valid())return;
         state.stored=await pack.cached();
+        if(!valid())return;
+        recordStorage('voice',state.stored);
         if(!state.stored){
           state.storageHint='Browser storage is unavailable.';
           try{
@@ -265,7 +400,7 @@
     }
   }
   function resume(){
-    // A saved preference from an older version must never start a model download.
+    // The large study model remains a separate explicit choice.
     if(saved(tutorMode)==='phi'&&phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
     if(selected==='qwen'&&!qwen?.ready)start('qwen',true);
     if(selected==='kokoro'&&!pack?.ready)start('kokoro',true);
@@ -276,7 +411,7 @@
     const title=node('h2',top,'','AI & voice'); title.id='nl-title';
     const close=button(top,'nl-close','',()=>d.close());close.append(svg(['M6 6l12 12M6 18L18 6']));close.setAttribute('aria-label','Close AI and voice settings');
     const body=node('div',d,'nl-body');
-    node('p',body,'nl-intro','Start with the school lessons. The local model and voice packs are optional.');
+    node('p',body,'nl-intro','Choose how Orbit listens, speaks and explains your lessons.');
     const statusCards=[];
     function card(name,icon,description){
       const wrap=node('section',body,'nl-card');
@@ -294,7 +429,13 @@
         return start(kind);
       });
       const percent=node('span',line,'nl-size');
-      const release=button(line,'nl-unload','Unload',()=>{stop();cancel(kind)});
+      const release=button(line,'nl-unload','Unload',()=>{
+        if(kind==='kokoro'&&selected==='kokoro'){
+          automatic=false;remember(modeKey,'manual');
+          if(speech.task&&!speech.task.manual){clearEnglish();speech.note='Manual downloads are on.'}
+        }
+        stop();cancel(kind);
+      });
       const bar=node('progress',wrap,'nl-progress');bar.max=1;bar.value=0;bar.setAttribute('aria-label',download);
       const status=node('p',wrap,'nl-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');
       statusCards.push(()=>{
@@ -317,6 +458,61 @@
       });
       return line;
     }
+    const config=card('Voice setup',wave(),
+      'On first use, Kokoro needs about 96 MB. Orbit uses on-device English when available or downloads a speech pack of about 55 MB. Only Start live opens the microphone.');
+    config.className+=' nl-packs';
+    function preference(label,options,value){
+      const line=node('label',config,'nl-options');
+      node('span',line,'nl-description',label);
+      const picker=node('select',line,'nl-select');
+      picker.setAttribute('aria-label',label);
+      for(const [id,title] of options)node('option',picker,'',title).value=id;
+      picker.value=value;
+      return picker;
+    }
+    const downloads=preference('Automatic downloads',[['auto','On'],['manual','Manual']],automatic?'auto':'manual');
+    const listening=preference('English recognition',[['auto','Automatic'],['browser','Browser on-device'],['pack','Speech pack']],recognition);
+    const english=node('div',config,'nl-controls');
+    const speechInfo=node('p',english,'nl-status');
+    speechInfo.setAttribute('role','status');
+    const getPack=button(english,'nl-download','Set up English',()=>prepareEnglish(true));
+    const stopPack=button(english,'nl-unload','Cancel',()=>{
+      clearEnglish();
+      speech.note='English setup paused. Tap Set up English to retry.';
+      sync();
+    });
+    const progress=node('progress',config,'nl-progress');
+    progress.max=1;progress.setAttribute('aria-label','English recognition setup');
+    downloads.onchange=()=>{
+      automatic=downloads.value==='auto';
+      remember(modeKey,automatic?'auto':'manual');
+      if(!automatic){
+        if(current.kokoro.task?.background)cancel('kokoro',false);
+        if(speech.task&&!speech.task.manual)clearEnglish();
+      }else if(selected==='off'){
+        selected='kokoro';remember(pref,selected);
+      }
+      startup();sync();
+    };
+    listening.onchange=()=>{
+      recognition=listening.value;
+      remember(recognitionKey,recognition);
+      clearEnglish();
+      prepareEnglish();
+    };
+    statusCards.push(()=>{
+      downloads.value=automatic?'auto':'manual';
+      listening.value=recognition;
+      if(speech.ready==='pack'&&!window.NewayLiveASR?.ready){
+        speech.ready='';speech.note='English recognition needs to restart.';
+      }
+      speechInfo.textContent=speech.note;
+      getPack.hidden=!!speech.task||!!speech.ready;
+      getPack.textContent=recognition==='browser'?'Check again':speech.note.includes('retry')?'Retry English':'Set up English';
+      stopPack.hidden=!speech.task;
+      progress.hidden=!speech.task||!speech.progress;
+      progress.value=speech.progress;
+    });
     const school=card('Study guides · No model download',ai(),
       'Orbit matches questions to school explanations and worked examples on this device. It loads lesson files without sending your message to GitHub.');
     const schoolRow=node('div',school,'nl-controls');
@@ -347,7 +543,7 @@
       speaker.onchange=()=>{const next=speaker.value;stop();qwen.select(next);if(qwen.ready)choose('qwen')};
       statusCards.push(()=>{preview.play.disabled=!qwen.ready||selected!=='qwen'});
     }
-    const v=card('Kokoro',wave(),'Download the English voices once, then choose a speaker and tap Preview.');
+    const v=card('Kokoro',wave(),'Choose an English voice and tap Preview. The school site checks for a saved pack on each visit.');
     const group=node('div',v,'nl-options');
     const select=node('select',group,'nl-select');select.setAttribute('aria-label','English reading voice');
     for(const [label,prefix] of [['Female','af'],['Male','am']]){
@@ -419,10 +615,19 @@
     stop();clearReadAhead();
     for(const state of Object.values(current)){state.task=null;state.retry?.()}
   });
-  window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+  if(document.readyState==='complete')startup();
+  else window.addEventListener('DOMContentLoaded',startup,{once:true});
+  window.addEventListener('pageshow',e=>{if(e.persisted){resume();startup()}});
+  document.addEventListener('visibilitychange',()=>{
+    if(deferred&&!document.hidden)startup();
+  });
   window.addEventListener('neway:phi-change',sync);
-  window.addEventListener('online',sync);
+  window.addEventListener('online',()=>{sync();if(initialized)startup()});
+  if(typeof navigator!=='undefined')navigator.connection?.addEventListener?.('change',()=>{
+    if(initialized&&!holdReason('voice')&&[speech.note,current.kokoro.note].some(x=>x?.includes('Data Saver')))startup();
+  });
   window.addEventListener('offline',sync);
-  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,primeLive,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
+  window.NewayExtras=Object.freeze({englishModule,englishPrepared,get englishMode(){return recognition},
+    open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,primeLive,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();

@@ -17,7 +17,7 @@
     const paths = {
       "#library": "library.html",
       "#school": "school.html",
-      "#life": "school.html#life",
+      "#life": "news.html#life",
       "#live-news": "news.html#live-news",
       "#lab": "tools.html",
     };
@@ -28,6 +28,14 @@
         $("school-greeting")?.close();
         window.openOrbit();
       });
+  }
+  // Existing links to the campus photos now land in News & events.
+  if (document.body.classList.contains("school-body")) {
+    const lifeLink = () => {
+      if (location.hash === "#life") location.replace("news.html#life");
+    };
+    lifeLink();
+    window.addEventListener("hashchange", lifeLink);
   }
   $("year").textContent = new Date().getFullYear();
   // One compact menu for both small and large screens.
@@ -41,18 +49,11 @@
       <h2 id="school-menu-title">Menu</h2>
       <button type="button" aria-label="Close menu" autofocus>×</button>
     </div>`;
-  const settings = document.createElement("button");
-  settings.type = "button";
-  settings.className = "button small";
-  settings.textContent = "AI & voice";
-  settings.setAttribute("aria-haspopup", "dialog");
   function openSettings() {
     if (panel.open) panel.close();
     $("school-greeting")?.close();
     window.NewayExtras.open();
   }
-  settings.onclick = openSettings;
-  nav.append(settings);
   const fromLink = () => {
     if (location.hash === "#ai-voice") openSettings();
   };
@@ -206,7 +207,7 @@
     });
   });
   if (!$("photo-dialog")) return;
-  const photos = [...document.querySelectorAll("[data-photo]")];
+  const photos = [...document.querySelectorAll("#life [data-photo]")];
   let photoIndex = 0;
   function showPhoto(index) {
     photoIndex = (index + photos.length) % photos.length;

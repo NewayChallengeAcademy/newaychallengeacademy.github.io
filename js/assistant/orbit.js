@@ -9,7 +9,25 @@
     </button>
     <dialog id="orbit" aria-labelledby="orbit-name">
       <div class="orbit-panel" id="orbit-panel">
+        <aside id="orbit-rail" aria-label="Conversation history" hidden>
+          <div class="orbit-rail-brand"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="34" height="34" alt="">Orbit Live
+            <button type="button" id="orbit-hide-rail" title="Hide sidebar" aria-label="Hide sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8v.01M6 11v.01"/></svg></button>
+          </div>
+          <button type="button" id="orbit-create"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6"/><path d="m10 11 8-8a2.12 2.12 0 1 1 3 3l-8 8-4 1z"/></svg>New chat</button>
+          <label class="orbit-filter"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6"/><path d="m16 16 4.7 4.7"/></svg><input id="orbit-filter" aria-label="Search chats" type="search" placeholder="Search chats" maxlength="100" autocomplete="off"></label>
+          <h2>Recent</h2>
+          <div id="orbit-recent"></div>
+          <div class="orbit-rail-tools">
+            <button type="button" data-neway-settings><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 3.3 10.3 2h3.4l.6 1.3.4 1.2 2.1 1.2 2.5-.5L21 8.1l-1.7 2 .1 2.9 1.7 2-1.7 3-2.6-.5-2.1 1.3-1 2.5h-3.4l-1-2.5-2.1-1.3-2.6.5-1.7-3 1.7-2-.1-2.9-1.6-2 1.7-2.9 2.5.5 2.1-1.2z"/><circle cx="12" cy="11.7" r="3.4"/></svg>AI &amp; voice</button>
+            <button type="button" id="orbit-profile">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>
+              <span id="orbit-profile-label">Notes &amp; login</span>
+            </button>
+            <small id="orbit-saved-location">Text chats on this browser</small>
+          </div>
+        </aside>
         <header class="orbit-top">
+          <button id="orbit-sidebar" type="button" aria-label="Show sidebar" title="Show sidebar" aria-expanded="false" aria-controls="orbit-rail" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8v.01M6 11v.01"/></svg></button>
           <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="39" height="39" alt="">
           <strong id="orbit-name">Orbit Live</strong>
           <button id="orbit-history" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false" aria-controls="orbit-saved">
@@ -18,13 +36,15 @@
             </svg>
           </button>
           <button id="orbit-new" type="button" title="New Chat" aria-label="New Chat">
-            New Chat
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6"/><path d="m10 11 8-8a2.12 2.12 0 1 1 3 3l-8 8-4 1z"/></svg><span>New Chat</span>
           </button>
+          <button id="orbit-device" data-neway-settings type="button" title="AI &amp; voice settings" aria-label="AI &amp; voice settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.7 3.3 10.3 2h3.4l.6 1.3.4 1.2 2.1 1.2 2.5-.5L21 8.1l-1.7 2 .1 2.9 1.7 2-1.7 3-2.6-.5-2.1 1.3-1 2.5h-3.4l-1-2.5-2.1-1.3-2.6.5-1.7-3 1.7-2-.1-2.9-1.6-2 1.7-2.9 2.5.5 2.1-1.2z"/><circle cx="12" cy="11.7" r="3.4"/></svg></button>
+          <button id="orbit-expand" type="button" title="Full screen" aria-label="Full screen" aria-pressed="false"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="orb-out" d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4"/><path class="orb-in" d="M4 8h4V4m8 0v4h4M8 20v-4H4m12 4v-4h4"/></svg></button>
           <button id="orbit-close" type="button" aria-label="Close chat">×</button>
         </header>
         <section id="orbit-saved" hidden aria-label="Saved conversations">
           <h2>Saved chats</h2>
-          <p>Text only, in this browser. Up to 20 recent chats, space permitting.</p>
+          <p id="orbit-saved-note">Up to 20 text chats on this browser.</p>
           <div id="orbit-list"></div>
           <button id="orbit-back" class="text-button" type="button">Back to chat</button>
         </section>
@@ -379,7 +399,7 @@
     resize();
     byId("privacy").textContent = aiChoice.checked
       ? "Questions and recent messages go to " + connection.provider + "."
-      : "Chats save here. Background search checks only approved study terms. See AI & voice.";
+      : window.NewayVault?.isOpen?.()?"Text chats save in your encrypted notebook.":"Guest chats save in this browser. Sign in through Notes for private history.";
   }
   aiChoice.onchange = () => {
     if (!schoolAllowed()) aiChoice.checked = false;
@@ -432,9 +452,110 @@
   settings.onclick = () => preferences(byId("preferences").hidden);
   byId("done").onclick = () => { if (!grade.reportValidity()) return; preferences(false); settings.focus(); };
 
+  // One active conversation, shared between compact and full-screen views.
+  // A sidebar selection never changes the order of the other conversations.
+  const rail=byId("rail"), expand=byId("expand"), filter=byId("filter");
+  const wide=()=>window.innerWidth>=820;
+  let expanded=false,collapsed=false,swipe;
+  function showRail(visible){
+    const on=expanded&&visible;
+    rail.hidden=!on;
+    chat.classList.toggle("has-rail",on);
+    byId("sidebar").hidden=!expanded||(wide()&&on);
+    byId("sidebar").setAttribute("aria-label",on?"Hide sidebar":"Show sidebar");
+    byId("sidebar").title=on?"Hide sidebar":"Show sidebar";
+    byId("sidebar").setAttribute("aria-expanded",String(on));
+    if(on)drawRail();
+  }
+  function drawRail(){
+    if(rail.hidden)return;
+    const target=byId("recent"), query=filter.value.trim().toLocaleLowerCase();
+    target.replaceChildren();
+    const matches=chats.filter(c=>!query||c.messages.some(m=>String(m.text).toLocaleLowerCase().includes(query)));
+    if(!matches.length)target.textContent=query?"No matching chats.":"Your text chats will appear here.";
+    for(const c of matches){
+      const row=document.createElement("div"), opener=document.createElement("button");
+      const title=String(c.messages.find(m=>m.role==="user")?.text||"Text chat");
+      opener.type="button";opener.textContent=title.slice(0,100);opener.title=title.slice(0,250);
+      opener.setAttribute("aria-current",String(c.id===active?.id));
+      opener.onclick=()=>switchTo(c);
+      const menu=document.createElement("details"), toggle=document.createElement("summary");
+      toggle.textContent="•••";
+      toggle.setAttribute("aria-label","Options for "+title.slice(0,48));
+      menu.append(toggle,...historyActions(c));
+      row.append(opener,menu);
+      target.append(row);
+    }
+  }
+  function switchTo(c){
+    if(c?.id===active?.id&&c){
+      if(!byId("saved").hidden)showHistory(false);
+      if(!wide())showRail(false);
+      return;
+    }
+    if((photo.attached||field.value.trim()||request)&&!window.confirm("Leave the current draft or reply and switch chats?"))return;
+    filter.value="";
+    if(!wide())showRail(false);
+    selectChat(c);
+  }
+  function setExpanded(on,remember=true){
+    expanded=on;
+    chat.classList.toggle("is-wide",on);
+    expand.title=on?"Compact view":"Full screen";
+    expand.setAttribute("aria-label",expand.title);
+    expand.setAttribute("aria-pressed",String(on));
+    if(!byId("saved").hidden)showHistory(false);
+    showRail(on&&wide()&&!collapsed);
+    fitKeyboard();resize();
+    if(remember)try{localStorage.setItem("orbit.layout",on?"full":"compact")}catch{}
+  }
+  expand.onclick=()=>setExpanded(!expanded);
+  byId("create").onclick=()=>switchTo();
+  byId("sidebar").onclick=()=>{collapsed=false;showRail(rail.hidden);if(wide())byId("hide-rail").focus()};
+  byId("hide-rail").onclick=()=>{collapsed=wide();showRail(false);byId("sidebar").focus()};
+  filter.oninput=drawRail;
+  let wasWide=wide();
+  window.addEventListener("resize",()=>{
+    if(wasWide!==wide()){
+      wasWide=wide();
+      if(expanded)showRail(wasWide&&!collapsed);
+    }
+  });
+  chat.addEventListener("cancel",event=>{
+    if(expanded&&!rail.hidden&&!wide()&&!voice.live){event.preventDefault();showRail(false);byId("sidebar").focus()}
+  });
+  // Horizontal touch gestures move through history. Preserve vertical
+  // reading, form input, figures, pending replies and the Live microphone.
+  area.addEventListener("touchstart",event=>{
+    swipe=null;
+    if(!expanded||event.touches.length!==1||event.target.closest?.("button,a,svg,canvas,input,select,textarea,figure,[contenteditable]"))return;
+    if(!rail.hidden&&!wide())return;
+    const point=event.touches[0];
+    swipe={x:point.clientX,y:point.clientY};
+  },{passive:true});
+  area.addEventListener("touchcancel",()=>{swipe=null});
+  area.addEventListener("touchend",event=>{
+    const origin=swipe;swipe=null;
+    if(!origin||event.touches.length||!expanded||voice.live||request||photo.attached||field.value.trim()||window.getSelection?.()?.toString())return;
+    const dx=event.changedTouches[0].clientX-origin.x,dy=event.changedTouches[0].clientY-origin.y;
+    if(Math.abs(dx)<65||Math.abs(dx)<Math.abs(dy)*2)return;
+    const here=chats.findIndex(c=>c.id===active?.id);
+    const next=here<0?0:here+(dx<0?1:-1);
+    if(chats[next]&&next!==here)selectChat(chats[next],false);
+  },{passive:true});
+
+  const loggedIn=()=>!!window.NewayVault?.isOpen?.();
+  byId("profile").onclick=()=>{
+    if(window.fieldNotes)window.fieldNotes(context);
+    else window.NewayVault?.open();
+  };
   function readChats() {
     try {
-      const data = JSON.parse(localStorage.getItem(storeKey) || "null");
+      const privateMode=loggedIn();
+      byId("profile-label").textContent=privateMode?"Notes & profile":"Notes & login";
+      byId("saved-location").textContent=privateMode?"Encrypted in your profile":"Guest chats on this browser";
+      byId("saved-note").textContent=privateMode?"Up to 20 text chats in your encrypted profile.":"Up to 20 guest chats on this browser.";
+      const data = privateMode?window.NewayVault.history():JSON.parse(localStorage.getItem(storeKey) || "null");
       if (data && Array.isArray(data.chats)) {
         chats = data.chats.filter((c) => c && Array.isArray(c.messages) && c.messages.length);
         active = chats.find((c) => c.id === data.current);
@@ -450,7 +571,6 @@
   function persist() {
     // Never store recordings. Bound the text history for low-storage phones.
     try {
-      if(active) chats=[active,...chats.filter(c=>c.id!==active.id)];
       const copy = chats.slice(0, 20).map((c) => ({ ...c, messages: c.messages.slice(-60) }));
       const encode = () => JSON.stringify({ current: active?.id, chats: copy });
       while (encode().length > 100000) {
@@ -458,7 +578,11 @@
         else if (copy[0].messages.length > 2) copy[0].messages.splice(0, 2);
         else break;
       }
-      if (!copy.length) localStorage.removeItem(storeKey);
+      if(loggedIn()){
+        const owner=window.NewayVault.progressId();
+        const warn=()=>{if(window.NewayVault.progressId()===owner)noSpace()};
+        window.NewayVault.saveHistory(JSON.parse(encode())).then(ok=>{if(!ok)warn()},warn);
+      }else if (!copy.length) localStorage.removeItem(storeKey);
       else localStorage.setItem(storeKey, encode());
       byId("storage").textContent = "";
       chats = copy;
@@ -466,6 +590,7 @@
     } catch {
       noSpace();
     }
+    drawRail();
   }
   function showHistory(visible) {
     preferences(false);
@@ -483,9 +608,15 @@
     for (const chat of chats) {
       const row = document.createElement("div");
       const title = document.createElement("button");
-      const remove = document.createElement("button");
       title.textContent = chat.messages[0].text.slice(0, 70);
-      title.onclick = () => selectChat(chat);
+      title.onclick = () => switchTo(chat);
+      row.append(title,...historyActions(chat));
+      list.append(row);
+    }
+  }
+  function historyActions(chat) {
+      const remove = document.createElement("button");
+      remove.type="button";
       remove.textContent = "Delete";
       remove.onclick = () => {
         if (remove.textContent === "Delete") {
@@ -496,7 +627,7 @@
         if (active?.id === chat.id) selectChat();
         else {
           persist();
-          showHistory(true);
+          if(!byId("saved").hidden)showHistory(true);
         }
       };
       const save=document.createElement("button");
@@ -509,11 +640,10 @@
         link.click();
         setTimeout(()=>URL.revokeObjectURL(link.href),1000);
       };
-      row.append(title,save,remove);
-      list.append(row);
-    }
+      save.type="button";
+      return [save,remove];
   }
-  function selectChat(chat) {
+  function selectChat(chat,focus=true) {
     byId("settings-error").textContent = "";
     extras.clearReadAhead?.();
     request?.abort();
@@ -530,7 +660,7 @@
     draw();
     persist();
     resize();
-    if (!voice.enabled) field.focus();
+    if (focus&&!voice.enabled) field.focus();
   }
   function draw() {
     log.replaceChildren();
@@ -565,14 +695,28 @@
   window.addEventListener("pagehide", () => voice.stop());
   readChats();
   draw();
+  try{if(localStorage.getItem("orbit.layout")==="full")setExpanded(true,false)}catch{}
+  // The guest list belongs to the browser. Never silently import another
+  // person's questions or write unlocked profile data to the guest store.
+  window.addEventListener("neway-vault-change",()=>{
+    request?.abort();request=null;
+    voice.stop();voice.thinking(false);extras.stop();extras.clearReadAhead?.();
+    photo.reset();field.value="";filter.value="";chats=[];active=undefined;
+    byId("list").replaceChildren();byId("recent").replaceChildren();
+    byId("storage").textContent=byId("photo-error").textContent="";
+    readChats();context=active?.context||{};syncContext();
+    draw();drawRail();resize();
+    if(connection)showPrivacy();
+    if(!byId("saved").hidden)showHistory(true);
+  });
   window.addEventListener("storage", (event) => {
-    if (event.key !== storeKey || request || voice.live) return;
+    if (loggedIn() || event.key !== storeKey || request || voice.live || field.value.trim() || photo.attached) return;
     chats = [];
     active = undefined;
     readChats();
     context = active?.context || {};
     syncContext();
-    draw();
+    draw();drawRail();
     if (!byId("saved").hidden) showHistory(true);
   });
   context = active?.context || {};
@@ -601,9 +745,12 @@
     const compact = covered > 100;
     chat.classList.toggle("keyboard-open", compact);
     if (compact) {
-      chat.style.height = Math.max(160, viewport.height - 16) + "px";
-      chat.style.bottom = Math.max(8, covered - viewport.offsetTop + 8) + "px";
+      chat.style.height = Math.max(160,viewport.height-(expanded?0:16))+"px";
+      chat.style.bottom = Math.max(0,covered-viewport.offsetTop+(expanded?0:8))+"px";
+      if(expanded)chat.style.top=viewport.offsetTop+"px";
+      else chat.style.removeProperty("top");
     } else {
+      chat.style.removeProperty("top");
       chat.style.removeProperty("height");
       chat.style.removeProperty("bottom");
     }
@@ -623,6 +770,7 @@
       chat.showModal();
     }
     inspectConnection();
+    if(expanded)showRail(wide()&&!collapsed);
     fitKeyboard();
     if (voice.enabled) field.blur();
     showHistory(false);
@@ -693,7 +841,7 @@
   chat.onclick = (event) => {
     if (event.target === chat) chat.close();
   };
-  byId("new").onclick = () => selectChat();
+  byId("new").onclick = () => switchTo();
   field.oninput = () => { extras.stop(); voice.interrupt(); resize(); };
   field.onkeydown = (event) => {
     if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -860,6 +1008,7 @@
     try{
       let reply=repeatAnswer(original);
       if(!reply&&phrasing?.answer)reply={answer:phrasing.answer,tool:"Orbit · Local"};
+      if(!reply)reply=window.orbitLesson?.(question,{...context,grade:studyGrade,level:level.value},true);
       if(!reply){
         const lang=window.NewayResearch?.langOf(question,context.subject);
         reply=await window.newayStudyGuide?.(question,{grade:chosenGrade,level:level.value,lang,previous},signal);
@@ -990,6 +1139,8 @@
         if(repeat)return repeat;
         if(phrasing?.answer)return {answer:phrasing.answer,tool:"Orbit · Local"};
         if(window.NewayResearch?.explicit?.(question))return {answer:"",tool:"Study help",needsAnswer:true};
+        const lessonHelp=window.orbitLesson?.(question,studyContext,spoken);
+        if(lessonHelp)return lessonHelp;
         const needHelp=asksForMore(question);
         const last=turns.filter(m=>m.role==="model").at(-1);
         if(needHelp){
@@ -1131,6 +1282,7 @@
         return;
       }
       if (!started) waiting.remove();
+      window.orbitStudyLinks?.(question,studyContext,reply);
       const audioReader=showReply(reply, started ? waiting : undefined);
       remember(original, reply);
       if (voice.enabled && chat.open && byId("saved").hidden && byId("preferences").hidden && !document.hidden) {

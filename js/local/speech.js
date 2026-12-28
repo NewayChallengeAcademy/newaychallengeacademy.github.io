@@ -1,5 +1,5 @@
-// Download Kokoro on request. A previously activated voice can resume from
-// Cache Storage. Never start a model download just because a new page opened.
+// AI & voice decides when a download is allowed. Always inspect the actual
+// device copy before fetching weights, regardless of stored preferences.
 (() => {
   'use strict';
   const PACK = 'onnx-community/Kokoro-82M-v1.0-ONNX';
@@ -11,14 +11,24 @@
   const packKey='kokoro-82m-v1-q8';
   const isPack=url=>url.includes('/'+PACK+'/')&&
     /\/onnx\/model_(?:quantized|q8)\.onnx(?:[?#]|$)/i.test(url);
+  // The q8 model is about 92.4 MB. Do not accept a placeholder, failed
+  // download or a zero-byte file left behind by interrupted navigation.
+  const usableSize=n=>n>=91000000 && n<=96000000;
   // Transformer builds can change their cache key or add a query string.
   async function storedModel(){
     try{
       const names=typeof caches.keys==='function'?await caches.keys():[];
       for(const name of new Set(['transformers-cache',...names.filter(n=>/transformers/i.test(n))])){
         const cache=await caches.open(name);
-        const entry=(await cache.keys()).find(key=>isPack(key.url));
-        if(entry)return {cache,entry};
+        for(const entry of await cache.keys()){
+          if(!isPack(entry.url))continue;
+          const response=await cache.match(entry);
+          if(!response?.ok)continue;
+          const declared=Number(response.headers?.get('Content-Length'));
+          if(declared && !usableSize(declared))continue;
+          const file=await response.blob();
+          if(usableSize(file.size))return file;
+        }
       }
     }catch{}
     return null;
@@ -35,7 +45,7 @@
         try{
           const tx=db.transaction('weights',action==='put'?'readwrite':'readonly');
           const store=tx.objectStore('weights');
-          const request=action==='put'?store.put(blob,packKey):action==='has'?store.count(packKey):store.get(packKey);
+          const request=action==='put'?store.put(blob,packKey):store.get(packKey);
           tx.oncomplete=()=>resolve(request.result);
           tx.onabort=tx.onerror=()=>reject(Error('Storage unavailable'));
         }catch(error){reject(error)}finally{db.close()}
@@ -55,29 +65,23 @@
         catch(e){try{await sink.abort()}catch{}throw e}
       }
       const file=await handle.getFile();
-      if(file.size>50000000&&file.size<=125000000)return file;
+      if(usableSize(file.size))return file;
     }catch{}
     return null;
   }
-  async function cached(){
-    if(await storedModel())return true;
-    if(await modelDB('has').catch(()=>false))return true;
-    return !!(await deviceFile());
+  async function existingWeights(){
+    const stored=await deviceFile();
+    if(stored)return stored;
+    const own=await modelDB('get').catch(()=>null);
+    if(usableSize(own?.size))return own;
+    return storedModel();
   }
+  async function cached(){return !!(await existingWeights())}
 
   const modelURL='https://huggingface.co/'+PACK+'/resolve/main/onnx/model_quantized.onnx';
-  // Fetch once on explicit request. Commit the actual bytes before announcing
-  // that this reader can be re-opened. No reliance on the library writing a cache.
   async function getWeights(saved,progress){
-    const own=await modelDB('get').catch(()=>null);
-    if(own?.size>50000000)return own;
-    const cachedEntry=await storedModel();
-    if(cachedEntry){
-      const response=await cachedEntry.cache.match(cachedEntry.entry);
-      if(response?.ok)return response.blob();
-    }
-    const storedFile=await deviceFile();
-    if(storedFile)return storedFile;
+    const stored=await existingWeights();
+    if(stored)return stored;
     if(saved)throw Error('Saved model missing');
     progress(.02,'Downloading the voice pack…');
     const result=await self.fetch(modelURL,{credentials:'omit',referrerPolicy:'no-referrer'});
@@ -98,7 +102,7 @@
       }
       file=new Blob(blocks,{type:'application/octet-stream'});
     }else file=await result.blob();
-    if(file.size<50000000||file.size>125000000)throw Error('Voice download incomplete');
+    if(!usableSize(file.size))throw Error('Voice download incomplete');
     progress(.81,'Saving voices on this device…');
     if(!(await deviceFile(file))){
       await modelDB('put',file).catch(async()=>{
@@ -114,7 +118,11 @@
   // requests, including tokenizer and voice vectors, keep their normal path.
   async function loadWorker(saved,progress){
     const original=self.fetch;
-    const weights=await getWeights(saved,progress);
+    // Tabs share the origin's lock. A second tab checks storage again
+    // after the first finishes, without holding a lock during inference.
+    const open=()=>getWeights(saved,progress);
+    const weights=self.navigator?.locks?.request ?
+      await self.navigator.locks.request('neway-kokoro-q8',open):await open();
     self.fetch=(input,...args)=>{
       const url=String(input?.url||input);
       if(/\.onnx(?:[?#]|$)/i.test(url)){
@@ -168,7 +176,7 @@
     });
     if (typeof model?.generate !== 'function') throw new Error(errorText);
     if(token!==version)throw new DOMException('Cancelled','AbortError');
-    // Restoring a saved pack should never wait for unrelated speakers.
+    // A saved pack can start speaking before unrelated voices have been checked.
     if(!saved)await cacheVoices(progress);
     if(token!==version)throw new DOMException('Cancelled','AbortError');
     tts = model;
@@ -268,7 +276,7 @@
       say(onProgress, highest, label);
     }
     connect();
-    if(saved && !worker)return Promise.resolve(false);
+
     progress(0, saved?'Opening saved voices…':'Preparing the download…');
     const task = bounded(run('load', {saved}, progress), 300000, errorText).then(() => {
       if(token!==version)throw Error('Cancelled');

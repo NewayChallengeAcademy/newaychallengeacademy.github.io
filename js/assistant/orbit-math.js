@@ -15,11 +15,12 @@
       .replace(/^(?:hey|hi|hello|ok|okay)\b[!,.: ]*/, "")
       .replace(/^orbit\b[!,.: ]*/, "")
       .replace(/\?+$/, "").trim().replace(/\.$/, "").replace(/[, ]+please$/, "")
-      .replace(/[−–]/g, "-").replace(/[×·]/g, "*").replace(/÷/g, "/")
+      .replace(/(?:[, ]+(?:and )?(?:explain (?:it )?|show (?:me )?(?:the |your )?)?(?:step[ -]by[ -]step|all (?:the )?steps|steps|working|work|how to solve it|with steps|in detail))$/i,"")
+      .replace(/[−–]/g, "-").replace(/[×·]/g, "*")
       .replace(/²/g, "^2").replace(/³/g, "^3").replace(/π/g, "pi")
       .replace(/\*\*/g, "^");
     // Strip only complete leading phrases; unmatched prose must fail to parse.
-    const intro = /^(?:please|tell me|can you|could you|help me|what is|what's|whats|how much is|calculate|evaluate|simplify|solve|find the value of|find|the equation)\b[,: ]*/;
+    const intro = /^(?:please|tell me|can you|could you|help me|explain|show me|how (?:do (?:i|you)|can i|to)|step[ -]by[ -]step|what is|what's|whats|how much is|calculate|evaluate|simplify|solve|find the value of|find|the equation)\b[,: ]*/;
     while (intro.test(s)) s = s.replace(intro, "");
     // Recover misplaced spaces at the boundary of a number and an operator.
     s = s.replace(/\b([a-z]+) ([a-z]+)(plus|minus|times)\b/g,
@@ -41,7 +42,10 @@
       .replace(/\bsquared\b/g, "^2").replace(/\bcubed\b/g, "^3")
       .replace(/\b(?:minus|negative)\b/g, "-").replace(/\bplus\b/g, "+")
       .replace(/\b(?:times|multiplied by)\b/g, "*")
-      .replace(/\b(?:divided by|over)\b/g, "/").replace(/\b(?:is )?equals?(?: to)?\b/g, "=")
+      // A fraction after ÷ is a single divisor. Keep its denominator attached.
+      .replace(/(?:÷|\bdivided by\b)\s*(-?\d+\s*\/\s*\d+)(?![.\d])/g,"/($1)")
+      .replace(/^(\d+\/\d+) +\/ +(\d+\/\d+)$/,"($1)/($2)")
+      .replace(/\b(?:divided by|over)\b|÷/g, "/").replace(/\b(?:is )?equals?(?: to)?\b/g, "=")
       .replace(/\bpercent(?:age)?\b/g, "%").replace(/\bdegrees?\b/g, "°")
       .replace(/^(?:the )?(sum|product|difference) of (.+) and (.+)$/, (_, op, a, b) =>
         "(" + a + ")" + ({sum:"+", product:"*", difference:"-"})[op] + "(" + b + ")")
@@ -200,9 +204,16 @@
         if (degrees && num(q) % 90 === 0) r = integer(Math.round(num(r)));
         const unit = trig ? (degrees ? "°" : " rad") : "";
         const label = token === "log" ? "log₁₀" : token;
-        steps.push(label + "(" + fmt(q) + unit + ")" + relation(r) + fmt(r));
+        const hint={
+          sqrt:"Find the nonnegative number whose square is "+fmt(q)+". ",
+          cbrt:"Find the number whose cube is "+fmt(q)+". ",
+          ln:"Find the exponent of e that gives "+fmt(q)+". ",
+          log:"Find the exponent of 10 that gives "+fmt(q)+". ",
+          abs:"Measure the distance from zero. "
+        }[token]||("Use "+(degrees?"degree":"radian")+" mode. ");
+        steps.push(hint+label + "(" + fmt(q) + unit + ")" + relation(r) + fmt(r));
         if (["sqrt", "cbrt"].includes(token) && exact(r)) {
-          steps.push("Check: " + grouped(fmt(r)) + (token === "sqrt" ? "²" : "³") + " = " + fmt(q));
+          steps.push("Check by raising it back to the original power. " + grouped(fmt(r)) + (token === "sqrt" ? "²" : "³") + " = " + fmt(q));
         }
         return [r];
       }
@@ -221,7 +232,7 @@
             y.n > 0n && y.n <= 5n && num(r) >= 0 && !steps.length) {
           const direction = op === "+" ? "forward" : "back";
           const count = Array.from({length: Number(y.n)}, (_, i) => Number(x.n) + (i + 1) * (op === "+" ? 1 : -1));
-          steps.push("Start at " + left + ". Count " + direction + " " + right + ": " + count.join(", ") + ".");
+          steps.push("Start at " + left + ". Count " + direction + " " + right + (y.n===1n?" place. You land on ":" places. You pass through ") + count.join(", ") + ".");
         } else if (["+", "-"].includes(op) && exact(x) && exact(y) && x.d !== y.d &&
             (left.includes("/") || right.includes("/")) && num(y) > 0) {
           const d = x.d * y.d / gcd(x.d, y.d);
@@ -231,7 +242,8 @@
         } else if (op === "*" && exact(y) && y.d === 1n && y.n >= 2 && y.n <= 5 && x.d === 1n && num(x) > 0) {
           line += " = " + Array(Number(y.n)).fill(left).join(" + ");
         }
-        steps.push(line + relation(r) + fmt(r));
+        const action={"+":"Add","-":"Subtract","*":"Multiply","/":"Divide","^":"Evaluate the power"}[op];
+        steps.push(action+". "+line + relation(r) + fmt(r));
       }
       return out;
     }
@@ -241,7 +253,7 @@
         const before = steps.length;
         const p = signed().map(neg);
         if (p.length === 1 && steps.length > before) {
-          steps.push("Apply the minus sign: −(" + fmt(neg(p[0])) + ")" + relation(p[0]) + fmt(p[0]));
+          steps.push("Apply the minus sign. −(" + fmt(neg(p[0])) + ")" + relation(p[0]) + fmt(p[0]));
         }
         return p;
       }
@@ -251,7 +263,7 @@
       if (take("%")) {
         if (p.length !== 1) invalid();
         const q = p[0], r = div(q, integer(100));
-        steps.push(fmt(q) + "% = " + fmt(q) + " ÷ 100" + relation(r) + fmt(r));
+        steps.push("Percent means out of 100. "+fmt(q) + "% = " + fmt(q) + " ÷ 100" + relation(r) + fmt(r));
         return [r];
       }
       return p;
@@ -282,50 +294,136 @@
     return result;
   }
 
-  function solve(left, right, v, show) {
+  // Both forms use the same exact calculation. Keep a voice turn short,
+  // with the operation or rule that led to the result.
+  function worked(answer,steps,spoken,reason){
+    if(spoken){
+      // Omit redundant decimal expansions without dropping a second root.
+      const short=answer.replace(/(-?\d+\/\d+) (?:=|≈) -?[\d.]+(?:e[-+]?\d+)?/gi,"$1")
+        .replace(/^Answer: /,"The answer is ").replace(/^Answer ≈ /,"The answer is about ")
+        .replace(/ ≈ /g," is about ");
+      return (short.replace(/[.]?$/,".")+" "+(reason||steps[0]||"")).trim();
+    }
+    return [...steps.filter(Boolean).map((s,i)=>(i+1)+". "+s),answer].join("\n");
+  }
+  function solve(left, right, v, show, spoken, original) {
     if (!left.every(exact) || !right.every(exact)) invalid();
-    const p = combine(left, "-", right);
-    if (p.length > 3) invalid();
-    const [c, b, a] = p;
-    const reduced = "Collect like terms: " + polynomial(p, v) + " = 0";
-    if (!b) {
-      return (!num(c) ? "Every real value of " + v + " works." : "No solution.") +
-        "\nThe " + v + " terms cancel, leaving " + fraction(c) + " = 0.";
+    const p=combine(left,"-",right);
+    if(p.length>3) invalid();
+    const [c,b,a]=p;
+    const steps=[];
+    if(/[()]/.test(original))steps.push("Simplify each side. "+polynomial(left,v)+" = "+polynomial(right,v));
+    const reduced=polynomial(p,v)+" = 0";
+    const collect="Bring all terms to the left and combine like terms. "+reduced;
+    if(!b){
+      return worked(!num(c)?"Every real value of "+v+" works.":"No solution.",
+        ["Cancel the matching "+v+" terms on both sides. "+fraction(c)+" = 0",!num(c)?"This is always true.":"This equality is impossible."],spoken);
     }
-    if (!a) {
-      const result = div(neg(c), b);
-      const lines = [v + " = " + show(result)];
-      if (right.length > 1 || left.length > 2) lines.push(reduced);
-      const rhs = fraction(neg(c));
-      const isolated = polynomial([zero, b], v) + " = " + rhs;
-      if (right.length === 1 && num(left[0])) {
-        const op = num(left[0]) < 0 ? "Add " : "Subtract ";
-        lines.push(op + fraction(abs(left[0])) + (num(left[0]) < 0 ? " to" : " from") + " both sides: " + isolated);
-      } else if (right.length > 1 && num(c)) {
-        lines.push("Move the constant to the right: " + isolated);
+    if(!a){
+      const x=div(neg(c),b),rhs=fraction(neg(c));
+      if(right.length>1||left.length>2)steps.push(collect);
+      if((num(left[0])&&right.length===1) || (right.length>1&&num(c))){
+        const k=right.length>1?c:left[0];
+        steps.push((num(k)<0?"Add ":"Subtract ")+fraction(abs(k))+(num(k)<0?" to":" from")+" both sides. "+polynomial([zero,b],v)+" = "+rhs);
       }
-      if (b.n !== b.d) lines.push("Divide both sides by " + fraction(b) + ": " + v + " = " + fraction(result));
-      if (lines.length === 1) lines.push("The variable is already isolated.");
-      return lines.join("\n");
+      if(b.n!==b.d)steps.push("Divide both sides by "+fraction(b)+" to leave "+v+" alone. "+v+" = "+rhs+" ÷ "+grouped(fraction(b))+" = "+fraction(x));
+      if(!steps.length)steps.push("The variable is already alone on one side.");
+      const check=side=>side.reduceRight((sum,q)=>add(q,mul(sum,x)),zero);
+      try {
+        const l=check(left),r=check(right);
+        if(l.n===r.n&&l.d===r.d)steps.push("Check by substituting "+fraction(x)+" for "+v+". Both sides give "+fraction(l)+".");
+      } catch{ /* A correct solution can have very large intermediate products. */ }
+      return worked(v+" = "+show(x),steps,spoken,steps[0].split(". ")[0]+".");
     }
-    const d = add(mul(b, b), neg(mul(integer(4), mul(a, c))));
-    const steps = [reduced, "Discriminant: b² − 4ac = " + grouped(fraction(b)) + "² − 4 × " +
-      grouped(fraction(a)) + " × " + grouped(fraction(c)) + " = " + fraction(d)];
-    if (num(d) < 0) return "No real solutions. The discriminant is negative.\n" + steps.join("\n");
-    const den = mul(integer(2), a), r = root(d, 2);
-    steps.push("Quadratic formula: " + v + " = (" + fraction(neg(b)) + " ± √(" + fraction(d) +
-      ")) ÷ " + grouped(fraction(den)));
-    let roots = [div(add(neg(b), r), den)];
-    if (num(d)) {
-      // Recover the smaller root from the product if cancellation is possible.
-      if (exact(r)) roots.push(div(add(neg(b), neg(r)), den));
-      else {
-        const large = div(add(neg(b), num(b) > 0 ? neg(r) : r), den);
-        roots = [large, div(div(c, a), large)];
+    steps.push(collect);
+    const d=add(mul(b,b),neg(mul(integer(4),mul(a,c))));
+    steps.push("Find the discriminant. b² − 4ac = "+grouped(fraction(b))+"² − 4 × "+
+      grouped(fraction(a))+" × "+grouped(fraction(c))+" = "+fraction(d));
+    if(num(d)<0)return worked("No real solutions.",[...steps,"A negative discriminant has no real square root."],spoken,"The discriminant is negative.");
+    const den=mul(integer(2),a),r=root(d,2);
+    steps.push("Use the quadratic formula. "+v+" = ("+fraction(neg(b))+" ± √("+fraction(d)+")) ÷ "+grouped(fraction(den)));
+    let roots=[div(add(neg(b),r),den)];
+    if(num(d)){
+      if(exact(r))roots.push(div(add(neg(b),neg(r)),den));
+      else{
+        const large=div(add(neg(b),num(b)>0?neg(r):r),den);
+        roots=[large,div(div(c,a),large)];
       }
+      steps.push("Use the plus sign once and the minus sign once."+(exact(r)?" The square root is "+fraction(r)+".":""));
+    }else steps.push("The square root is zero, so both signs give the same result.");
+    roots.sort((x,y)=>num(x)-num(y));
+    return worked(roots.map(x=>v+relation(x)+show(x)).join(" or "),steps,spoken,"Use the quadratic formula with a discriminant of "+fraction(d)+".");
+  }
+
+  // Give the two fractions a shared unit before combining them. Keep each
+  // entered numerator and denominator visible, including unreduced inputs.
+  function fractions(s,spoken){
+    const m=s.replace(/\s/g,"").replace(/\((-?\d+\/\d+)\)/g,"$1").match(/^(-?\d+)\/(\d+)([+*/-])(-?\d+)\/(\d+)$/);
+    if(!m || (m[3]==="/"&&!/\/\s*\(/.test(s)))return;
+    const [,an,ad,op,bn,bd]=m;
+    const a=BigInt(an),b=BigInt(ad),c=BigInt(bn),d=BigInt(bd);
+    if(!b||!d)invalid();
+    const result=combine([rational(a,b)],op,[rational(c,d)])[0];
+    const steps=[];
+    let n,k;
+    const plus=op==="+";
+    if(plus||op==="-"){
+      k=b*d/gcd(b,d);
+      const u=a*k/b,w=c*k/d;
+      n=plus?u+w:u-w;
+      if(b!==d){
+        steps.push("Use "+k+" as the common denominator. It is the smallest multiple of both "+b+" and "+d+".");
+        steps.push("Scale the top and bottom by the same factor. "+a+"/"+b+" = "+u+"/"+k+" and "+c+"/"+d+" = "+w+"/"+k);
+      }
+      steps.push((plus?"Add":"Subtract")+" the numerators and keep the denominator. ("+u+" "+signs[op]+" "+grouped(String(w))+")/"+k+" = "+n+"/"+k);
+    }else{
+      if(op==="/"){
+        if(!c)invalid();
+        steps.push("Divide by multiplying by the reciprocal. "+a+"/"+b+" × "+(c<0n?"-":"")+d+"/"+(c<0n?-c:c));
+      }
+      const otherTop=op==="*"?c:c<0n?-d:d,otherBase=op==="*"?d:c<0n?-c:c;
+      n=a*otherTop;k=b*otherBase;
+      steps.push("Multiply the numerators. "+a+" × "+grouped(String(otherTop))+" = "+n);
+      steps.push("Multiply the denominators. "+b+" × "+otherBase+" = "+k);
     }
-    roots.sort((x, y) => num(x) - num(y));
-    return roots.map(q => v + relation(q) + show(q)).join(" or ") + "\n" + steps.join("\n");
+    const factor=k/result.d;
+    if(factor!==1n)steps.push("Divide the top and bottom by "+factor+". "+n+"/"+k+" = "+fraction(result));
+    if(steps.length===1)steps.unshift("Both fractions are already in equal-sized parts.");
+    return worked("Answer: "+fraction(result),steps,spoken,steps[0].split(". ")[0]+".");
+  }
+
+  function arithmeticSteps(expr,x,steps){
+    const m=expr.replace(/\s+/g,"").match(/^(\d{1,7})([+*/-])(\d{1,6})$/);
+    if(!m)return steps;
+    const a=+m[1],op=m[2],b=+m[3],out=fraction(x);
+    if(['+','-'].includes(op)&&b>=11&&b%10!==0){
+      const sign=signs[op],tens=b-b%10,units=b-tens;
+      const part=op==='+'?a+tens:a-tens;
+      return ["Split "+b+" into "+tens+" and "+units+".","Use the multiple of ten first. "+a+" "+sign+" "+tens+" = "+part,
+        "Finish with the ones. "+part+" "+sign+" "+units+" = "+out];
+    }
+    if(op==='*'&&b>5&&b%10!==0){
+      const base=b>10?b-b%10:5,rest=b-base;
+      return ["Split "+b+" into "+base+" and "+rest+".",
+        "Multiply each part by "+a+". "+a+" × "+base+" = "+(a*base)+" and "+a+" × "+rest+" = "+(a*rest),
+        "Add the products. "+(a*base)+" + "+(a*rest)+" = "+out];
+    }
+    if(op==='/'){
+      const whole=Math.floor(a/b),rem=a%b;
+      if(rem)return ["Fit "+b+" into "+a+" in whole groups. "+b+" × "+whole+" = "+b*whole,
+        "Find the remainder. "+a+" − "+b*whole+" = "+rem,
+        "Count the leftover part of a group. "+whole+" + "+rem+"/"+b+" = "+out];
+      if(whole>10&&whole%10){
+        const t=whole-whole%10,u=whole%10;
+        return ["Split "+a+" into multiples of "+b+". "+a+" = "+b*t+" + "+b*u,
+          "Divide each by "+b+". "+b*t+" ÷ "+b+" = "+t+" and "+b*u+" ÷ "+b+" = "+u,
+          "Add the groups. "+t+" + "+u+" = "+out];
+      }
+      return ["Find how many groups of "+b+" make "+a+". "+a+" ÷ "+b+" = "+out,
+        "Check by multiplying. "+out+" × "+b+" = "+a];
+    }
+    if(steps.length===1)steps.push("Check with the inverse operation. "+(op==='*'?(b?out+" ÷ "+b+" = "+a:"Any number times zero is zero."):out+(op==='+'?' − ':' + ')+b+" = "+a));
+    return steps;
   }
 
   function calculus(p, v, integrate) {
@@ -342,18 +440,44 @@
       "\nMultiply each coefficient by its exponent, then lower the exponent by 1. The derivative of a constant is 0.";
   }
 
-  window.orbitCalculate = function (question) {
+  function circle(s,spoken){
+    const m=s.match(/^(?:the )?(area|circumference|perimeter) (?:of (?:a |the )?)?circle (?:with |having |if |of )?(?:a |the )?(radius|diameter)(?: of| is| =|=)? *(\d+(?:\.\d+)?) *(mm|cm|km|m|in|ft)?$/);
+    if(!m || !Number(m[3]) || m[3].length>12)return;
+    const [,kind,measure,amount,unit='']=m;
+    const size=parse(amount,{steps:[],fmt:fraction})[0],area=kind==='area';
+    const r=measure==='diameter'?div(size,integer(2)):size;
+    const radius=decimal(r);
+    const unitLabel=unit?' '+unit+(area?'²':''):area?' square units':' units';
+    const exactCoefficient=mul(area?r:integer(2),r);
+    const coefficient=decimal(exactCoefficient)||fraction(exactCoefficient);
+    const approxValue=Number((num(exactCoefficient)*Math.PI).toPrecision(6));
+    const steps=measure==='diameter'?['The radius is half the diameter. r = '+amount+' ÷ 2 = '+radius+(unit?' '+unit:'')]:[];
+    steps.push(area?'Use the formula for the space inside the circle. A = πr²':'Use the distance around the circle. C = 2πr');
+    steps.push((area?'Square the radius. '+radius+' × '+radius:'Double the radius. 2 × '+radius)+' = '+coefficient);
+    steps.push('Multiply by π. '+coefficient+'π ≈ '+approxValue);
+    const value=approxValue+unitLabel;
+    return spoken?'The '+kind+' is about '+value+'. The radius is '+radius+(unit?' '+unit:'')+'.':
+      worked('Answer: '+coefficient+'π'+unitLabel+' ≈ '+value,steps,false);
+  }
+  window.orbitCalculate = function (question,{spoken=false}={}) {
     if (typeof question !== "string" || question.length > 300 || /[²³]{2}|\.\./.test(question)) return null;
     try {
       let s = normalize(question);
+      const shape=circle(s,spoken);
+      if(shape)return shape;
+      const mixed=fractions(s,spoken);
+      if(mixed)return mixed;
       const percent = s.match(/^what % of (\d+(?:\.\d+)?) is (\d+(?:\.\d+)?)$/);
       const ofTotal = s.match(/^(\d+(?:\.\d+)?) is what % of (\d+(?:\.\d+)?)$/);
       if (percent || ofTotal) {
         const [, part, total] = ofTotal || [null, percent[2], percent[1]];
         const q = parse(part + "/" + total + "*100", {steps: [], fmt: fraction})[0];
         const value = decimal(q) || approx(num(q));
-        return "Answer" + (decimal(q) ? ": " : " ≈ ") + value + "%\nDivide the part by the whole and multiply by 100: " +
-          part + " ÷ " + total + " × 100" + (decimal(q) ? " = " : " ≈ ") + value;
+        const share=div(q,integer(100));
+        return worked("Answer" + (decimal(q) ? ": " : " ≈ ") + value + "%",
+          ["Divide the part by the whole. "+part+" ÷ "+total+" = "+(decimal(share)||fraction(share)),
+           "Convert the share to a percentage. "+grouped(decimal(share)||fraction(share))+" × 100"+(decimal(q)?" = ":" ≈ ")+value],spoken,
+          "Divide the part by the whole and multiply by 100.");
       }
       const command = s.match(/^(?:(?:the )?derivative of|differentiate|d\/d([a-z])|integrate|(?:the )?integral of|∫) */);
       const integrate = command && /integr|∫/.test(command[0]);
@@ -385,20 +509,29 @@
       const left = parse(sides[0], ctx);
       if (command) {
         if (target && ctx.v && target !== ctx.v) return null;
-        return calculus(left, ctx.v || target || "x", integrate);
+        const [result,...steps]=calculus(left,ctx.v||target||"x",integrate).split("\n");
+        return worked(result,steps,spoken);
       }
       if (sides.length === 2 && sides[1].trim()) {
         const right = parse(sides[1], ctx);
         if (target && target !== ctx.v) return null;
-        if (ctx.v) return solve(left, right, ctx.v, show);
+        if (ctx.v) return solve(left,right,ctx.v,show,spoken,s);
         if (!exact(left[0]) || !exact(right[0])) return null;
         const equal = !num(add(left[0], neg(right[0])));
-        return [fmt(left[0]) + (equal ? " = " : " ≠ ") + fmt(right[0]), ...ctx.steps].join("\n");
+        return worked(fmt(left[0]) + (equal ? " = " : " ≠ ") + fmt(right[0]),ctx.steps,spoken);
       }
       if (ctx.v || !ctx.steps.length) return null;
       const result = left[0];
       const headline = (exact(result) ? "Answer: " : "Answer ≈ ") + show(result);
-      return [headline, ...ctx.steps].join("\n");
+      const steps=arithmeticSteps(s,result,ctx.steps);
+      if(ctx.steps===steps && steps.length>1 && /[+\-]/.test(s) && /[*/]/.test(s) && !s.includes("%")){
+        steps.unshift(s.includes("(")?"Work inside parentheses first, then follow the order of operations.":"Do powers, then multiplication and division, before adding or subtracting.");
+      }
+      let reason=steps[0].split(". ")[0]+".";
+      if(steps.length>1&&/^(Add|Subtract|Divide|Multiply)\.$/.test(reason))reason=steps[1].split(". ")[0]+".";
+      if(steps[0].startsWith("Start at "))reason=steps[0].split(". ").slice(0,2).join(". ")+".";
+      if(reason==="Multiply."||reason==="Add."||reason==="Subtract."||reason==="Divide.")reason=steps[0];
+      return worked(headline,steps,spoken,reason);
     } catch {
       return null;
     }

@@ -107,8 +107,7 @@ $('navOpen').onclick=()=>{
  <button data-jump="play/g2-mathematics/2/0">${ico('star')} የፍራፍሬ ገበያ · Grade 2</button>
  <button data-jump="play/g7-mathematics/1/0">${ico('star')} Festival badges · Grade 7</button>
  <button data-jump="play/g10-physics/4/0">${ico('star')} Lantern parade · Grade 10</button>
- <button type="button" data-neway-settings>${ico('star')} AI &amp; voice</button>
- <a href="index.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/practice.html">${ico('check')} Practice</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
+ <a href="index.html">${ico('home')} School home</a><a href="pages/library.html">${ico('book')} Textbooks</a><a href="pages/study.html">${ico('star')} Study space</a><a href="pages/news.html">${ico('arrow')} News &amp; events</a><a href="pages/tools.html">${ico('grid')} Study tools</a>`
  $('profileLink').onclick=$('noteLink').onclick=()=>{$('side').close();notes()}
  $('side').showModal()
 }
@@ -123,7 +122,7 @@ function home(){
  app.innerHTML=`<section class="home"><div class="choose"><div class="overline">Neway Challenge Academy</div><h1>Choose your <em>grade</em></h1>
  <p class="intro">Pick a subject to play a story or try a simulation.</p>
  <div class="grades">${Array.from({length:12},(_,i)=>`<button class="pick" aria-label="Grade ${i+1}" style="--tint:${colors[i]}" data-jump="grade/${i+1}"><span>Grade</span><b>${i+1}</b></button>`).join('')}</div>
- <div class="ns-entry"><button class="feature" data-jump="birthday">${ico('star','gold')} Birthday surprise ${ico('arrow')}</button><button class="ns-fast" data-jump="hub">${ico('grid')} Simulations</button><button class="ns-fast" data-jump="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h9"/><circle cx="12" cy="12" r="1"/></svg>Circle lab</button><button type="button" class="nl-home" data-neway-settings><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" aria-hidden="true"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>AI &amp; voice</button></div></div>${art.balloon()}</section>`
+ <div class="ns-entry"><button class="feature" data-jump="birthday">${ico('star','gold')} Birthday surprise ${ico('arrow')}</button><button class="ns-fast" data-jump="hub">${ico('grid')} Simulations</button><button class="ns-fast" data-jump="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h9"/><circle cx="12" cy="12" r="1"/></svg>Circle lab</button></div></div>${art.balloon()}</section>`
 }
 function chooseSubject(){
  const stream=paths?.stream(location.hash.split('/')[2])||'natural'

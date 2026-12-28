@@ -1,5 +1,5 @@
 // Optional English dictation for browsers without a native on-device speech pack.
-// prepare() only fetches fixed public assets, after an explicit choice. Only
+// prepare() fetches only fixed public assets or reuses their cache. Only
 // start() can open the microphone. Raw samples stay in memory on this device.
 (() => {
   'use strict';
@@ -32,18 +32,38 @@
   const supported = Boolean(window.isSecureContext && Audio && navigator.mediaDevices?.getUserMedia &&
     window.Worker && window.WebAssembly && URL.createObjectURL);
   const setupError = 'Could not load English dictation. Check your connection and try again.';
-  let ready=false, worker, loading, serial=0;
+  let ready=false, worker, loading, cancelLoad, serial=0;
+  // Inspect the pinned model in the same cache used by Transformers.js.
+  // Settings and page visits alone never count as proof of a saved pack.
+  const revision='a6da1241cd305dcd64eab1edbd615f2bb9aabb95';
+  async function cached(){
+    try{
+      const cache=await caches.open('transformers-cache');
+      const prefix='/onnx-community/moonshine-tiny-ONNX/resolve/'+revision+'/onnx/';
+      let encoder=false,decoder=false;
+      for(const key of await cache.keys()){
+        if(!key.url.includes(prefix))continue;
+        if(!/\/(?:encoder_model|decoder_model_merged)_quantized\.onnx(?:[?#]|$)/.test(key.url))continue;
+        const response=await cache.match(key);
+        if(!response?.ok)continue;
+        const size=Number(response.headers?.get('Content-Length'))||(await response.blob()).size;
+        if(key.url.includes('/encoder_model_'))encoder=size>7000000;
+        else decoder=size>18000000;
+      }
+      return encoder&&decoder;
+    }catch{return false}
+  }
   const listeners=new Set(), jobs=new Map();
 
-  async function decodeWorker() {
+  async function decodeWorker(revision) {
     try {
       const {pipeline,env} = await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/dist/transformers.min.js');
       env.allowLocalModels=false;
       env.backends.onnx.wasm.numThreads=1;
       env.backends.onnx.wasm.proxy=false;
       const loaded = new Map();
-      const transcribe = await pipeline('automatic-speech-recognition','onnx-community/moonshine-tiny-ONNX',{
-        revision:'a6da1241cd305dcd64eab1edbd615f2bb9aabb95',
+      const loadModel = () => pipeline('automatic-speech-recognition','onnx-community/moonshine-tiny-ONNX',{
+        revision,
         device:'wasm', dtype:'q8',
         progress_callback(e) {
           if (!e.file?.endsWith('.onnx') || !Number.isFinite(e.loaded)) return;
@@ -52,6 +72,10 @@
           self.postMessage({progress:Math.min(.94, .06+.88*bytes/28140000)});
         }
       });
+      // Serialize cold starts across tabs so the next one can reuse
+      // the files that Transformers.js has just written to Cache Storage.
+      const transcribe=self.navigator?.locks?.request ?
+        await self.navigator.locks.request('neway-english-'+revision,loadModel):await loadModel();
       // Network access is not needed during decoding. No recording is written
       // to the model cache, even when a previous installation is reused.
       self.fetch = () => Promise.reject(new Error('Recognition is offline'));
@@ -87,6 +111,7 @@
         reset();
         reject(Error(setupError));
       };
+      cancelLoad=fail;
       function progress(n) {
         // A stalled asset should bring back a usable Retry button. Repeated
         // progress events at the same byte count must not mask the timeout.
@@ -97,7 +122,7 @@
           try { fn(n, n<.06?'Opening English dictation…':n<.94?'Loading English dictation…':'Starting English dictation…'); } catch {}
         }
       }
-      const url=URL.createObjectURL(new Blob(['('+decodeWorker.toString()+')()'],{type:'text/javascript'}));
+      const url=URL.createObjectURL(new Blob(['('+decodeWorker.toString()+')('+JSON.stringify(revision)+')'],{type:'text/javascript'}));
       let client;
       try { worker=client=new Worker(url,{type:'module'}); }
       catch { fail();return; }
@@ -113,7 +138,7 @@
         if (data.failed) task?.fail(); else task?.done(data.text);
       };
       progress(.02);
-    }).finally(()=>{loading=null;listeners.clear()});
+    }).finally(()=>{loading=null;cancelLoad=null;listeners.clear()});
     return loading;
   }
   function submit(owner,samples) {
@@ -358,5 +383,7 @@
     }
     return mic;
   }
-  window.NewayLiveASR=Object.freeze({supported,prepare,create,sizeLabel:'~55 MB',get ready(){return ready}});
+  window.NewayLiveASR=Object.freeze({supported,prepare,create,cached,
+    cancelSetup(){if(!ready&&loading)cancelLoad?.()},
+    sizeLabel:'~55 MB',get ready(){return ready},get loading(){return !!loading}});
 })();
