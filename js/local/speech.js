@@ -9,7 +9,7 @@
   const say = (fn, ...args) => { try { fn?.(...args); } catch {} };
   let tts, version=0;
   const packKey='kokoro-82m-v1-q8';
-  const isPack=url=>url.startsWith('https://huggingface.co/'+PACK+'/resolve/')&&
+  const isPack=url=>url.includes('/'+PACK+'/')&&
     /\/onnx\/model_(?:quantized|q8)\.onnx(?:[?#]|$)/i.test(url);
   // Transformer builds can change their cache key or add a query string.
   async function storedModel(){
@@ -23,7 +23,7 @@
     }catch{}
     return null;
   }
-  // Keep a private fallback only if the runtime did not retain its model.
+  // The device copy has a stable name, independent of the runtime cache.
   // The file is a fixed, versioned public weight blob. No text is stored.
   function modelDB(action,blob){
     return new Promise((resolve,reject)=>{
@@ -47,35 +47,61 @@
     return !!(await modelDB('has').catch(()=>false));
   }
 
-  // Intercept weights only inside our dedicated worker. Never modify page
-  // networking. A missing cache on restore cannot trigger another download.
+  const modelURL='https://huggingface.co/'+PACK+'/resolve/main/onnx/model_quantized.onnx';
+  // Fetch once on explicit request. Commit the actual bytes before announcing
+  // that this reader can be re-opened. No reliance on the library writing a cache.
+  async function getWeights(saved,progress){
+    const own=await modelDB('get').catch(()=>null);
+    if(own?.size>50000000)return own;
+    const cachedEntry=await storedModel();
+    if(cachedEntry){
+      const response=await cachedEntry.cache.match(cachedEntry.entry);
+      if(response?.ok)return response.blob();
+    }
+    if(saved)throw Error('Saved model missing');
+    progress(.02,'Downloading the voice pack…');
+    const result=await self.fetch(modelURL,{credentials:'omit',referrerPolicy:'no-referrer'});
+    if(!result.ok)throw Error('Voice download failed');
+    let file;
+    if(result.body?.getReader){
+      const reader=result.body.getReader();
+      const blocks=[];
+      const total=Number(result.headers.get('Content-Length'))||92400000;
+      let bytes=0;
+      while(true){
+        const {value,done}=await reader.read();
+        if(done)break;
+        bytes+=value.byteLength;
+        if(bytes>125000000){await reader.cancel();throw Error('Unexpected model size')}
+        blocks.push(value);
+        progress(.02+.78*Math.min(1,bytes/total),'Downloading the voice pack…');
+      }
+      file=new Blob(blocks,{type:'application/octet-stream'});
+    }else file=await result.blob();
+    if(file.size<50000000||file.size>125000000)throw Error('Voice download incomplete');
+    progress(.81,'Saving voices on this device…');
+    await modelDB('put',file).catch(async()=>{
+      try{
+        const cache=await caches.open('transformers-cache');
+        await cache.put(modelURL,new Response(file));
+      }catch{}
+    });
+    return file;
+  }
+  // Only the dedicated Kokoro worker consumes this model. All other network
+  // requests, including tokenizer and voice vectors, keep their normal path.
   async function loadWorker(saved,progress){
     const original=self.fetch;
-    let copy;
-    self.fetch=async(input,...args)=>{
+    const weights=await getWeights(saved,progress);
+    self.fetch=(input,...args)=>{
       const url=String(input?.url||input);
-      if(!isPack(url)){
-        if(saved&&/\.onnx(?:[?#]|$)/i.test(url))throw Error('Saved model missing');
-        return original.call(self,input,...args);
+      if(/\.onnx(?:[?#]|$)/i.test(url)){
+        return Promise.resolve(new Response(weights,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(weights.size)}}));
       }
-      const cachedEntry=await storedModel();
-      if(cachedEntry){
-        const response=await cachedEntry.cache.match(cachedEntry.entry);
-        if(response?.ok)return response;
-      }
-      const blob=await modelDB('get').catch(()=>null);
-      if(blob?.size>50000000)return new Response(blob,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(blob.size)}});
-      if(saved)throw Error('Saved model missing');
-      const result=await original.call(self,input,...args);
-      if(result.ok)copy=result.clone().blob().catch(()=>null);
-      return result;
+      return original.call(self,input,...args);
     };
     try{
-      await loadPack(progress);
-      if(copy&&!(await storedModel())){
-        const blob=await copy;
-        if(blob?.size>50000000)await modelDB('put',blob).catch(()=>{});
-      }
+      await loadPack((n,label)=>progress(.82+.17*n,label));
     }finally{self.fetch=original}
   }
 
