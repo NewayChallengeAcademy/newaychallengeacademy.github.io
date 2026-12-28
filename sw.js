@@ -1,4 +1,4 @@
-const CACHE='neway-shell-1b12c0a944ce7a32';
+const CACHE='neway-shell-209a50987ff223cf';
 const FILES={
  "audio/quick/THIRD-PARTY.txt": "sha256-KyJjSSTxh6jO6Vte8Eje4TzWRKxWhQGYeBiWP2rvAWE=",
  "audio/quick/engine.js": "sha256-w8YYR6EEuzGmkUuQJgChADgJqt25PtPO3qG4tM0Qcxg=",
@@ -379,13 +379,54 @@ function optional(path){
 // The news gallery ships each photo in a JPEG and a high-resolution WebP.
 // If the legacy JPEG is unavailable, reuse that same verified school photo.
 // A different event, crop or unrelated placeholder is never substituted.
-async function galleryCopy(cache,name){
+function equivalent(name){
  const match=/^images\/(?:news\/)?([a-z0-9-]+)\.jpg$/.exec(name);
  if(!match)return;
  const original='images/clear/'+match[1]+'.webp';
- if(!Object.hasOwn(FILES,original))return;
- const photo=await cache.match(urlFor(original));
+ if(Object.hasOwn(FILES,original))return original;
+}
+// A resource verified against the new revision can stay in its original
+// backing store. The lookup is rebuilt on worker restart, with no dependence
+// on mutable local preferences. Only this site's public assets are eligible.
+const owners=new Map();
+const releases=async()=> (await caches.keys()).filter(n=>n!==CACHE&&/^neway-shell-[a-f0-9]{16}$/.test(n));
+async function previous(name,versions){
+ const url=urlFor(name),known=owners.get(url);
+ if(known){
+   const match=await caches.match(url,{cacheName:known});
+   if(match)return match;
+   owners.delete(url);
+ }
+ for(const version of versions||await releases()){
+   try{
+     const r=await caches.match(url,{cacheName:version});
+     if(!r||r.status!==200||r.type==='opaque'||(r.url&&!r.url.startsWith(base)))continue;
+     const digest=await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer());
+     if('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))!==FILES[name])continue;
+     owners.set(url,version);
+     return r;
+   }catch{}
+ }
+}
+async function galleryCopy(cache,name){
+ const original=equivalent(name);
+ if(!original)return;
+ const photo=await cache.match(urlFor(original))||await previous(original);
  if(photo?.ok&&photo.headers.get('Content-Type')?.split(';')[0]==='image/webp')return photo;
+}
+async function available(store){
+ const saved=new Set((await store.keys()).map(r=>r.url));
+ const done=new Set(Object.keys(FILES).filter(name=>saved.has(urlFor(name))));
+ if(done.size<assets.size){
+   const versions=(await releases()).reverse();
+   if(versions.length)for(const name of Object.keys(FILES)){
+     if(!done.has(name)&&await previous(name,versions))done.add(name);
+   }
+   for(const name of Object.keys(FILES)){
+     if(!done.has(name)&&done.has(equivalent(name)))done.add(name);
+   }
+ }
+ return done;
 }
 async function announce(percent,missing=''){
  const windows=await clients.matchAll({type:'window',includeUncontrolled:true});
@@ -431,44 +472,14 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  // A failure on one file should never discard the rest of the lesson library.
  // This cache is named for the complete release. A worker claims it only
  // after every core entry has been checked against its expected digest.
- const saved=new Set((await store.keys()).map(r=>r.url));
- const done=new Set(Object.keys(FILES).filter(name=>saved.has(urlFor(name))));
+ const done=await available(store);
  await announce(Math.floor(100*done.size/assets.size));
  const put=async(name,res)=>{
+    if(done.has(name))return;
     await store.put(urlFor(name),res);
     done.add(name);
     if(done.size%24===0)await announce(Math.floor(100*done.size/assets.size));
  };
- // Recheck unchanged resources in a prior release before using the network.
- // The current manifest is the authority. Never copy arbitrary cached URLs,
- // opaque responses, cross-site resources, credentials or learner data.
- const previous=(await caches.keys()).filter(n=>n!==CACHE&&/^neway-shell-[a-f0-9]{16}$/.test(n)).reverse();
- for(const version of previous.slice(0,2)){
-   const old=await caches.open(version);
-   for(const [name,expected] of Object.entries(FILES)){
-     if(done.has(name))continue;
-     try{
-       const url=urlFor(name),r=await old.match(url);
-       if(!r||r.status!==200||r.type==='opaque'||(r.url&&!r.url.startsWith(base)))continue;
-       const bytes=await r.clone().arrayBuffer();
-       const digest=await crypto.subtle.digest('SHA-256',bytes);
-       if('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))!==expected)continue;
-       await put(name,r);
-     }catch(e){
-       if(e.name==='QuotaExceededError'){
-         await announce(0,'device storage is full');
-         throw e;
-       }
-     }
-   }
-   if(done.size===assets.size)break;
- }
- for(const name of Object.keys(FILES)){
-   if(!done.has(name)&&name.endsWith('.jpg')){
-     const image=await galleryCopy(store,name);
-     if(image)await put(name,image);
-   }
- }
  const queue=Object.keys(GROUPS).filter(key=>GROUPS[key][1].some(name=>!done.has(name)));
  const grouped=new Set(Object.values(GROUPS).flatMap(([,keys])=>keys));
  queue.push(...Object.keys(FILES).filter(k=>!grouped.has(k)&&!done.has(k)));
@@ -494,7 +505,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    for(const name of todo){
      try{
        const copy=await galleryCopy(store,name);
-       await put(name,copy||await download(urlFor(name),FILES[name]));
+       if(copy)done.add(name);else await put(name,await download(urlFor(name),FILES[name]));
      }catch{failures.push(name)}
    }
  }
@@ -512,12 +523,12 @@ function status(retry){
  if(checking)return checking;
  checking=(async()=>{
    const cache=await caches.open(CACHE);
-   const keys=new Set((await cache.keys()).map(r=>r.url));
+   const keys=new Set([...(await available(cache))].map(urlFor));
    const missing=Array.from(assets.keys()).filter(url=>!keys.has(url));
    if(retry)for(const url of missing.slice(0,10)){
      try{
        const copy=await galleryCopy(cache,url.slice(base.length));
-       await cache.put(url,copy||await download(url,assets.get(url)));
+       if(!copy)await cache.put(url,await download(url,assets.get(url)));
        keys.add(url);
      }catch{}
    }
@@ -531,7 +542,15 @@ self.addEventListener('message',e=>{
  if(e.data==='neway-offline-status'||e.data==='neway-offline-retry')e.waitUntil(status(e.data==='neway-offline-retry'));
 });
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
- for(const name of await caches.keys())if(name.startsWith('neway-shell-')&&name!==CACHE)await caches.delete(name);
+ // Retire superseded entries only after the replacement is usable.
+ const cache=await caches.open(CACHE);
+ await available(cache);
+ const used=new Set(owners.values());
+ for(const version of await releases()){
+   if(!used.has(version)){await caches.delete(version);continue}
+   const old=await caches.open(version);
+   for(const req of await old.keys())if(owners.get(req.url)!==version)await old.delete(req);
+ }
  await clients.claim();
  await status(false);
 })()));
@@ -543,9 +562,9 @@ self.addEventListener('fetch',event=>{
  if(!assets.has(key))return;
  event.respondWith((async()=>{
    const cache=await caches.open(CACHE);
-   const stored=await cache.match(key);
+   const stored=await cache.match(key)||await previous(key.slice(base.length))||await galleryCopy(cache,key.slice(base.length));
    if(stored)return stored;
-   const res=await galleryCopy(cache,key.slice(base.length))||await download(key,assets.get(key));
-   await cache.put(key,res.clone());return res;
+   const res=await download(key,assets.get(key));
+   try{await cache.put(key,res.clone())}catch{}return res;
  })());
 });
