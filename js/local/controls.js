@@ -174,6 +174,13 @@
         await pack.load(report,restore);
         if(!valid())return;
         state.stored=await pack.cached();
+        if(!state.stored){
+          state.storageHint='Browser storage is unavailable.';
+          try{
+            const usage=await navigator.storage.estimate();
+            if(usage.quota-usage.usage<100000000)state.storageHint='Allow at least 100 MB of site storage to keep these voices.';
+          }catch{}
+        }
       }
       if(!valid())return;
       if(!engine.ready)throw Error();
@@ -237,7 +244,7 @@
         bar.value=state.progress||0;
         percent.textContent=pending?(kind==='qwen'?'Connecting…':Math.floor(bar.value*100)+'%'):active?'Connected':ready?'Ready':size;
         status.textContent=unsupported?(kind==='ai'?(engine?.unavailable||'WebGPU is unavailable here.')+' The study helper is still available.':'Use a device voice in this browser.'):
-          pending?state.stage:active?(kind==='ai'?'Phi-4-mini is active for unanswered questions.':'English answers use '+localName()+'.'+(kind==='kokoro'?(state.stored?' Saved on this device.':' Available for this tab. Browser storage is unavailable.'):'')):
+          pending?state.stage:active?(kind==='ai'?'Phi-4-mini is active for unanswered questions.':'English answers use '+localName()+'.'+(kind==='kokoro'?(state.stored?' Saved on this device.':' Available for this tab. '+state.storageHint):'')):
           ready?'Select Use '+name+' to switch to this reader.':state.note||idle;
       });
       return line;
@@ -273,7 +280,7 @@
       stop();choice=select.value;remember('neway.voice.id',choice);
       if(pack?.ready)choose('kokoro');
     };
-    control(v,'kokoro','Download & save voices','The selected voice activates as soon as the download finishes.');
+    control(v,'kokoro','Download & save voices','Connects automatically. Allow about 100 MB of site storage to use the pack again.');
     if(window.NewayResearch){
       const ref=window.NewayResearch;
       const wrap=card('Background references',ai(),'If the study helper needs more information, it can check a listed school term online. Your full question, photos and notes stay out of these searches. Sources appear in the reply.');

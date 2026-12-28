@@ -14,11 +14,11 @@
     <meta name="description" content="Explore the files behind the Neway school website.">
     <meta name="robots" content="noindex,follow">
     <script defer src="../js/local/phi.js?v=reader2"></script>
-    <script defer src="../js/local/speech.js?v=voice4"></script>
+    <script defer src="../js/local/speech.js?v=voice5"></script>
     <script defer src="../js/local/qwen.js?v=reader2"></script>
     <script defer src="../data/topics.js?v=reader2"></script>
     <script defer src="../js/assistant/research.js?v=reader2"></script>
-    <script defer src="../js/local/controls.js?v=voice4"></script>
+    <script defer src="../js/local/controls.js?v=voice5"></script>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <script src="../js/theme.js"></script>

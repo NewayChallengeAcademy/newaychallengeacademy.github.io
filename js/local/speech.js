@@ -42,9 +42,27 @@
       };
     });
   }
+  // Some private browsing profiles refuse large blobs in IndexedDB.
+  // Use the browser's origin-private file area when available. It never
+  // asks for access to the user's own documents.
+  async function deviceFile(write){
+    try{
+      const root=await navigator.storage.getDirectory();
+      const handle=await root.getFileHandle('neway-'+packKey+'.onnx',{create:!!write});
+      if(write){
+        const sink=await handle.createWritable();
+        try{await sink.write(write);await sink.close()}
+        catch(e){try{await sink.abort()}catch{}throw e}
+      }
+      const file=await handle.getFile();
+      if(file.size>50000000&&file.size<=125000000)return file;
+    }catch{}
+    return null;
+  }
   async function cached(){
     if(await storedModel())return true;
-    return !!(await modelDB('has').catch(()=>false));
+    if(await modelDB('has').catch(()=>false))return true;
+    return !!(await deviceFile());
   }
 
   const modelURL='https://huggingface.co/'+PACK+'/resolve/main/onnx/model_quantized.onnx';
@@ -58,6 +76,8 @@
       const response=await cachedEntry.cache.match(cachedEntry.entry);
       if(response?.ok)return response.blob();
     }
+    const storedFile=await deviceFile();
+    if(storedFile)return storedFile;
     if(saved)throw Error('Saved model missing');
     progress(.02,'Downloading the voice pack…');
     const result=await self.fetch(modelURL,{credentials:'omit',referrerPolicy:'no-referrer'});
@@ -80,12 +100,14 @@
     }else file=await result.blob();
     if(file.size<50000000||file.size>125000000)throw Error('Voice download incomplete');
     progress(.81,'Saving voices on this device…');
-    await modelDB('put',file).catch(async()=>{
-      try{
-        const cache=await caches.open('transformers-cache');
-        await cache.put(modelURL,new Response(file));
-      }catch{}
-    });
+    if(!(await deviceFile(file))){
+      await modelDB('put',file).catch(async()=>{
+        try{
+          const cache=await caches.open('transformers-cache');
+          await cache.put(modelURL,new Response(file));
+        }catch{}
+      });
+    }
     return file;
   }
   // Only the dedicated Kokoro worker consumes this model. All other network
