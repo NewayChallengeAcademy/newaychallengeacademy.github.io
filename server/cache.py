@@ -42,11 +42,12 @@ for name,asset in [('ocr','js/ocr/wasm1.js')]:
     packs[path]=[sri(data),[asset]]
 # Compress the PDF rendering worker for offline transfer. Its Apache license
 # notice is retained in the worker source and the adjacent vendor directory.
-pdf='vendor/pdf/pdf.worker.min.mjs'
-path='data/offline-pdf.json'
-data=as_json({'gzip':base64.b64encode(gzip.compress((root/pdf).read_bytes(),mtime=0)).decode('ascii')})
-(root/path).write_bytes(data)
-packs[path]=[sri(data),[pdf]]
+for label,file in [('pdf','vendor/pdf/pdf.worker.min.mjs'), ('viewer','vendor/pdf/pdf.min.mjs'), ('stories','js/games/conversations.js'), ('orbit','js/assistant/orbit.js')]:
+    if any(file in keys for digest,keys in packs.values()):continue
+    path='data/offline-'+label+'.json'
+    data=as_json({'gzip':base64.b64encode(gzip.compress((root/file).read_bytes(),mtime=0)).decode('ascii')})
+    (root/path).write_bytes(data)
+    packs[path]=[sri(data),[file]]
 body=json.dumps(assets,indent=1,sort_keys=True)+';\nconst GROUPS='+as_json(packs).decode()
 version=hashlib.sha256((body+logic).encode()).hexdigest()[:16]
 target.write_bytes(("const CACHE='neway-shell-"+version+"';\nconst FILES="+body+";\n// Worker logic\n"+logic).encode())
