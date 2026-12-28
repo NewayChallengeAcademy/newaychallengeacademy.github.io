@@ -15,8 +15,8 @@
   --edge:#ffffffed;
   --sheen:#fff;
   --under:#2349781c;
-  --rail:linear-gradient(115deg,#eff3fa99 0%,#e6eff997 54%,#eae8f58c);
-  --lens:linear-gradient(155deg,#ffffffef,#fff9 52%,#c9e3ffb0);
+  --rail:#e4e9f1b8;
+  --lens:#fffffffa;
 }
 :root[data-theme=dark] {
   --pane:#101f34d9;
@@ -27,8 +27,8 @@
   --edge:#ffffff40;
   --sheen:#ffffff55;
   --under:#010c226b;
-  --rail:linear-gradient(115deg,#27415cb3,#1c304db0 54%,#282f4db0);
-  --lens:linear-gradient(155deg,#6688bc99,#4673ba77 55%,#78b4e342);
+  --rail:#53627c52;
+  --lens:#51617a;
 }
 :root body, :root :is(h1,h2,h3,h4,button,input,textarea,select),
 #theme-dock,#field-shortcut,#orbit-name,.focus-tile output,#field-notes-drawer {
@@ -140,21 +140,7 @@ body.playing #bar #navOpen {filter:drop-shadow(0 0 3px #fff);color:#14294a}
     inset:5px auto 5px 0;
     border-radius:24px;
     background:var(--lens);
-    box-shadow:0 1px 3px #1434600e,0 3px 9px var(--under),0 0 0 1px var(--rim),
-      inset 0 1.5px 1px var(--edge),inset 0 -1.5px 2px #608acb33,inset 0 -2px 4px var(--edge);
-  }
-  .nav-lens::before,.nav-lens::after {
-    content:"";position:absolute;inset:0;border-radius:inherit;
-  }
-  .nav-lens::before {
-    background:radial-gradient(75% 75% at 22% -12%,var(--sheen),transparent 70%),
-      radial-gradient(65% 45% at 72% 112%,var(--edge),transparent 68%);
-  }
-  .nav-lens::after {
-    inset:2px 1px;
-    border-left:2px solid var(--edge);
-    border-right:1px solid #9bcdffb3;
-    box-shadow:inset 2px 0 3px #63d3ff24,inset -3px 0 5px #a9a1ff24;
+    box-shadow:0 1px 3px #0b1b3821,0 0 0 1px #16233609;
   }
   #bar {justify-content:flex-start;gap:8px;padding-inline:clamp(15px,2.5vw,54px)}
   body.playing #bar .push {display:block}
@@ -306,9 +292,9 @@ body.playing #bar #navOpen {filter:drop-shadow(0 0 3px #fff);color:#14294a}
 /* Orbit's primary controls stay distinguishable from the Live hang-up button. */
 :root #orbit.is-wide #orbit-rail #orbit-create,
 :root #orbit.is-wide :is(#orbit-start,#orbit-send,#orbit-save,#orbit-continue):enabled {
-  background:linear-gradient(160deg,#184591,#113474);
+  background:#184591;
   color:#fff;
-  box-shadow:inset 0 1px 1px #ffffff33,0 2px 5px #0a2d631b;
+  box-shadow:none;
 }
 :root #orbit.is-wide #orbit-rail #orbit-create:hover,
 :root #orbit.is-wide :is(#orbit-start,#orbit-send,#orbit-save,#orbit-continue):enabled:hover {
@@ -334,66 +320,49 @@ body.playing #bar #navOpen {filter:drop-shadow(0 0 3px #fff);color:#14294a}
   :root .school-tabs a[aria-current] {outline:2px solid LinkText}
 }
 
-/* Polished graphite hardware, with a clear moving lens above the rail. */
+
+/* Normalized 22.45% radius, 60% smoothing. Flat icon fill extends to the curve. */
+:root {--icon-cut:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M64.08%200C76.6532%200%2082.9398%200%2087.7421%202.4469A22.45%2022.45%200%200%201%2097.5531%2012.2579C100%2017.0602%20100%2023.3468%20100%2035.92L100%2064.08C100%2076.6532%20100%2082.9398%2097.5531%2087.7421A22.45%2022.45%200%200%201%2087.7421%2097.5531C82.9398%20100%2076.6532%20100%2064.08%20100L35.92%20100C23.3468%20100%2017.0602%20100%2012.2579%2097.5531A22.45%2022.45%200%200%201%202.4469%2087.7421C0%2082.9398%200%2076.6532%200%2064.08L0%2035.92C0%2023.3468%200%2017.0602%202.4469%2012.2579A22.45%2022.45%200%200%201%2012.2579%202.4469C17.0602%200%2023.3468%200%2035.92%200Z%22/%3E%3C/svg%3E");--frost-key:#e9eef6cf;--float-shadow:0 4px 16px #1024461a,0 1px 3px #14243b0c}
+:root[data-theme=dark]{--frost-key:#38485fc9;--float-shadow:0 4px 16px #03091744}
+:root .header,:root[data-theme=dark] .header,:root body:not(.playing) #bar,
+:root .navigation #navigation,:root #bar #game-tabs {box-shadow:none}
+:root .header-settings,:root #bar .header-settings {
+ background:var(--frost-key);color:var(--active-text);box-shadow:none;
+}
+:root #field-shortcut,:root #theme-dock .th-trigger,:root #theme-dock .th-panel,
+:root #school-greeting,:root[data-theme=dark] #school-greeting {
+ box-shadow:var(--float-shadow);border-color:var(--rim);
+}
+:root .index-body .button[href*="library"] {background:#2655cf;color:white;box-shadow:none;border-radius:15px}
+:root #orbit-button {background:#2856d6;border-color:transparent}
+:root #orbit-button img {filter:grayscale(1) contrast(4);mix-blend-mode:screen}
+:root #orbit-button:hover {transform:translateY(-2px)}
+:root .index-body .discovery-tile {box-shadow:none;background:var(--tile-light)}
+:root #orbit-call .orbit-capsule,:root[data-theme=dark] #orbit-call .orbit-capsule {
+ background:#162238dc;backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);box-shadow:0 10px 28px #02122927;
+}
+:root #orbit-call .orbit-capsule::before,:root #orbit-call .orbit-capsule::after {content:none}
+@media (min-width:840px) {
+ :root[data-theme=dark] .navigation #navigation.school-tabs a:is([aria-current],:hover,:focus-visible) {background:transparent;color:white}
+ :root .school-tabs a:focus-visible {outline:2px solid var(--active-text);outline-offset:-2px}
+}
 @media (forced-colors:none) {
- :root {
-  --metal-surface:radial-gradient(ellipse 110px 36px at var(--light-x,26%) -8%,#e5f4ff54,transparent 88%),
-   linear-gradient(180deg,#414958 0%,#272e3a 24%,#191f29 49%,#10151f 51%,#202836 84%,#3d4654);
-  --metal-edge:inset 0 1px 1px #ffffff80,inset 1px 0 1px #e4f2ff55,inset -1px 0 1px #b7cff955,inset 0 -1px 1px #d6ebff80,
-     0 1px 1px #0b1223b0,0 5px 10px -4px #0d1e3e52,0 12px 24px -10px #17294f44;
-  --polish:radial-gradient(ellipse 58% 24% at var(--light-x,38%) 0%,#fffc,transparent),
-    linear-gradient(180deg,#ffffff37,#fff1 46%,transparent 48%,#050e2415 80%,#b2eaff33);
+ :root :is(.header-settings,#orbit-button,#orbit-send,#orbit-start) {border-radius:22.45%;corner-shape:superellipse(1.6)}
+ @supports (mask-image:url("")) or (-webkit-mask-image:url("")) {
+  :root :is(.header-settings,#orbit-button,#orbit-send,#orbit-start) {
+    -webkit-mask:var(--icon-cut) center / 100% 100% no-repeat; mask:var(--icon-cut) center / 100% 100% no-repeat;
+    border-radius:0;border-color:transparent;box-shadow:none;
+  }
  }
- :root[data-theme=dark] {--rim-metal:#738399}
- :root .header .header-settings,:root #bar .header-settings,
- :root #field-shortcut,:root #theme-dock .th-trigger {
-   color:#f7faff;border-color:var(--rim-metal,#283141);background:var(--metal-surface);
-   box-shadow:var(--metal-edge);text-shadow:0 1px 2px #0009;
+ :root :is(.header-settings,#orbit-button,#orbit-send,#orbit-start):focus-visible {
+   outline:3px solid currentColor;outline-offset:-6px;border-radius:22.45%;
  }
- :root :is(.header .header-settings,#field-shortcut,#theme-dock .th-trigger):hover {
-   color:white;filter:brightness(1.18);box-shadow:var(--metal-edge);
- }
- :root .index-body .button[href*="library"],:root #orbit.is-wide #orbit-rail #orbit-create,
- :root #orbit.is-wide :is(#orbit-start,#orbit-send,#orbit-save,#orbit-continue):enabled {
-   background:var(--polish),linear-gradient(#184591,#113474 60%,#214fa3);
-   color:#fff;border-radius:19px;border-color:#294fc1;
-   box-shadow:inset 0 1px 2px #ffffffba,inset 0 -2px 3px #091d6988,0 2px 0 #0b287e,0 7px 13px -5px #123ea780;
-   text-shadow:0 1px 2px #061f6c;
- }
- :root #orbit-button {border-color:#bed4ff;box-shadow:var(--metal-edge);isolation:isolate}
- :root #orbit-button::after {
-   content:"";position:absolute;pointer-events:none;inset:0;border-radius:inherit;
-   background:var(--polish);box-shadow:inset 0 1px 3px white,inset 0 -3px 4px #05147188;
- }
- :root #school-menu #navigation a[aria-current],:root #side #navlinks [aria-current] {
-   background:var(--polish),var(--lens);box-shadow:inset 0 1px 1px #fff9,inset 0 -1px 2px #7093ce80,0 3px 8px #19346222;
- }
- @media(min-width:840px) {
-   :root .navigation #navigation,:root #bar #game-tabs {
-    background:var(--metal-surface);box-shadow:var(--metal-edge);
-    border-color:var(--rim-metal,#272f3a);--rail-text:#e6ebf5;--active-text:white;
-   }
-   :root .navigation #navigation a,:root #bar #game-tabs a {text-shadow:0 1px 2px #000a}
-   :root .school-tabs .nav-lens {
-    background:radial-gradient(ellipse 60% 22% at 50% 105%,#70e7ffc9,transparent),
-     linear-gradient(180deg,#a4d7ff82,#447adc70 42%,#1a4bb070 53%,#427cec7a 90%,#96e1ff98);
-    box-shadow:inset 0 1px 1px #fff,inset 0 -1px 1px #b5dfff,inset 0 0 6px #bfdfff88,
-     0 0 0 1px #0a152a99,0 2px 5px #030816a8,0 0 11px #518bff58;
-    backdrop-filter:blur(2px) saturate(160%);
-   }
-   :root .school-tabs .nav-lens::before {
-    inset:2px 5px 53%;background:linear-gradient(167deg,#fff6,#ffffff15 66%,#fff0);
-    border-radius:100px 100px 55% 55%;
-   }
-   :root .school-tabs .nav-lens::after {border-color:#dcf9ff99}
-   :root .school-tabs a:focus-visible {outline:2px solid #9cedff;outline-offset:-2px}
- }
+ :root :is(.header-settings,#field-shortcut,#theme-dock .th-trigger,.index-body .button[href*="library"]):hover {filter:brightness(.95)}
 }
-@media(prefers-reduced-motion:no-preference) and (forced-colors:none) {
- :root :is(.header-settings,#field-shortcut,#theme-dock .th-trigger,.index-body .button[href*="library"]):active {scale:.97;filter:brightness(.92)}
+@media(max-width:770px) {
+ :root #field-shortcut,:root #theme-dock .th-trigger {border-radius:22.45%;corner-shape:superellipse(1.6)}
 }
-@media (min-width:840px) and (forced-colors:none) {
- :root[data-theme=dark] .navigation #navigation.school-tabs a:is([aria-current],:hover,:focus-visible) {
-   background:transparent!important;color:white!important;
- }
+@media(prefers-reduced-transparency:reduce) {
+ :root {--rail:#e8eef6;--frost-key:#e8eef6}
+ :root[data-theme=dark]{--rail:#25354b;--frost-key:#38485f}
 }
