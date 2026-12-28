@@ -255,7 +255,7 @@
     const plates=window.NewayPlates;
     let currentPlate=null;
     const reading=unitText(ctx,lang);
-    let active=lessons[0], busy=false;
+    let active=lessons[0], busy=false, lastGuide;
     const dialog=element(document.body,"dialog",null,"box");
     current=dialog; dialog.lang=lang;dialog.setAttribute("aria-label",t.heading);
     const pageAbort=new AbortController();
@@ -416,6 +416,8 @@
       try {
         // Exact exercises, including intentional misspellings, take priority.
         const direct=kind==="question"&&exact(query,lessons,lang);
+        const previous=lastGuide;
+        lastGuide=undefined;
         if(kind==="question"&&!direct){
           const phrasing=window.NewayPhrasing?.prepare(query,lang);
           if(phrasing?.notice)element(el,"p",phrasing.notice);
@@ -426,6 +428,23 @@
           query=phrasing?.question||query;
           if(window.NewayResearch?.explicit?.(query)){
             if(dialog.open)await extend(el,query,showProgress);
+            return;
+          }
+          const bounds=checkedRanges[ctx.bookId]?.[Number(ctx.unitNumber)-1];
+          const allowed=!ctx.extra && !ctx.supplement && !ctx.supplemental && !/-supplement\b/i.test(ctx.id) &&
+            Number(ctx.unitNumber)>0 && (!checkedRanges[ctx.bookId]||bounds);
+          const guide=allowed && await window.newayStudyGuide?.(query,{
+            scoped:true,grade,lang,bookId:ctx.bookId,unit:ctx.unitNumber,pages:ctx.pages,bounds,previous
+          },pageAbort.signal);
+          if(!dialog.open)return;
+          if(guide){
+            lastGuide=guide.lessonRef;
+            note(el,guide.tool,guide.answer);
+            for(const source of guide.sources)link(el,source.title,source.url);
+            if(visualSubject&&lastGuide.step==="lesson"&&!plates?.language(subject)){
+              const figure=plates?.topic(query,ctx);
+              if(figure)plates.show(el,figure,{...ctx,lang},null);
+            }
             return;
           }
         }

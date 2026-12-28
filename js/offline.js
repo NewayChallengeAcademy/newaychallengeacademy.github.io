@@ -21,7 +21,7 @@
 
   function load(path) {
     const key = path.replace(/^\//, '').split('?')[0].replace(/\.json$/, '');
-    if (!/^(?:orbit-index|read\/g(?:[1-9]|1[0-2])-[a-z0-9-]+)$/.test(key)) {
+    if (!/^(?:orbit-index|read\/g(?:[1-9]|1[0-2])-[a-z0-9-]+|guides\/(?:lookup|catalog|g(?:[1-9]|1[0-2])))$/.test(key)) {
       return Promise.reject(new Error('Unknown reading material.'));
     }
     if (tables.has(key)) return Promise.resolve(tables.get(key));
@@ -46,6 +46,28 @@
     return waiting.get(key);
   }
   window.NewayReader = Object.freeze({register, load});
+
+  // All URLs are fixed resource names. Never construct a path from student text.
+  // The same loader reads the packaged copy under file://.
+  window.newayStudyGuide = async (question, options, signal) => {
+    if (signal?.aborted || !question || question.length > 200) return;
+    let timer, interrupt;
+    const stopped = new Promise(resolve => {
+      interrupt = () => resolve(undefined);
+      timer = setTimeout(interrupt, 3200);
+      signal?.addEventListener("abort", interrupt, {once:true});
+    });
+    try {
+      const lookup = load("guides/lookup").then(find => {
+        if (!signal?.aborted) return find(question,options,signal);
+      });
+      return await Promise.race([lookup, stopped]);
+    } catch { return undefined; }
+    finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort",interrupt);
+    }
+  };
 
   // HTML escaping protects the surrounding markup, not a link's protocol.
   // Share one check across book cards, saved practice sets and source links.

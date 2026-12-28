@@ -245,7 +245,7 @@
       window.NewayPhi?.ready ? window.NewayPhi.label :
       window.NewayPhi?.restoring ? "Loading Phi-4-mini…" :
       connection?.device ? "Browser AI" : "";
-    engine.textContent = source || (connection?.available ? "Local answers" : "Local answers");
+    engine.textContent = source || "Study guides";
     engine.dataset.ready = String(!!source);
 
     byId("login").hidden = true;
@@ -253,7 +253,7 @@
     field.placeholder = source ? "Ask a question…" : "Ask Orbit a question…";
     byId("capabilities").textContent = source
       ? "Ask a question or try a study tool."
-      : "Ask about everyday topics, check your English or solve a problem.";
+      : "Ask a study question, check your English or solve a problem. No model download needed.";
     byId("start").disabled = !!request || !!field.value.trim() || photo.attached;
   }
   function showConnection(info) {
@@ -452,7 +452,7 @@
       active = { id: window.crypto?.randomUUID?.() || String(Date.now()), messages: [] };
     active.messages.push(
       { role: "user", text: question, tool: reply.tool },
-      { role: "model", text: reply.answer, sources: reply.sources, tool: reply.tool, guide: reply.guide, atom:reply.atom },
+      { role: "model", text: reply.answer, sources: reply.sources, tool: reply.tool, guide: reply.guide, atom:reply.atom, lessonRef:reply.lessonRef },
     );
     active.context = context;
     chats = [active, ...chats.filter((item) => item.id !== active.id)].slice(0, 20);
@@ -750,7 +750,7 @@
         const last=active?.messages?.filter(m=>m.role==="model").at(-1);
         if(needHelp){
           const key=plates?.topic(question,context);
-          const topic=plates?.title(key)||last?.guide?.topic;
+          const topic=plates?.title(key)||last?.guide?.topic||last?.lessonRef?.topic;
           const more=topic&&!wordsOnly&&(plates?.orbit(topic,studyGrade,context)||window.orbitVisuals?.(topic,studyGrade));
           const lesson=more?.sources.find(s=>/^https:\/\/www\.youtube\.com\/watch/.test(s.url));
           const subject=context.subject||"school lessons";
@@ -763,6 +763,16 @@
         }
         const clock = window.orbitClock(question);
         if (clock) return clock;
+        const guideLang=window.NewayResearch?.langOf(question,context.subject);
+        const school=await window.newayStudyGuide?.(question,{
+          grade:Number(grade.value), level:context.level, lang:guideLang, previous:last?.lessonRef
+        },signal);
+        signal.throwIfAborted();
+        if(school){
+          if(school.lessonRef.step==="lesson"&&!wordsOnly)
+            visual=plates?.orbit(question,studyGrade,context)||window.orbitVisuals?.(question,studyGrade);
+          return school;
+        }
         const everyday = window.orbitEveryday?.(question, studyGrade, useTools, active?.messages || []);
         if (everyday) return everyday;
         const bulletin = await window.orbitBulletin(question, signal);

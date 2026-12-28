@@ -19,6 +19,17 @@ Choose Play stories, then Simulations. Every grade and subject offered
 has 10 activities or more. See docs/Labs.md for the complete list.
 
 AI and voice
+Orbit starts in Study guides mode. No AI model is required. On the published
+site the browser loads small school lesson files from GitHub Pages as needed.
+This ZIP includes the same guides and opens them from the data folder.
+A static site cannot run Phi-4-mini for you. The study guide matches topics
+to school material and serves prewritten explanations, examples and checks.
+For example, ask "Explain opportunity cost", then "quiz me" and "show answer".
+Your question is matched on this device. No chat text goes in the file names.
+Book AI focuses on the current unit. Open the linked textbook page to check
+the lesson. For other questions, the existing textbook and reference tools
+remain available. You can still choose the separate local model in AI & voice.
+
 Orbit and Book AI understand short greetings such as "hey what are doing".
 Try "good moring" or "what is photosyntesis?" to see a suggested correction
 and the reply together. Your own message stays as typed. Corrections work
@@ -27,8 +38,8 @@ Explicit search requests use approved terms and display the actual source.
 Google and Google AI Mode are not built into this download. Google results
 require a configured school search service. No sign-in details go in this ZIP.
 
-From the menu, open AI & voice. Load Phi-4-mini for questions the built-in
-helper cannot answer. The model is optional and downloads separately.
+From the menu, open AI & voice. Only select Load Phi-4-mini if you want
+the large local download. Select Use study guides to turn the model off.
 For English Qwen3-TTS on a computer, open voice/Setup.txt. On Windows,
 run voice/Start-reader.cmd with Python 3.12 installed. The local window
 connects automatically. On the public site, choose Connect once while
@@ -123,6 +134,7 @@ Where to edit the site
   js/simulations/    Circle calculator and other subject simulations
   js/notes/          Local notes and profiles
   js/assistant/      Study helpers
+  data/guides/       On-demand topic index and guides for grades 1 to 12
   data/lessons/      Story lessons for each of the 12 grades
   data/practice/     Practice questions by grade
   data/read/         Reading extracts loaded by book

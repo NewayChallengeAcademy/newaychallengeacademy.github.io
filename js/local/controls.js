@@ -88,6 +88,7 @@
   const saved = key => {try{return localStorage.getItem(key)}catch{return null}};
   const remember = (key,value) => {try{localStorage.setItem(key,value)}catch{}};
   const pref='neway.reader';
+  const tutorMode='neway.study.mode.v1';
   let selected=saved(pref)||(qwen?.local?'qwen':'device'), previous;
   const engines={ai:phi,kokoro:pack,qwen};
   function localName(){
@@ -118,7 +119,7 @@
     state.task=null;state.retry?.();
     state.note=kind==='ai'?'Local AI is off. The study helper is still available.':'Disconnected.';
     state.stage='';state.progress=0;
-    if(kind==='ai')phi?.stop();
+    if(kind==='ai'){remember(tutorMode,'guides');phi?.stop()}
     else {
       if(kind==='qwen')qwen?.disconnect();else pack?.unload();
       if(selected===kind)choose('device',forget);
@@ -184,6 +185,7 @@
       }
       if(!valid())return;
       if(!engine.ready)throw Error();
+      if(kind==='ai')remember(tutorMode,'phi');
       if(kind!=='ai'&&(!restore||selected===kind))choose(kind);
     } catch(e){
       if(!valid())return;
@@ -198,7 +200,8 @@
     }
   }
   function resume(){
-    if(phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
+    // A saved preference from an older version must never start a model download.
+    if(saved(tutorMode)==='phi'&&phi?.resume&&phi.supported&&!phi.ready)start('ai',true);
     if(selected==='qwen'&&!qwen?.ready)start('qwen',true);
     if(selected==='kokoro'&&!pack?.ready)start('kokoro',true);
   }
@@ -208,7 +211,7 @@
     const title=node('h2',top,'','AI & voice'); title.id='nl-title';
     const close=button(top,'nl-close','',()=>d.close());close.append(svg(['M6 6l12 12M6 18L18 6']));close.setAttribute('aria-label','Close AI and voice settings');
     const body=node('div',d,'nl-body');
-    node('p',body,'nl-intro','Study with the built-in helper right away. Download an extra only if you want it.');
+    node('p',body,'nl-intro','Start with the school lessons. The local model and voice packs are optional.');
     const statusCards=[];
     function card(name,icon,description){
       const wrap=node('section',body,'nl-card');
@@ -249,7 +252,20 @@
       });
       return line;
     }
-    const g=card(phi?.label||'Phi-4-mini (3.8B)',ai(),'This optional tutor needs WebGPU with 16-bit support and about 3.4 GB of graphics memory. Check answers with your book.');
+    const school=card('Study guides · No model download',ai(),
+      'Orbit matches questions to school explanations and worked examples on this device. It loads lesson files without sending your message to GitHub.');
+    const schoolRow=node('div',school,'nl-controls');
+    const chooseGuides=button(schoolRow,'nl-download','Use study guides',()=>cancel('ai'));
+    const guideStatus=node('span',schoolRow,'nl-size');
+    guideStatus.setAttribute('role','status');
+    const tip=node('p',school,'nl-status','Try “Explain opportunity cost” in Orbit, then type “quiz me”.');
+    statusCards.push(()=>{
+      const usingPhi=!!(current.ai.task||phi?.ready);
+      chooseGuides.hidden=!usingPhi;
+      guideStatus.textContent=usingPhi?'Available':location.protocol==='file:'?'Active · Included in ZIP':'Active · Loads on demand';
+      if(!window.openOrbit)tip.textContent='Ask Book AI about the current lesson. Your textbook comes first.';
+    });
+    const g=card(phi?.label||'Phi-4-mini (3.8B)',ai(),'Optional local AI. Loading it downloads a model to this device. It needs WebGPU with 16-bit support and about 3.4 GB of graphics memory.');
     control(g,'ai','Load Phi-4-mini','Connects automatically after loading. Use Wi-Fi for this large download.');
     if(qwen){
       const q=card('Qwen3-TTS',wave(),'Start the local reader from the extracted ZIP. The window it opens connects automatically. On this site, choose Connect once to remember the reader.');
