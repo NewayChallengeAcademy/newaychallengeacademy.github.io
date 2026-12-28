@@ -640,10 +640,14 @@ body:has(#orbit[open]) {
   height: 6px;
   background: #2c53cb;
   border-radius: 50%;
-  animation: orbit-pulse 1s ease-in-out infinite;
+  animation: orbit-thinking-wave .9s ease-in-out infinite both;
 }
 .orbit-dots i:nth-child(2) { animation-delay: .13s; background: #604ac4; }
 .orbit-dots i:last-child { animation-delay: .26s; background: #ac408f; }
+@keyframes orbit-thinking-wave {
+  0%, 64%, 100% { transform: translateY(1px) scale(.88); opacity: .52; }
+  32% { transform: translateY(-4px) scale(1.1); opacity: 1; }
+}
 @keyframes orbit-pulse {
   0%, 55%, 100% { transform: translateY(1px); opacity: .5; }
   28% { transform: translateY(-4px); opacity: 1; }

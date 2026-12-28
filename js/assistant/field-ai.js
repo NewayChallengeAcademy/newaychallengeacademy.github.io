@@ -321,12 +321,12 @@
       }
       return true;
     }
-    async function extend(el,question,status) {
+    async function extend(el,question,showProgress) {
       if(!window.NewayResearch){element(el,"p",t.no);return}
       const result=await window.NewayResearch.resolve({
         question,lang,signal:pageAbort.signal,skipAI:!!ctx.bookOnly,
         context:"Grade "+grade+" · "+publicTopic,
-        status:message=>{const label=status.querySelector?.("span");if(label)label.textContent=message}
+        status:showProgress
       });
       if(pageAbort.signal.aborted)return;
       note(el,result.tool,result.answer);
@@ -398,9 +398,20 @@
       window.NewayExtras?.stop();
       busy=true;send.disabled=true;actions.replaceChildren();
       if(query)element(log,"div",query,"student");
-      const status=element(log,"div",null,"thinking");status.setAttribute("role","status");element(status,"span",t.thinking);
-      for(let i=0;i<3;i++)element(status,"i","·");
+      const status=element(log,"div",null,"thinking");
+      status.setAttribute("role","status");
+      const label=element(status,"span",t.thinking);
+      for(let i=0;i<3;i++)element(status,"i","·").setAttribute("aria-hidden","true");
       scroll();
+      // Build the reply off screen during the two waves of dots, even for instant hints.
+      const minimum=pause(1800);
+      let progress="";
+      function showProgress(message) {
+        progress=message;
+        minimum.then(()=>{
+          if(dialog.open && progress===message)label.textContent=message;
+        });
+      }
       const el=document.createElement("div");el.className="fai-reply";
       try {
         // Exact exercises, including intentional misspellings, take priority.
@@ -409,14 +420,12 @@
           const phrasing=window.NewayPhrasing?.prepare(query,lang);
           if(phrasing?.notice)element(el,"p",phrasing.notice);
           if(phrasing?.answer){
-            await pause(540);
             if(dialog.open)element(el,"p",phrasing.answer);
             return;
           }
           query=phrasing?.question||query;
           if(window.NewayResearch?.explicit?.(query)){
-            await pause(540);
-            if(dialog.open)await extend(el,query,status);
+            if(dialog.open)await extend(el,query,showProgress);
             return;
           }
         }
@@ -450,7 +459,7 @@
           picked=[...lessons.slice(i+1),...lessons.slice(0,i+1)]
             .find(l=>baseQuestion(l.question)!==baseQuestion(active?.question)) || active;
         }
-        const [rows]=await Promise.all([reading,pause(520+Math.min(380,text(picked?.question).length*2))]);
+        const rows=await reading;
         if(!dialog.open)return;
         let excerpt=chooseText(rows,picked,kind==="question"||kind==="related"?searchQuery:"");
         if(kind==="related"){
@@ -459,7 +468,7 @@
         }
         if(picked?.plate)excerpt=null;
         active=picked;
-        if(kind==="question"&&!picked&&!excerpt)await extend(el,query,status);
+        if(kind==="question"&&!picked&&!excerpt)await extend(el,query,showProgress);
         else present(el,picked,kind,excerpt);
         // Unmatched topics stay separate from answers attributed to the chosen unit.
         if(currentPlate&&!picked){
@@ -470,6 +479,7 @@
         el.replaceChildren();
         element(el,"p",t.no);
       } finally {
+        await minimum;
         busy=false;send.disabled=false;
         if(dialog.open){
           if(window.NewayExtras){

@@ -189,6 +189,7 @@
       const token=++version;scan=new AbortController()
       wait(true);say(mode==='solve'?'Thinking…':t[2]);const signal=scan.signal
       const activeScan=scan, timer=setTimeout(()=>activeScan.abort(),45000)
+      const minimum=delay(mode==='solve'?1800:620)
       try{
         const operation=async()=>{
           if(mode==='print'){
@@ -202,7 +203,8 @@
             headers:{'Content-Type':'application/json'},body:JSON.stringify({image:pack(canvas),lang,grade:context.grade,subject:context.subject,unit:context.unit,task:mode==='solve'?'explain':'transcribe'})})
           if(!res.ok)throw Error('Unavailable')
           const data=await res.json()
-          if(mode==='solve'&&token===version&&d.open){
+          if(mode==='solve')await minimum
+          if(mode==='solve'&&token===version&&d.open&&!signal.aborted){
             const steps=Array.isArray(data.steps)?data.steps.slice(0,6).filter(x=>typeof x==='string'&&x.trim()):[]
             if(!steps.length||typeof data.answer!=='string')throw Error('A worked solution is required.')
             visionPreview.replaceChildren();visionPreview.hidden=false
@@ -213,7 +215,7 @@
           }
           return typeof data.text==='string'?data.text:''
         }
-        const [value]=await Promise.all([operation(),delay(620)])
+        const [value]=await Promise.all([operation(),minimum])
         if(!d.open||token!==version)return
         const s=String(value||'').trim()
         if(s)copy.value=s.slice(0,20000)

@@ -690,9 +690,10 @@
     field.value = "";
     resize();
 
-    // Start inference immediately. Hold only the display, never pace individual letters.
+    // Two waves of dots. Run lookups and inference in parallel with the animation.
     let minimumElapsed = false, pending = "", started = false, received = false;
-    const minimum = new Promise(resolve => setTimeout(resolve, 640));
+    let progress = "";
+    const minimum = new Promise(resolve => setTimeout(resolve, 1800));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
@@ -720,7 +721,17 @@
       waiting.append(span);
       if (nearEnd) scrollToLatest();
     }
-    minimum.then(() => { minimumElapsed = true; flush(); });
+    function showProgress(text) {
+      progress = text;
+      if (minimumElapsed && !started && request === controller && !signal.aborted && waiting.firstChild) {
+        waiting.firstChild.textContent = text;
+      }
+    }
+    minimum.then(() => {
+      minimumElapsed = true;
+      flush();
+      if (progress) showProgress(progress);
+    });
 
     const history = (active?.messages || []).filter(m => !m.tool).slice(-8)
       .map(m => ({ role:m.role, text:m.text.slice(0,900) }));
@@ -820,7 +831,6 @@
       });
       const reply = await Promise.race([generate(), aborted]);
       markReceived();
-      await minimum;
       if (request !== controller) return;
       signal.throwIfAborted();
       const references=window.NewayResearch;
@@ -829,10 +839,14 @@
         const lang=references.langOf(question,context.subject);
         const extra=await references.resolve({question,lang,signal,
           context:["Grade "+studyGrade,level.value,context.subject,context.unit].filter(Boolean).join(" · "),
-          status:text=>{if(!started && waiting.firstChild)waiting.firstChild.textContent=text}});
-        if(signal.aborted || request!==controller)return;
+          status:showProgress});
+        if(request!==controller)return;
+        signal.throwIfAborted();
         Object.assign(reply,extra,{lang});
       }
+      await Promise.race([minimum, aborted]);
+      if (request !== controller) return;
+      signal.throwIfAborted();
       voice.thinking(false);
 
       if (image) photo.reset();
@@ -859,9 +873,10 @@
       voice.stop();
       if (!started) waiting.remove();
       else waiting.classList.add("interrupted");
-      reportError(error);
+      // Closing the panel during the animation is a cancellation, not a failed answer.
+      if (!signal.aborted || error?.name !== "AbortError") reportError(error);
       // Failed turns stay visible but never become assistant replies or model history.
-      if (!field.value) field.value = question;
+      if (!field.value) field.value = original;
     } finally {
       clearTimeout(deadline);
       clearTimeout(finishLimit);
