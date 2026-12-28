@@ -134,6 +134,11 @@
 :root [data-curve]:not(.is-wide):not(.voice-call):not(:focus-visible):not([data-motion]):not(dialog:fullscreen){
  border-radius:0;clip-path:var(--outline16);mask-image:none;-webkit-mask-image:none
 }
+@supports (corner-shape:superellipse(1.77747)){
+ :root body [data-curve]:not(.is-wide):not(.voice-call):not(:focus-visible):not([data-motion]):not(dialog:fullscreen){
+  border-radius:var(--curve-extent16)!important;corner-shape:superellipse(1.77747)!important;
+ }
+}
 :root [data-curve]:focus-visible{outline:3px solid #4785eb;outline-offset:-4px}
 :root #orbit.is-wide,:root #orbit.voice-call{border-radius:0;clip-path:none}
 @media(forced-colors:active){:root body [data-curve]{clip-path:none!important}}
