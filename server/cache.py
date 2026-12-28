@@ -35,14 +35,15 @@ for n,items in enumerate(groups):
     packs[path]=[sri(data),list(items)]
 # The compressed OCR core is a data resource. Include it in an integrity-
 # checked group, so offline setup has the same delivery path as lesson text.
-for name,asset in [('ocr','js/ocr/wasm1.js')]:
+for name,asset in [('ocr','js/ocr/wasm1.js'),('english-1','js/ocr/english1.js'),('english-2','js/ocr/english2.js')]:
+    if any(asset in keys for digest,keys in packs.values()):continue
     path='data/offline-'+name+'.json'
     data=as_json({asset:(root/asset).read_bytes().decode('utf8')})
     (root/path).write_bytes(data)
     packs[path]=[sri(data),[asset]]
 # Compress the PDF rendering worker for offline transfer. Its Apache license
 # notice is retained in the worker source and the adjacent vendor directory.
-for label,file in [('pdf','vendor/pdf/pdf.worker.min.mjs'), ('viewer','vendor/pdf/pdf.min.mjs'), ('stories','js/games/conversations.js'), ('orbit','js/assistant/orbit.js')]:
+for label,file in [('letters','js/note-ink/weights.js'),('vocabulary','js/note-ink/words.js'),('reader','js/ocr/engine.js'),('pdf','vendor/pdf/pdf.worker.min.mjs'), ('viewer','vendor/pdf/pdf.min.mjs'), ('stories','js/games/conversations.js'), ('orbit','js/assistant/orbit.js')]:
     if any(file in keys for digest,keys in packs.values()):continue
     path='data/offline-'+label+'.json'
     data=as_json({'gzip':base64.b64encode(gzip.compress((root/file).read_bytes(),mtime=0)).decode('ascii')})
@@ -51,4 +52,4 @@ for label,file in [('pdf','vendor/pdf/pdf.worker.min.mjs'), ('viewer','vendor/pd
 body=json.dumps(assets,indent=1,sort_keys=True)+';\nconst GROUPS='+as_json(packs).decode()
 version=hashlib.sha256((body+logic).encode()).hexdigest()[:16]
 target.write_bytes(("const CACHE='neway-shell-"+version+"';\nconst FILES="+body+";\n// Worker logic\n"+logic).encode())
-print('Offline cache',version,len(assets),'files',sum((root/f).stat().st_size for f in assets),'bytes',len(assets)-sum(map(len,groups))+len(groups),'requests')
+print('Offline cache',version,len(assets),'files',sum((root/f).stat().st_size for f in assets),'bytes',len(assets)-sum(len(keys)-1 for _,keys in packs.values()),'requests')
