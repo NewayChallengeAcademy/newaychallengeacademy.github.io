@@ -1,16 +1,39 @@
-"""Rebuild the offline asset index after editing or adding files, before deploying."""
+"""Run at the site root after editing files. Build static, verified offline downloads."""
 from pathlib import Path
 import json,hashlib,base64
 root=Path(__file__).resolve().parents[1]
 target=root/'sw.js'
 logic=target.read_text(encoding='utf-8').split('// Worker logic\n',1)[1]
 assets={}
+groups=[]
+group={}
+size=0
+def sri(data):
+    return 'sha256-'+base64.b64encode(hashlib.sha256(data).digest()).decode()
+def as_json(obj):
+    return json.dumps(obj,ensure_ascii=False,separators=(',',':')).encode('utf-8')
 for f in sorted(root.rglob('*')):
     rel=f.relative_to(root)
     if not f.is_file() or any(p.startswith('.') for p in rel.parts):continue
-    if rel.parts[0] not in ('images','js','css','fonts','audio','data','vendor','pages') and str(rel) not in ('index.html','source.html','games.html','manifest.webmanifest','voice/Setup.txt','voice/Search.txt'):continue
-    assets[rel.as_posix()]='sha256-'+base64.b64encode(hashlib.sha256(f.read_bytes()).digest()).decode()
-body=json.dumps(assets,indent=1,sort_keys=True)
+    if f.parent==root/'data' and f.match('offline-*.json'):continue
+    if rel.parts[0] not in ('images','js','css','fonts','audio','data','vendor','pages') and rel.as_posix() not in ('index.html','source.html','games.html','manifest.webmanifest','voice/Setup.txt','voice/Search.txt'):continue
+    raw=f.read_bytes()
+    assets[rel.as_posix()]=sri(raw)
+    if len(raw)>65000 or f.suffix not in ('.js','.css','.svg','.html','.webmanifest','.txt'):continue
+    if size+len(raw)>580000:
+        groups.append(group)
+        size=0
+        group={}
+    group[rel.as_posix()]=raw.decode('utf-8')
+    size+=len(raw)
+if group:groups.append(group)
+packs={}
+for n,items in enumerate(groups):
+    path=f'data/offline-{n}.json'
+    data=as_json(items)
+    (root/path).write_bytes(data)
+    packs[path]=[sri(data),list(items)]
+body=json.dumps(assets,indent=1,sort_keys=True)+';\nconst GROUPS='+as_json(packs).decode()
 version=hashlib.sha256((body+logic).encode()).hexdigest()[:16]
 target.write_bytes(("const CACHE='neway-shell-"+version+"';\nconst FILES="+body+";\n// Worker logic\n"+logic).encode())
-print('Offline cache',version,len(assets),'files',sum((root/f).stat().st_size for f in assets),'bytes')
+print('Offline cache',version,len(assets),'files',sum((root/f).stat().st_size for f in assets),'bytes',len(assets)-sum(map(len,groups))+len(groups),'requests')

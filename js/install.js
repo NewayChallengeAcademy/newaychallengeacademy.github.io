@@ -23,10 +23,14 @@
    help.textContent=help.textContent?'':'Choose Install app in your browser menu, or Share → Add to Home Screen on iPhone and iPad.';
  };
  const ready=()=>say(navigator.onLine?'Lessons ready offline · PDFs saved separately':'Offline · Using saved lessons');
- const issue=()=>say('Offline setup incomplete. Check free space and reopen while online.');
+ let missing='';
+ const issue=()=>say(missing?'Offline setup incomplete. Reconnect to retry '+missing+'.':'Offline setup incomplete. Check free space and reopen while online.');
  navigator.serviceWorker.addEventListener('controllerchange',ready);
  navigator.serviceWorker.addEventListener('message',e=>{
-   if(e.data?.kind==='neway-cache'&&Number.isInteger(e.data.percent))say('Preparing offline lessons · '+e.data.percent+'%');
+   if(e.data?.kind!=='neway-cache'||!Number.isInteger(e.data.percent))return;
+   missing=typeof e.data.missing==='string'?e.data.missing.slice(0,100):'';
+   if(missing)return issue();
+   say('Preparing offline lessons · '+e.data.percent+'%');
  });
  const status=()=>navigator.serviceWorker.controller?ready():say(navigator.onLine?'Preparing offline lessons…':'Connect once to save lessons.');
  for(const e of ['online','offline'])addEventListener(e,status);
