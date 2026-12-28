@@ -1,4 +1,4 @@
-const CACHE='neway-shell-f89eec7f1a937ce8';
+const CACHE='neway-shell-1b12c0a944ce7a32';
 const FILES={
  "audio/quick/THIRD-PARTY.txt": "sha256-KyJjSSTxh6jO6Vte8Eje4TzWRKxWhQGYeBiWP2rvAWE=",
  "audio/quick/engine.js": "sha256-w8YYR6EEuzGmkUuQJgChADgJqt25PtPO3qG4tM0Qcxg=",
@@ -433,15 +433,45 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
  // after every core entry has been checked against its expected digest.
  const saved=new Set((await store.keys()).map(r=>r.url));
  const done=new Set(Object.keys(FILES).filter(name=>saved.has(urlFor(name))));
- const queue=Object.keys(GROUPS).filter(key=>GROUPS[key][1].some(name=>!done.has(name)));
- const grouped=new Set(Object.values(GROUPS).flatMap(([,keys])=>keys));
- queue.push(...Object.keys(FILES).filter(k=>!grouped.has(k)&&!done.has(k)));
  await announce(Math.floor(100*done.size/assets.size));
  const put=async(name,res)=>{
     await store.put(urlFor(name),res);
     done.add(name);
     if(done.size%24===0)await announce(Math.floor(100*done.size/assets.size));
  };
+ // Recheck unchanged resources in a prior release before using the network.
+ // The current manifest is the authority. Never copy arbitrary cached URLs,
+ // opaque responses, cross-site resources, credentials or learner data.
+ const previous=(await caches.keys()).filter(n=>n!==CACHE&&/^neway-shell-[a-f0-9]{16}$/.test(n)).reverse();
+ for(const version of previous.slice(0,2)){
+   const old=await caches.open(version);
+   for(const [name,expected] of Object.entries(FILES)){
+     if(done.has(name))continue;
+     try{
+       const url=urlFor(name),r=await old.match(url);
+       if(!r||r.status!==200||r.type==='opaque'||(r.url&&!r.url.startsWith(base)))continue;
+       const bytes=await r.clone().arrayBuffer();
+       const digest=await crypto.subtle.digest('SHA-256',bytes);
+       if('sha256-'+btoa(String.fromCharCode(...new Uint8Array(digest)))!==expected)continue;
+       await put(name,r);
+     }catch(e){
+       if(e.name==='QuotaExceededError'){
+         await announce(0,'device storage is full');
+         throw e;
+       }
+     }
+   }
+   if(done.size===assets.size)break;
+ }
+ for(const name of Object.keys(FILES)){
+   if(!done.has(name)&&name.endsWith('.jpg')){
+     const image=await galleryCopy(store,name);
+     if(image)await put(name,image);
+   }
+ }
+ const queue=Object.keys(GROUPS).filter(key=>GROUPS[key][1].some(name=>!done.has(name)));
+ const grouped=new Set(Object.values(GROUPS).flatMap(([,keys])=>keys));
+ queue.push(...Object.keys(FILES).filter(k=>!grouped.has(k)&&!done.has(k)));
  let failures=[];
  async function fill(){
    while(queue.length){
