@@ -83,7 +83,8 @@ Optional downloads
 The school helper works without extra models. For an unanswered question,
 background references can supply an answer with a source inside chat.
 Only approved study terms are sent. The services see your IP address.
-Turn this off under AI & voice > Background references.
+Background search stays on across pages and restarts. See AI & voice
+for the available sources. Online checks resume after reconnecting.
 The browser can use Wikidata and Free Dictionary API. Google results
 require a configured school service. See voice/Search.txt.
 Kokoro uses a roughly 92 MB model plus its engine and six English voice

@@ -35,7 +35,13 @@
     const info=await post('/status',{},12000,r=>r.json());
     if(id!==generation)throw new DOMException('Cancelled','AbortError');
     if(info.model!==model||!voices.every(v=>info.voices?.includes(v)))throw Error('Check your reader version');
-    search=!!info.search;
+    search=info.search===true;
+    // A confirmed school search connection lasts for this tab, independent
+    // of voice changes. Never contact a new visitor's local network by default.
+    try{
+      if(search)sessionStorage.setItem('neway.schoolSearch.connected','yes');
+      else sessionStorage.removeItem('neway.schoolSearch.connected');
+    }catch{}
     ready=true;
   }
   async function generate(text,context,speed){

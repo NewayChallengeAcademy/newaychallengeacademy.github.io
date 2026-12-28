@@ -147,9 +147,11 @@ class SchoolSearch:
                 if candidate and self._key not in json.dumps(candidate, ensure_ascii=False):
                     response = (200, candidate)
                     break
-            if len(self._cache) >= 128:
-                self._cache.pop(next(iter(self._cache)))
-            self._cache[key] = (now, response)
+            # A temporary lack of results must not block a later search.
+            if response[0] == 200:
+                if len(self._cache) >= 128:
+                    self._cache.pop(next(iter(self._cache)))
+                self._cache[key] = (now, response)
             return response
         except Exception:
             # Never return or log provider exceptions, URLs or credentials.

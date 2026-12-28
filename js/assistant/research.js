@@ -5,9 +5,16 @@
   const terms=new Set(window.NewayTopics||[]);
   const memory=new Map();
   const local='http://127.0.0.1:8765';
-  const key='neway.study.references';
-  let enabled=true;
-  try{enabled=localStorage.getItem(key)!=='off'}catch{}
+  // Automatic after a book miss. Ignore the retired per-browser off switch.
+  // A local school search service is independent of the current speaking voice.
+  const serviceKey='neway.schoolSearch.connected';
+  function localSearch(){
+    if(location.origin===local||window.NewayQwen?.searchReady)return true;
+    try{return sessionStorage.getItem(serviceKey)==='yes'}catch{return false}
+  }
+  function configured(){
+    return typeof window.fieldWebSearch==='function'||!!window.newaySearchEndpoint||localSearch();
+  }
   const languages={en:'English',am:'Amharic',om:'Afaan Oromoo'};
   const words={
     en:['I couldn’t verify an answer. Which term or part of the lesson should I explain?', 'Reference','Checking references','Thinking on this device'],
@@ -19,12 +26,12 @@
   const norm=x=>String(x||'').normalize('NFC').toLowerCase().replace(/[’]/g,"'").replace(/\s+/g,' ').trim();
   function plan(question,lang){
     let q=norm(question);
-    if(!enabled||!q||q.length>180||/[<>{}@:/\\=]|\d[\d ().+-]{4,}\d|(?:www\.)|\b(i am|i live|my|me at|name is|school id|password|secret|private|email|phone|home address|account number|friend|classmate|diagnose|dose|symptoms|hurt|kill|adult|porn|suicide|drugs|betting)\b/i.test(q))return null;
+    if(!q||q.length>180||/[<>{}@:/\\=]|\d[\d ().+-]{4,}\d|(?:www\.)|\b(i am|i live|my|me at|name is|school id|password|secret|private|email|phone|home address|account number|friend|classmate|diagnose|dose|symptoms|hurt|kill|adult|porn|suicide|drugs|betting)\b/i.test(q))return null;
     let intent=/\bcapital(?: city)?\b|ዋና ከተማ/.test(q)?'capital':/\b(population|how many people|inhabitants)\b/.test(q)?'population':
       /\b(chemical symbol|symbol for|symbol of)\b/.test(q)?'symbol':/\b(invented|inventor|discovered|discoverer)\b/.test(q)?'discovery':
       /\b(born|birth)\b/.test(q)?'birth':/\b(where is|located|location of)\b/.test(q)?'location':
       /\b(what is|what are|who is|who was|meaning|means?|define|definition)\b|ምን|maal/i.test(q)?'definition':'explanation';
-    q=q.replace(/[.?!።፧,]+$/g,'').replace(/^(?:(?:can you|could you|please|search for|tell me|help me understand|explain|describe|give me information about|give me a definition of|show me|more about|about|what is|what's|what are|what does|what|why is|why do|why does|where is|where was|who is|who was|who|when was|how does|how do|how many people|live in|is|are|give me|the|an|a|meaning of|definition of|define|capital city of|capital of|population of|symbol for|symbol of|chemical symbol (?:of|for)|invented|discovered|inventor of|location of|date of birth of|current|latest|የ|እባክህ)\s+)+/u,'')
+    q=q.replace(/[.?!።፧,]+$/g,'').replace(/^(?:(?:can you|could you|please|search google for|google search for|search for|look up|google|tell me|help me understand|explain|describe|give me information about|give me a definition of|show me|more about|about|what is|what's|what are|what does|what|why is|why do|why does|where is|where was|who is|who was|who|when was|how does|how do|how many people|live in|is|are|give me|the|an|a|meaning of|definition of|define|capital city of|capital of|population of|symbol for|symbol of|chemical symbol (?:of|for)|invented|discovered|inventor of|location of|date of birth of|current|latest|የ|እባክህ)\s+)+/u,'')
       .replace(/(?:\s+(?:mean|stand for|work|works|form|happen|born|located|please|today|now|in simple words|in simple terms|ምንድን ነው|ምን ነው|ዋና ከተማ|maal|maali|maalidha))+$|[?፧]$/u,'')
       .replace(/^የ(?=[ሀ-ፚ])/,'').trim();
     if(/^(?:capital|population|birth|chemical symbol|discovery|location)$/.test(q))intent='definition';
@@ -63,7 +70,7 @@
       const u=new URL(configured,location.href);
       if(u.origin!==base||u.protocol!=='https:'||u.username||u.password)return null;
       url=u.href;
-    }else if(base===local||window.NewayQwen?.searchReady)url=local+'/api/web-search';
+    }else if(localSearch())url=local+'/api/web-search';
     else return null;
     const item=await request(url,signal,query);
     return checked(item,configured?'School search':'Google results · SerpApi');
@@ -141,18 +148,18 @@
     finally{clearTimeout(timer);parent?.removeEventListener('abort',abort)}
   }
   async function search(q,signal){
-    if(!q||!enabled||navigator.onLine===false||signal?.aborted)return null;
+    if(!q||navigator.onLine===false||signal?.aborted)return null;
     const id=JSON.stringify(q);
     if(memory.has(id))return memory.get(id);
-    let found=await timed(s=>host(q,s),5200,signal);
-    if(!found&&enabled&&!signal?.aborted){
+    let found;
+    if(!signal?.aborted){
       const sources=q.intent==='definition'&&q.lang==='en'&&/^[a-z]+$/.test(q.topic)?[dictionary,facts]:[facts,dictionary];
       for(const source of sources){
         found=await timed(s=>source(q,s),3400,signal);
-        if(found||signal?.aborted||!enabled)break;
+        if(found||signal?.aborted)break;
       }
     }
-    if(!found||!enabled||signal?.aborted)return null;
+    if(!found||signal?.aborted)return null;
     if(memory.size>=50)memory.delete(memory.keys().next().value);
     memory.set(id,found);
     return found;
@@ -163,12 +170,19 @@
     const messages=words[lang],q=plan(question,lang);
     const factual=q&&['capital','symbol','population','birth','discovery','location'].includes(q.intent);
     const current=/\b(?:latest|current|today|right now|this week|this year|tonight)\b/i.test(question)&&!/electric current|current account/i.test(question);
+    // Retry the configured provider on every eligible miss, even if an earlier
+    // fallback is cached. Only the server caches its successful Google replies.
+    if(q&&navigator.onLine!==false&&!signal?.aborted&&configured()){
+      status?.(messages[2]);
+      const primary=await timed(s=>host(q,s),5200,signal);
+      if(primary&&!signal?.aborted)return primary;
+    }
     if(!skipAI&&!factual&&!current&&window.NewayPhi?.ready&&!signal?.aborted){
       status?.(messages[3]);
       const answer=await window.NewayExtras.backup(question,'Use '+languages[lang]+'. '+context,signal).catch(()=>null);
       if(!uncertain(answer)&&!signal?.aborted)return {answer,tool:window.NewayPhi.label+' · Check with your book',sources:[]};
     }
-    if(q&&enabled&&navigator.onLine!==false&&!signal?.aborted){
+    if(q&&navigator.onLine!==false&&!signal?.aborted){
       status?.(messages[2]);
       const found=await search(q,signal);
       if(found)return found;
@@ -180,9 +194,11 @@
     }
     return {tool:messages[1],answer:messages[0],sources:[]};
   }
-  window.NewayResearch=Object.freeze({resolve,uncertain,langOf,plan,
-    get enabled(){return enabled},
-    toggle(on){enabled=!!on;memory.clear();try{localStorage.setItem(key,on?'on':'off')}catch{}}
+  window.NewayResearch=Object.freeze({resolve,uncertain,langOf,plan,enabled:true,
+    get provider(){
+      if(window.newaySearchEndpoint||typeof window.fieldWebSearch==='function')return 'school';
+      if(window.NewayQwen?.searchReady)return 'google';
+      return localSearch()?'local':'public';
+    }
   });
 })();
-

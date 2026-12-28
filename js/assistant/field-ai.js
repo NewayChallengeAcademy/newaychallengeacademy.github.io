@@ -272,7 +272,7 @@
     const panel=element(shell,"div",null,"panel");
     const actions=element(panel,"div",null,"actions");
     if(window.NewayResearch?.enabled)element(panel,"small",{
-      en:"Only listed study terms can be checked online. Manage this in AI & voice.",
+      en:"Background search checks only approved study terms. Sources appear in chat.",
       am:"የተዘረዘሩ የትምህርት ቃላትን ብቻ በመስመር ላይ መፈለግ ይቻላል።",
       om:"Jechoota barnootaa tarreeffaman qofa interneetii irraa barbaada."
     }[lang],"privacy");

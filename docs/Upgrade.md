@@ -22,7 +22,7 @@ The [Qwen3-TTS reader](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoi
 
 A successful Phi or Kokoro download activates immediately. On a new page, the browser checks its cache before reloading a previously selected model. A cancelled question leaves the tutor enabled. Unload switches the model off. Preview plays only the selected, connected voice. The separate Qwen3-TTS service connects in the window it opens. On the public site, use Connect once while that service is running.
 
-For unanswered questions, Orbit and Book AI can check a listed topic and show a source without opening a new tab. A school can configure [Google results through SerpApi](../voice/Search.txt). The standalone site uses [Wikidata](https://www.wikidata.org/) and [Free Dictionary API](https://dictionaryapi.dev/) for supported terms. External providers can see a study term and the connecting IP address. The search feature excludes raw questions, photos, chat history and notes. Switch it off under **AI & voice → Background references**.
+For unanswered questions, Orbit and Book AI can check a listed topic and show a source without opening a new tab. A school can configure [Google results through SerpApi](../voice/Search.txt). The standalone site uses [Wikidata](https://www.wikidata.org/) and [Free Dictionary API](https://dictionaryapi.dev/) for supported terms. External providers can see a study term and the connecting IP address. The search feature excludes raw questions, photos, chat history and notes. Background search stays on. The configured school search service is tried first on every eligible book miss, even after an outage. **AI & voice** lists available sources.
 
 ## Practice and simulations
 

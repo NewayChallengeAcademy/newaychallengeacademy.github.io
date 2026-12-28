@@ -1,4 +1,10 @@
-Neway optional school search
+Neway automatic background search
+
+Background search is always enabled in Orbit and Book AI. A book miss on
+an approved topic checks the configured school search service first.
+The browser ignores old off preferences and retries on the next lookup
+after an outage. No new tab opens. Public references can answer supported
+questions when Google results are unavailable.
 
 For the school administrator
 
@@ -33,6 +39,11 @@ data/topics.js, a supported language and a fixed type of question. It
 sends the approved topic and fixed search options to SerpApi over HTTPS.
 The provider can see the query and the server IP address. The service does
 not send a student's raw question, photo, chat history or notes.
+
+The local site uses its own search service even when speech is off.
+If the public site connects to an approved reader that reports search
+support, it remembers the search route for that tab. Switching voices
+does not interrupt lookups. Closing the tab ends this session.
 
 A successful response contains answer, title and url. The answer is a search
 snippet with a source. It can be incomplete or outdated. SafeSearch is active

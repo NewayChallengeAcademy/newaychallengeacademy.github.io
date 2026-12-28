@@ -176,7 +176,7 @@
           </button>
           </div>
           <small id="orbit-storage" role="status"></small>
-          <small id="orbit-privacy">Chats save here. Only listed study terms can be checked online. See AI &amp; voice.</small>
+          <small id="orbit-privacy">Chats save here. Background search checks only approved study terms. See AI &amp; voice.</small>
         </div>
       </div>
     </dialog>`,
@@ -285,7 +285,7 @@
     resize();
     byId("privacy").textContent = aiChoice.checked
       ? "Questions and recent messages go to " + connection.provider + "."
-      : "Chats save here. Only listed study terms can be checked online. See AI & voice.";
+      : "Chats save here. Background search checks only approved study terms. See AI & voice.";
   }
   aiChoice.onchange = () => {
     if (!schoolAllowed()) aiChoice.checked = false;

@@ -283,22 +283,17 @@
     control(v,'kokoro','Download & save voices','Connects automatically. Allow about 100 MB of site storage to use the pack again.');
     if(window.NewayResearch){
       const ref=window.NewayResearch;
-      const wrap=card('Background references',ai(),'If the study helper needs more information, it can check a listed school term online. Your full question, photos and notes stay out of these searches. Sources appear in the reply.');
+      const wrap=card('Background search · Always on',ai(),'When the book has no answer, the helper checks approved study terms and shows sources in chat. Questions, notes and photos stay out of searches.');
       const provider=node('p',wrap,'nl-status');
+      provider.setAttribute('role','status');
       statusCards.push(()=>{
-        provider.textContent=!ref.enabled?'Online references are off.':
-          window.NewayQwen?.searchReady?'Google results via SerpApi, Wikidata and Free Dictionary API.':
-          (location.origin==='http://127.0.0.1:8765'||window.newaySearchEndpoint||window.fieldWebSearch)?
-          'School search when configured, Wikidata and Free Dictionary API.':
-          'Wikidata and Free Dictionary API. Google results need a school search server.';
+        provider.textContent=navigator.onLine===false?'Offline. Search resumes when you reconnect.':({
+          google:'Google Search via SerpApi is checked first. Wikidata and Free Dictionary API are backups.',
+          local:'The local school server is checked first. Google results require a configured SerpApi key.',
+          school:'The school search service is checked first. Each answer names its source.',
+          public:'Google Search needs a connected school server. Wikidata and Free Dictionary API are available.'
+        })[ref.provider];
       });
-      const line=node('div',wrap,'nl-controls');
-      const toggle=button(line,'nl-unload','',()=>{ref.toggle(!ref.enabled);refreshSetting();sync()});
-      function refreshSetting(){
-        toggle.textContent=ref.enabled?'Search on':'Search off';
-        toggle.setAttribute('aria-pressed',String(ref.enabled));
-      }
-      refreshSetting();
     }
     node('p',body,'nl-foot','Saved models reconnect on this device when the browser cache is available. Unload or disconnect to turn one off. Browser downloads come from jsDelivr, Hugging Face and WebLLM.');
     d.addEventListener('close',stop);
@@ -342,6 +337,8 @@
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
   window.addEventListener('neway:phi-change',sync);
+  window.addEventListener('online',sync);
+  window.addEventListener('offline',sync);
   window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,playSelected,useDevice,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();
