@@ -1170,6 +1170,7 @@ body:has(#orbit[open]) {
   font-size:clamp(16px,2.6vw,23px);letter-spacing:-.024em;font-weight:530;line-height:1.38;
 }
 #orbit-caption.show {opacity:1;transform:none}
+#orbit-caption.show[data-who="orbit"] {transition:none}
 #orbit-caption .caption-line {text-wrap:balance}
 #orbit-speaker-name {font-weight:760;color:#1656bf}
 #orbit-caption[data-who="orbit"] #orbit-speaker-name {color:#7931bb}

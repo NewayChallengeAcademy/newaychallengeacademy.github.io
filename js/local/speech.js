@@ -292,9 +292,14 @@
     // first breath play while a small next phrase is built on the same CPU.
     while(rest){
       const first=!lines.length;
-      // Live answers start with a short spoken unit. A shorter second
-      // buffer also limits gaps on a CPU slower than real-time synthesis.
-      const limit=live ? (first ? 21 : 44) : (first ? 31 : 74);
+      // Keep short sentences in one breath, including their last words.
+      // Longer answers still start playing before the full reply is built.
+      if(live){
+        const end=rest.match(/^.{1,43}?[.!?።፧](?=\s|$)/u)?.[0];
+        if(end){lines.push(end);rest=rest.slice(end.length).trimStart();continue}
+        if(rest.length<=(first?44:55)){lines.push(rest);break}
+      }
+      const limit=live ? (first ? 27 : 43) : (first ? 31 : 74);
       const part=rest.slice(0,limit+1);
       let cut=0;
       for(const m of part.matchAll(/[.!?።፧,;:]\s/gu)){
@@ -325,16 +330,36 @@
     return lines;
   }
 
-  // Only opted-in text readers share clips. No audio or text cache on disk.
+  // No audio or text cache on disk. The only reusable Live phrases are
+  // these built-in interface lines, never a student's questions or answers.
+  const promptLines=new Set(['Hello!', 'Hi!', 'Hey!', 'How can I help?', 'Good morning!',
+    'Good afternoon!', 'Good evening!', 'How’s your day starting?', 'How’s your day going?',
+    'I’m chatting with you.', 'What are you up to?', 'Yes, I can hear you.', 'You’re welcome!',
+    'Could you give me the key term?', 'Could you say that again?', 'I couldn’t verify that.',
+    'Which subject is it?', 'I’m offline.', 'Could you reconnect?', 'Which school topic should I look up?']);
   // At most 12 MiB, cleared on chat close, voice change, unload or page exit.
   const clips=new Map(), inFlight=new Map();
   let bytes=0, epoch=0, lead=null;
   // A single pending Live turn may use the quiet period for its first
   // phrase. No keys, transcript, shared replay cache or server requests.
-  let staged=null, stageQueued=false;
+  let staged=null, stageQueued=false, stock=null;
+  const retryLine='Could you say that again?';
+  // Only this fixed UI prompt can survive a Live turn. It never comes
+  // from dictation, history or the model. Keep one voice and rate in RAM.
+  function primeReply(options={}){
+    if(options.engine!=='kokoro'||!ready||!worker||!ids.has(options.voice)||document.hidden)return;
+    const speed=rateOf(options);
+    if(stock?.options.voice===options.voice && stock.speed===speed)return stock.head;
+    if(active||staged)return;
+    const job=stock={options,speed,live:true};
+    job.head=prepare(job,retryLine,'kokoro');
+    job.head.then(result=>{if(stock===job&&!result?.clip)stock=null});
+    return job.head;
+  }
   function dropLive(){staged=null}
   function discard() {
     dropLive();
+    stock=null;
     epoch++;
     clips.clear(); inFlight.clear();
     bytes=0; lead=null;
@@ -376,6 +401,10 @@
       dropLive();return false;
     }
     const first=splitText(text,true)[0], speed=rateOf(options);
+    if(first===retryLine){
+      dropLive();
+      return !!primeReply(options);
+    }
     if(staged?.first===first && staged.speed===speed && staged.options.voice===voice)return true;
     staged={options:{engine,voice},speed,first,live:true};
     // While synthesis is occupied, replace the pending target in place.
@@ -452,45 +481,95 @@
       say(onlevel,0);
     };
   }
-  async function play(job, clip, onPlaying) {
+  // Check the samples that will actually reach the listener. Keep a small
+  // margin before the first sound so soft consonants remain intact.
+  function firstSound(data){
+    for(let i=0;i<data.length;i++)if(Math.abs(data[i])>.0008)return i;
+    return -1;
+  }
+  function atSpeaker(ctx, target, callback){
+    let frame, cancelled=false;
+    function tick(){
+      if(cancelled)return;
+      let position;
+      try{position=ctx.getOutputTimestamp?.().contextTime}catch{}
+      const delay=(ctx.baseLatency||0)+(ctx.outputLatency||0);
+      if(!Number.isFinite(position)||ctx.currentTime-position>Math.max(.65,delay+.25))
+        position=ctx.currentTime-delay;
+      if(ctx.state==='running' && position>=target){callback();return}
+      frame=window.requestAnimationFrame(tick);
+    }
+    tick();
+    return ()=>{cancelled=true;if(frame!=null)window.cancelAnimationFrame?.(frame)};
+  }
+  async function play(job, clip, phrase, final, onPlaying) {
     if (active !== job) return;
     if (context.state !== 'running') throw new Error('Audio suspended');
+    const timed=typeof job.options.onphrase==='function' && Number.isFinite(context.currentTime) && window.requestAnimationFrame;
+    let lead=0;
+    if(timed){
+      const first=firstSound(clip.data);
+      if(first<0)throw Error('The voice returned silent audio. Please try again.');
+      const trim=Math.max(0,first-Math.ceil(.010*clip.rate));
+      if(trim)clip={...clip,data:clip.data.subarray(trim)};
+      lead=first-trim;
+    }
     const sound = context.createBuffer(1,clip.data.length,clip.rate);
     sound.getChannelData(0).set(clip.data);
     await new Promise((resolve,reject) => {
       const player = context.createBufferSource();
-      let stopMeter;
+      let stopMeter, stopCaption, stopTail, tailLimit, ended=false;
       player.buffer = sound;
       if(clip.speed && player.playbackRate)player.playbackRate.value=clip.speed;
       player.connect(context.destination);
       function done() {
+        if(ended)return;
+        ended=true;
+        clearTimeout(tailLimit);
+        stopTail?.();
         player.onended = null;
         job.cancel = null;
-        stopMeter?.();
+        stopMeter?.();stopCaption?.();
         player.disconnect();
         resolve();
       }
       job.cancel = () => { try { player.stop(); } catch {} done(); };
       player.onended = done;
       try {
+        const rate=player.playbackRate?.value || 1;
+        const start=context.currentTime;
+        // onended is the render thread's clock. Do not reopen the mic
+        // or clear the final caption while the last word is in the speaker.
+        if(timed && final)player.onended=()=>{
+          if(ended)return;
+          tailLimit=setTimeout(done,Math.max(1500,1000*((context.outputLatency||0)+(context.baseLatency||0)) + 300));
+          stopTail=atSpeaker(context,start+clip.data.length/clip.rate/rate,done);
+        };
         player.start();
         if(typeof job.options.onlevel==='function' && window.requestAnimationFrame && window.cancelAnimationFrame) {
-          stopMeter=trackLevel(context,clip,player.playbackRate?.value || 1,job.options.onlevel);
+          stopMeter=trackLevel(context,clip,rate,job.options.onlevel);
         }
-        started(job);
+        const announce=()=>{
+          if(active!==job)return;
+          started(job);
+          if(active===job)say(job.options.onphrase,phrase,1000*(clip.data.length-lead)/clip.rate/rate);
+        };
+        if(timed)stopCaption=atSpeaker(context,start+lead/clip.rate/rate,announce);
+        else announce();
+        // Synthesize the next phrase even while the output device buffers.
         if(active===job)onPlaying();
       }
-      catch (error) { player.onended=null; stopMeter?.(); player.disconnect(); job.cancel = null; reject(error); }
+      catch (error) { player.onended=null; stopMeter?.(); stopCaption?.(); player.disconnect(); job.cancel = null; reject(error); }
     });
   }
   // Cache hits bypass the inference queue, including when a previous
   // stop left an ONNX operation in progress. Claim matching in-flight work
   // instead of starting the same first phrase a second time.
   async function prepare(job,text,engine) {
-    if(!text || (job!==active && job!==lead && job!==staged))return;
+    if(!text || (job!==active && job!==lead && job!==staged && job!==stock))return;
     const {options,speed}=job;
-    const reuse=!job.live && (options.reuse===true || text===sample);
-    const key=reuse?voiceKey(engine,options,speed,text):null;
+    const reuse=job.live ? promptLines.has(text) : (options.reuse===true || text===sample);
+    const key=reuse?(job.live?'prompt:':'')+voiceKey(engine,options,speed,text):null;
     if(key&&clips.has(key)){
       const clip=clips.get(key);
       clips.delete(key);clips.set(key,clip);
@@ -504,7 +583,7 @@
     }
     const entry={owner:job};
     const startedEpoch=epoch;
-    const valid=()=>entry.owner===active || entry.owner===lead || entry.owner===staged;
+    const valid=()=>entry.owner===active || entry.owner===lead || entry.owner===staged || entry.owner===stock;
     async function synthesize(){
       try{
         let clip;
@@ -546,6 +625,8 @@
     const live=!!(options.onlevel||options.onphrase);
     const chunks=splitText(String(text || ''), live);
     const speed=rateOf(options);
+    const instant=live&&options.engine==='kokoro'&&chunks[0]===retryLine&&
+      stock&&stock.speed===speed&&stock.options.voice===options.voice ? stock.head:null;
     const candidate=live&&options.engine==='kokoro'&&staged?.head&&
       staged.first===chunks[0]&&staged.speed===speed&&staged.options.voice===options.voice ? staged : null;
     stop();
@@ -563,12 +644,13 @@
       if(!available)throw Error('Choose a downloaded voice in AI & voice.');
       const ctx=output();
       if(ctx.state!=='running')await bounded(ctx.resume(),3500,'Audio suspended');
-      let next=job.head;
+      let next=instant||job.head;
       delete job.head;
       delete job.first;
       for(const [index,chunk] of chunks.entries()){
         if(active!==job)return;
-        const prepared=await (next || prepare(job,chunk,engine));
+        let prepared=await (next || prepare(job,chunk,engine));
+        if(instant && next===instant && !prepared?.clip && active===job)prepared=await prepare(job,chunk,engine);
         next=null;
         if(active!==job)return;
         if(!prepared?.clip){
@@ -576,8 +658,7 @@
           if(prepared?.error?.message==='Voice generation timed out' && worker)release();
           throw prepared?.error || Error('The selected voice did not produce audio.');
         }
-        await play(job,prepared.clip,()=>{
-          say(options.onphrase,chunk);
+        await play(job,prepared.clip,chunk,index===chunks.length-1,()=>{
           if(active===job && chunks[index+1])next=prepare(job,chunks[index+1],engine);
         });
       }
@@ -586,6 +667,6 @@
       finish(job,error instanceof Error ? error : new Error('The selected voice could not play this message.'));
     }
   }
-  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, prime, discard, stageLive, dropLive, get ready() { return ready; }});
+  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, prime, primeReply, discard, stageLive, dropLive, get ready() { return ready; }});
   window.addEventListener('pagehide', unload);
 })();

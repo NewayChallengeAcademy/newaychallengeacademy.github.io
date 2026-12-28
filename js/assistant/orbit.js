@@ -71,6 +71,13 @@
                   <option value="1.12">Faster</option>
                 </select>
               </label>
+              <label>Live reply pause
+                <select id="orbit-pause">
+                  <option value="1200" selected>Quick · 1.2 sec</option>
+                  <option value="2500">Relaxed · 2.5 sec</option>
+                  <option value="5000">Patient · 5 sec</option>
+                </select>
+              </label>
             </div>
             <h2>Online services</h2>
             <p id="orbit-eligibility"></p>
@@ -115,7 +122,7 @@
           <div id="orbit-audio">
             <p id="orbit-voice-status" role="status"></p>
             <div id="orbit-confirm" hidden>
-              <p>Orbit waits 5 seconds after you speak. The mic stays ready during silence until you mute or end the call. Captions aren’t saved.</p>
+              <p>Set your reply pause in Grade &amp; voice. The mic stays ready through silence until you mute or end the call. Captions aren’t saved.</p>
               <p id="orbit-mic-hint" role="status"></p>
               <button type="button" id="orbit-cancel">Cancel</button>
               <button type="button" id="orbit-mic-pack" hidden>Set up speech</button>
@@ -245,7 +252,7 @@
     cc.setAttribute("aria-pressed",String(captions));
     cc.title=captions?"Hide captions":"Show captions";
   }
-  function subtitle(who, value){
+  function subtitle(who, value, durationMs){
     clearTimeout(fade);
     clearTimeout(erase);
     const clear=()=>{
@@ -269,7 +276,7 @@
     fade=setTimeout(()=>{
       line.classList.remove("show");
       erase=setTimeout(clear,240);
-    },user?4800:Math.min(7200,3000+fragment.length*42));
+    },user?4800:Number.isFinite(durationMs)?Math.max(500,durationMs):Math.min(7200,3000+fragment.length*42));
   }
   cc.onclick=()=>{
     captions=!captions;
@@ -806,16 +813,23 @@
   function prefersTools(){
     return !aiChoice.checked && (!connection?.device || window.NewayPhi?.ready || window.NewayPhi?.restoring);
   }
+  // A repeat is local to the current call. No second search or model run.
+  function repeatAnswer(question){
+    if(!/^(?:(?:orbit|please|can you|could you|would you)[, ]+)*(?:repeat(?: that| it| yourself| your answer)?|say (?:it|that) again|what did you say|finish (?:that|your answer|what you were saying)|i (?:didn.t|did not) (?:hear|catch) that)(?:,? please)?[?.! ]*$/i.test(question.trim()))return;
+    const previous=spokenTurns.filter(m=>m.role==="model").at(-1);
+    if(previous?.text)return {answer:previous.text,tool:"Repeat",lessonRef:previous.lessonRef,guide:previous.guide};
+  }
   function liveAnswer(reply,question){
     if(!reply?.answer)return "";
+    if(reply.tool==="Repeat")return reply.answer;
     let text=reply.answer;
+    if(text.startsWith("Yes, I can read your messages."))return "Yes, I can hear you.";
     // A single useful explanation first. Example and quiz follow-ups still
     // use the same lesson ID, and an explicit request keeps the whole example.
     if(reply.lessonRef?.step==="lesson"&&!/\b(example|detail|step by step|quiz|practice)\b/i.test(question)){
       text=text.split(/\n\n/)[0];
     }
-    return text.replace(/Yes, I can read your messages\./,"Yes, I can hear you.")
-      .replace(/(?:^|\n+)Type “(?:example|quiz me)”[^\n]*$/i,"").trim();
+    return text.replace(/(?:^|\n+)Type “(?:example|quiz me)”[^\n]*$/i,"").trim();
   }
   function answerWithNotice(reply,phrasing,question,spoken){
     const text=spoken?liveAnswer(reply,question):reply.answer;
@@ -844,9 +858,9 @@
     const job=draft={original,question,chosenGrade,controller:new AbortController()};
     const {signal}=job.controller;
     try{
-      let reply;
-      if(phrasing?.answer)reply={answer:phrasing.answer,tool:"Orbit · Local"};
-      else {
+      let reply=repeatAnswer(original);
+      if(!reply&&phrasing?.answer)reply={answer:phrasing.answer,tool:"Orbit · Local"};
+      if(!reply){
         const lang=window.NewayResearch?.langOf(question,context.subject);
         reply=await window.newayStudyGuide?.(question,{grade:chosenGrade,level:level.value,lang,previous},signal);
         if(signal.aborted||job!==draft)return;
@@ -918,7 +932,7 @@
     let minimumElapsed = false, pending = "", started = false, received = false;
     let progress = "";
     // Live Voice already waits for silence. Keep the longer pause in typed chat.
-    const minimum = new Promise(resolve=>setTimeout(resolve,spoken?180:1800));
+    const minimum = new Promise(resolve=>setTimeout(resolve,spoken?120:1800));
     const deadline = setTimeout(() => {
       controller.abort(new DOMException("No response started within 20 seconds.", "TimeoutError"));
     }, 20000);
@@ -972,6 +986,8 @@
         throw Object.assign(Error("Please ask a safe school question. A trusted adult can help with sensitive topics."), {code:"SCHOOL_SAFETY"});
       if (!image) {
         if(prepared)return prepared;
+        const repeat=spoken&&repeatAnswer(original);
+        if(repeat)return repeat;
         if(phrasing?.answer)return {answer:phrasing.answer,tool:"Orbit · Local"};
         if(window.NewayResearch?.explicit?.(question))return {answer:"",tool:"Study help",needsAnswer:true};
         const needHelp=asksForMore(question);
@@ -1083,6 +1099,10 @@
         Object.assign(reply,extra,{lang});
       }
       reply.answer=answerWithNotice(reply,phrasing,question,spoken);
+      // If decoding took the whole pause or the reply needed a lookup,
+      // start local speech immediately on a complete, checked answer.
+      if(spoken&&!prepared&&voice.live&&!document.hidden&&chat.open&&(!reply.lang||reply.lang==="en"))
+        voice.stage?.(reply.answer,true);
       // Overlap local synthesis with the existing thinking animation. A call
       // never enters the text reader's cache, nor does restoring a saved chat.
       if(!spoken && chat.open && !document.hidden && readingLanguage(reply)==="en"){
@@ -1124,8 +1144,8 @@
         extras.dropLive?.();
         if(!voice.live||document.hidden||!chat.open||error?.name==="AbortError")return;
         const message=error?.code==="SCHOOL_SAFETY"?"Let's try a safe school question.":
-          error?.name==="TimeoutError"?"That took too long. Could you give me the key term?":
-          "I missed that. Could you say it another way?";
+          error?.name==="TimeoutError"?"Could you give me the key term?":
+          "Could you say that again?";
         voice.play(message);
         return;
       }

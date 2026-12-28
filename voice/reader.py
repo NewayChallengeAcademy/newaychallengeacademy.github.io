@@ -87,16 +87,18 @@ class Reader(SimpleHTTPRequestHandler):
                 or speaker not in VOICES or "<|" in text):
             return self.response(422)
         text = text.strip()
-        # Only the fixed voice-picker sample can be retained. A separate
-        # in-memory entry per speaker is discarded when this reader closes.
+        # Reuse only fixed UI prompts for the same speaker, in process memory.
+        # The reader never caches conversation audio or arbitrary study text.
+        built_in = text in (PREVIEW, "Could you say that again?", "Could you give me the key term?",
+                            "Yes, I can hear you.", "Hello!", "How can I help?", "Good morning!")
         previews = vars(self.server).setdefault("voice_previews", {})
-        if text == PREVIEW and speaker in previews:
-            return self.response(200, "audio/wav", previews[speaker])
+        if built_in and (speaker, text) in previews:
+            return self.response(200, "audio/wav", previews[speaker, text])
         if not guard.acquire(False): return self.response(429)
         try:
             audio = self.server.synthesize(text, speaker)
-            if text == PREVIEW:
-                previews[speaker] = audio
+            if built_in:
+                previews[speaker, text] = audio
         except Exception:
             return self.response(503)
         finally: guard.release()

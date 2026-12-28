@@ -51,6 +51,10 @@
     if(selected==='kokoro')warm(recent);
   }
   function dropLive(){pack?.dropLive?.()}
+  function primeLive(speed=readerSpeed()){
+    if(selected==='kokoro' && pack?.ready && !document.hidden)
+      return pack.primeReply?.({engine:selected,voice:choice,speed});
+  }
   function stageLive(text,speed=readerSpeed()){
     if(selected!=='kokoro'||!pack?.ready||document.hidden){dropLive();return false}
     return pack.stageLive?.(text,{engine:selected,voice:choice,speed})||false;
@@ -419,6 +423,6 @@
   window.addEventListener('neway:phi-change',sync);
   window.addEventListener('online',sync);
   window.addEventListener('offline',sync);
-  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
+  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,primeLive,stageLive,dropLive,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();

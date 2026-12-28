@@ -75,15 +75,24 @@ the browser supplies those instead. Muting turns the light gray between
 answers. You can preview both colors without a microphone by visiting
 https://newaychallengeacademy.github.io/#voice-preview
 
-Orbit waits for five seconds of quiet. Speaking again restarts the wait.
+In Grade & voice, choose a Live reply pause. Quick waits 1.2 seconds
+after a complete thought, a little longer for an unfinished one.
+Relaxed waits 2.5 seconds and Patient waits 5. These are listening
+pauses. Recognition, lookup and generating audio may take longer.
+Speaking again during the pause restarts the wait.
 Mute discards an unfinished question. The red button ends the call.
 Silence and the number of replies no longer end the call. The microphone
 stays ready while Live is open. Mute or end it when you're done. Leaving
 the tab or locking the screen stops the microphone for privacy.
 
-Tap CC to hide or show the temporary You and Orbit captions. Only that
-preference is saved. To see a sample without using the microphone, try
-the preview link above.
+Tap CC to show or hide the temporary You and Orbit captions. Captions
+follow voice playback using the browser's speaker clock or estimated
+output delay. Timing can vary with hardware such as Bluetooth earbuds.
+Try "Say that again" to repeat the last answer during the call.
+
+With Kokoro, opening Live prepares one fixed clarification in your
+chosen voice. Common built-in prompts can be reused in memory.
+Live conversations are never written into the text reader cache.
 
 During the quiet period Orbit can look up a local lesson and prepare
 its opening phrase using Kokoro. Continuing to speak cancels that draft.

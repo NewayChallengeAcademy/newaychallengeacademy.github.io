@@ -209,7 +209,11 @@
     }
     let answer=messages[0];
     if(lang==='en'){
-      if(!q)answer=requested?'I can check approved school topics. Try a short term like “quasar” or a question like “What is the capital of Kenya?”':
+      if(spoken&&!requested&&!q)answer='Could you say that again?';
+      else if(spoken&&!q)answer='Which school topic should I look up?';
+      else if(spoken&&navigator.onLine===false)answer='I’m offline. Could you reconnect?';
+      else if(spoken)answer='I couldn’t verify that. Which subject is it?';
+      else if(!q)answer=requested?'I can check approved school topics. Try a short term like “quasar” or a question like “What is the capital of Kenya?”':
         'I’m not sure what you mean yet. Can you say it another way or give me an example?';
       else if(navigator.onLine===false)answer='You’re offline. I couldn’t check “'+q.topic+'” online. Try again after you reconnect.';
       else answer='I couldn’t confirm a source for “'+q.topic+'”. Can you add the subject or a sentence from your book?';
