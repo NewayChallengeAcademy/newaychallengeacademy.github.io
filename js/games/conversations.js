@@ -313,8 +313,65 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       turns:steps.map(([line,answer,hint])=>turn(setup,line,answer,hint,hint,'task'))
     });
     const kind = ['records','drafts','files','reviews','checks','tests'][n-1];
+    const main=project(title,example,checks.map(text=>text.split(';')),'The practical checks match the example.');
+    const sheet=title+'\n', trace=sheet+'Read this Python example on paper.\n';
+    if(n===2)return [main,
+      project('Check available space',sheet+'Enter the drive capacity ('+b+' GB) in A2 and the used space ('+a+' GB) in B2.',[
+        ['Which cell holds the capacity?','A2','Capacity includes the used space and all free space.'],
+        ['Write a formula in C2 for the free space. Use cell references.','=A2-B2','Start with = and subtract used space from capacity.'],
+        ['How many GB are left?',String(b-a),'Add your answer to the used space to check the capacity.']
+      ],'The three cells now agree.'),
+      project('Fix the file count',trace+'files = '+a+'\ncopies = 2\nprint(files + copies)',[
+        ['What does the code print?',String(a+2),'Evaluate the addition as written.'],
+        ['We need two copies of each file. Which Python operator should replace +?','*','Use the symbol for repeated addition.'],
+        ['What is the corrected output?',String(a*2),'Double the file count.']
+      ],'The count now covers both copies.')];
+    if(n===3)return [main,
+      project('Compare two drafts',sheet+'A2 contains the original word count ('+b+'). B2 contains the revised count ('+a+').',[
+        ['Which function returns the larger count, MAX or MIN?','MAX','Look for the word meaning greatest.'],
+        ['Write a MAX formula using the range from A2 to B2.','=MAX(A2:B2)','Use a colon between the first and last cells.'],
+        ['Which value does it return?',String(b),'Choose the larger number.']
+      ],'The formula highlights the longer draft.'),
+      project('Repair a label',trace+'title = "Draft"\nversion = "2"\nprint(title + version)',[
+        ['What label appears exactly as printed?','Draft2','The strings touch with no space.'],
+        ['We want a space between them. Which variable needs a trailing space?','title','The space must go at the end of the first string.'],
+        ['After adding that space, what label appears?','Draft 2','Keep the number after the separator.']
+      ],'The version number now reads clearly.')];
+    if(n===4)return [main,
+      project('Check timing',sheet+'Three task times in seconds appear in C2, C3 and C4. They are '+(a-1)+', '+a+' and '+(a+1)+'.',[
+        ['Which cell holds the longest time?','C4','Look for the largest number.'],
+        ['Write an AVERAGE formula for this range.','=AVERAGE(C2:C4)','Use the first and last cell inside the parentheses.'],
+        ['What is the average time?',String(a),'Add all three times and divide by three.']
+      ],'The average uses every measurement.'),
+      project('Find the last item',trace+'pages = ["Home", "Notes", "About"]\nprint(pages[1])',[
+        ['What is printed?','Notes','List positions begin at zero.'],
+        ['Which index prints the first item?','0','Start at the first position before index 1.'],
+        ['Which nonnegative index prints About?','2','Count two steps from the first item.']
+      ],'You checked the first, middle and last items.')];
+    if(n===5)return [main,
+      project('Keep totals anonymous',sheet+'Record only group counts. Put '+a+' in A2, leave A3 blank and put '+b+' in A4.',[
+        ['Which cell is empty?','A3','Look between the two numbers.'],
+        ['Write a COUNT formula for A2 through A4.','=COUNT(A2:A4)','The range must include the blank row.'],
+        ['How many cells contain numbers?','2','COUNT skips empty cells.']
+      ],'The summary used no personal details.'),
+      project('Test a minimum',trace+'space = '+a+'\nrequired = '+a+'\nprint(space > required)',[
+        ['What does the program print?','False','The two numbers are equal.'],
+        ['Enough space includes an exact fit. Replace > with the correct operator.','>=','Combine greater than with equality.'],
+        ['What will it print after the change?','True','The new comparison admits the boundary.']
+      ],'Your check handles an exact fit.')];
+    if(n===6)return [main,
+      project('Find the shortest run',sheet+'In D2, D3 and D4 enter these test times in seconds. '+b+', '+a+', '+(a+2)+'.',[
+        ['Which cell holds the shortest time?','D3','Find the lowest result.'],
+        ['Use MIN to check D2 through D4. Type the formula.','=MIN(D2:D4)','Use the full range between parentheses.'],
+        ['What number is returned?',String(a),'Read the smallest value in the range.']
+      ],'The fastest run is recorded.'),
+      project('Count every test',trace+'for test in range(1, 4):\n    print(test)',[
+        ['What is the first printed value?','1','Look at the start of the range.'],
+        ['How many values appear?','3','Stop before the second argument.'],
+        ['To include test 4, what number should replace the second argument?','5','Set the stop one past the final test.']
+      ],'All four tests will now run.')];
     return [
-      project(title,example,checks.map(text=>text.split(';')),'The practical checks match the example.'),
+      main,
       project('Log the work',title+'\nTrack completed '+kind+' in a blank spreadsheet. Enter '+a+' in B2 and '+b+' in B3. B4 must show the total.',[
         ['The formula =SUM(B2:B2) misses a cell. Which cell is missing?','B3','Check the final row containing a number.'],
         ['Use SUM to write the corrected formula for B4.','=SUM(B2:B3)','Put the first and last data cells inside SUM and separate them with a colon.'],
@@ -373,7 +430,7 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
     if(text.length>limit)return fail('Keep this turn under '+(limit+1)+' characters. One or two sentences are enough.','');
     if(step.mode==='task'){
       const tidy=x=>x.toLowerCase().trim().replace(/\s+/gu,' ').replace(/^([\d,]+)$/u,v=>/^\d{1,3}(,\d{3})+$/u.test(v)?v.replaceAll(',',''):v);
-      const normalize=x=>step.answer.startsWith('=') ? tidy(x).replace(/\s/gu,'') : tidy(x);
+      const normalize=x=>step.answer.startsWith('=') ? tidy(x).replace(/\s*([=()+*/:-])\s*/gu,'$1') : tidy(x);
       const accepted=normalize(text)===normalize(step.answer);
       return {accepted,corrected:step.answer,explanation:(accepted?'That checks out. ':'Compare the two entries. ')+step.why};
     }
@@ -392,13 +449,32 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
     if(!/[aeiouy]/i.test(letters)||!tokens.length||/(.)\1{4}/i.test(letters)||tokens.some(w=>/[bcdfghjklmnpqrstvwxyz]{6}/i.test(w))||/[<>\u0000-\u0008\u000e-\u001f]/u.test(text)||new Set(tokens).size===1&&tokens.length>2) {
       return fail('Use English words from the scene. Start with the person or thing, then add an action.','');
     }
-    const relevant=step.targets.every(t=>hasIdea(tokens,t));
+    const busQuestion=step.answer==='The bus is full.';
+    const noRoom=/\b(?:full|crowded|packed|no (?:more |free |available )?(?:room|seats?|space)|isn['’]t (?:any |enough )?(?:room|space)|can['’]t (?:get on|board|fit))\b/i.test(corrected);
+    const opposite=/\b(?:(?:not|isn['’]t) (?:very |too |that )?(?:full|crowded|packed)|(?:is|are|plenty of) (?:some |enough |free )?(?:room|seats?|space)|empty)\b/i.test(corrected);
+    const relevant=busQuestion?noRoom:step.targets.every(t=>hasIdea(tokens,t));
     if(step.answer==='She is your sister.'&&/\bmy sister\b/i.test(corrected))return fail('Hana is talking about her family. Use “your” when you speak to Hana about her sister.',corrected.replace(/\bmy sister\b/i,'your sister'));
     if(step.answer==='This is my sister.'&&/\byour sister\b/i.test(corrected))return fail('You are introducing a member of your own family. Use “my” when you speak about her.',corrected.replace(/\byour sister\b/i,'my sister'));
     if(reasons.length&&relevant)return fail(reasons.slice(0,2).join(' '),corrected);
     if(step.mode==='greet'&&!/^(?:good morning|morning|hello|hi|hey)\b/i.test(corrected))return fail('Reply to the greeting. Think about the time of day.');
     if(step.mode!=='greet'){
-      if(step.answer==='The bus is full.'&&(!/\b(?:full|crowded|packed|busy|no (?:more |free )?(?:room|seats?|space)|isn['’]t (?:any |enough )?(?:room|space)|can['’]t get on)\b/i.test(corrected)||/\b(?:not|isn['’]t) (?:full|crowded|packed)\b/i.test(corrected)))return fail('Look at the bus doors again. There is no space to get on.');
+      if(busQuestion&&(!noRoom||opposite))return fail('Look at the bus doors again. There is no space to get on.');
+      if(step.answer.startsWith('We should wait for the next bus')&&(
+        /\b(?:board|take|catch|get on) (?:this|the same|the full) (?:bus|one)\b/i.test(corrected)||
+        step.mode==='reason'&&(!noRoom||opposite)
+      ))return fail('The bus at the stop has no room. Think about the next arrival, then explain why the delay makes sense.');
+      if(step.mode==='reason'&&step.line.includes('“because”')&&!tokens.includes('because'))return fail('Use “because” for this turn. Put your decision first and the reason after “because”.');
+      if(step.mode==='fact'&&grade<=3){
+        const model=words(step.answer);
+        const sets=['red green blue purple yellow orange black white pink','morning noon afternoon evening night','monday tuesday wednesday thursday friday saturday sunday','near far','upstairs downstairs','cold hot','dry wet','missing found','ready unready'];
+        const conflict=sets.some(group=>{
+          const options=group.split(' ');
+          return options.some(w=>model.includes(w))&&options.some(w=>tokens.includes(w)&&!model.includes(w)&&tokens[tokens.indexOf(w)-1]!=='not')&&!options.some(w=>model.includes(w)&&tokens.includes(w));
+        });
+        if(conflict||/\b(?:not|isn['’]t|aren['’]t)\b/i.test(corrected)&&!model.includes('not')&&model.some(w=>!stop.has(w)&&tokens.includes(w)&&['not',"isn't","aren't"].includes(tokens[tokens.indexOf(w)-1]))){
+          return fail('Check the detail in the first line. Your sentence describes something different.');
+        }
+      }
       if(!relevant)return {...fail('I couldn’t match that reply to this scene. '+step.hint),uncertain:true};
       if(step.mode==='reason'&&!/\b(because|since|as|so|therefore|which means|due to)\b/i.test(corrected))return fail('Explain both the action and its reason. Join them with “because” or “so”.');
       const parts=step.mode==='reason'?corrected.split(/\b(?:because|since|as|so|therefore|which means|due to)\b/i):[];
@@ -425,7 +501,7 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       ]);
       const validString=(s,max)=>typeof s==='string'&&s.trim()&&s.length<=max&&!/[<>\u0000-\u001f]/u.test(s);
       if(!reply||typeof reply!=='object'||Array.isArray(reply)||typeof reply.accepted!=='boolean'||
-        !validString(reply.corrected,600)||!validString(reply.explanation,700)||
+        !validString(reply.corrected,1200)||!validString(reply.explanation,650)||
         !Object.keys(reply).every(k=>['accepted','explanation','corrected'].includes(k)))return fallback('The online response was incomplete.');
       return {accepted:reply.accepted,corrected:reply.corrected,explanation:reply.explanation};
     }catch(error){
@@ -503,6 +579,8 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
     const wrapper=node('section','dialogue16');
     host.replaceChildren(wrapper);
     let generation=0, mic, request, remote=false;
+    // Unsaved text stays in this open unit only. Never persist a student's draft.
+    const drafts=new Map();
     let state=historyFor(book,n);
     if(Number.isInteger(opts.start)&&opts.start>=0&&opts.start<9){
       state.current=Math.floor(opts.start/3);state.turns[state.current]=opts.start%3;
@@ -581,6 +659,7 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       const form=node('form','d16-form');
       const label=node('label','d16-label',english?'Your reply':'Your answer');
       const field=node('textarea','d16-reply');
+      field.value=drafts.get(id)||'';
       field.id='d16-reply';label.htmlFor=field.id;
       field.rows=english?2:1;field.lang='en';field.maxLength=limit;
       field.spellcheck=english;
@@ -618,7 +697,7 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       foot.append(node('span','',english?'Built-in phrase coaching · Other replies may also work.':'Try in your own document or on paper. Answers are checked as text.'));
       wrapper.append(foot);
       if(!persistence)wrapper.append(node('p','d16-warning','Progress is available only until this page closes.'));
-      field.oninput=()=>{if(!field.readOnly){feedback.hidden=true;field.removeAttribute('aria-invalid')}};
+      field.oninput=()=>{if(!field.readOnly){drafts.set(id,field.value);feedback.hidden=true;field.removeAttribute('aria-invalid')}};
       field.onkeydown=event=>{
         if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing){
           event.preventDefault();if(!send.disabled)form.requestSubmit();
@@ -657,34 +736,43 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
           const retry=actionButton('d16-link','Edit my answer',()=>{field.focus();field.select();reveal(field)});
           feedback.append(retry);reveal(feedback);return;
         }
+        drafts.delete(id);
         const fresh=!(state.done&(1<<id));
         state.done|=1<<id;
-        const nextTurn=t<2?t+1:0;
-        const nextStory=t<2?s:(s+1)%3;
+        const mastered=state.done===511, finished=t===2;
+        // Preserve partial work and skip finished stories when the learner
+        // switches between paths. A saved turn may also be a direct deep link.
+        let nextStory=s, nextTurn=finished?0:t+1;
         state.turns[s]=nextTurn;
-        if(t===2&&state.done!==511)state.current=nextStory;
+        if(finished&&!mastered){
+          const firstOpen=[1,2,3].map(offset=>(s+offset)%3).find(i=>(state.done>>(3*i)&7)!==7);
+          nextStory=firstOpen;
+          const resume=state.turns[nextStory], mask=state.done>>(3*nextStory)&7;
+          nextTurn=mask&(1<<resume)?[0,1,2].find(i=>!(mask&(1<<i))):resume;
+          state.turns[nextStory]=nextTurn;
+        }
+        state.current=nextStory;
         save();mark(list.children[s],s);update();
         opts.onComplete?.(id,fresh);
-        const mastered=state.done===511;
         const moreUnits=!!topic(book,n+1);
-        const href='games.html#unit/'+book.id+'/'+n;
+        const href='games.html#unit/'+book.id+'/'+(mastered&&moreUnits?n+1:n);
         if(fresh)window.dispatchEvent(new CustomEvent('neway:study-progress',{detail:{
           bookId:book.id,grade:book.grade,subject:book.subject,unitNumber:n,
           activity:story.title,turn:t+1,id:book.id+'-u'+n+'-dialogue-'+id,mastered,href,title:topic(book,n)
         }}));
         next.hidden=false;
         const copy=node('div');
-        copy.append(node('small','',mastered?'✓ Unit mastered':'Up next'),node('strong','',mastered&&moreUnits?topic(book,n+1):t<2?(english?'A reply from '+story.name:'Step '+(t+2)):stories[nextStory].title));
+        copy.append(node('small','',mastered?'✓ Unit mastered':'Up next'),node('strong','',mastered&&finished&&moreUnits?topic(book,n+1):t<2?(english?'A reply from '+story.name:'Step '+(t+2)):stories[nextStory].title));
         if(t===2)copy.append(node('p','',story.closing));
         next.append(copy);
-        if(mastered&&moreUnits)next.append(links('Next unit →',n+1));
-        else next.append(actionButton('d16-primary',t<2?'Continue →':mastered?'Replay':'Start →',()=>activate(nextStory,nextTurn)));
+        if(mastered&&finished&&moreUnits)next.append(links('Next unit →',n+1));
+        else next.append(actionButton('d16-primary',t<2?'Continue →':mastered?'Replay':nextTurn?'Resume →':'Start →',()=>activate(nextStory,nextTurn)));
         if(!persistence)next.append(node('p','d16-warning','This browser could not save your progress.'));
         reveal(next);
       };
       if(focus){title.focus({preventScroll:true});reveal(title)}
     }
-    const resetOwner=()=>{state=historyFor(book,n);remote=false;render(false)};
+    const resetOwner=()=>{drafts.clear();state=historyFor(book,n);remote=false;render(false)};
     const serviceReady=()=>{const row=wrapper.querySelector('.d16-online');if(row)row.hidden=!window.NewayAPI?.enabled};
     window.addEventListener('neway:school-ready',serviceReady);
     window.addEventListener('offline',serviceReady);
