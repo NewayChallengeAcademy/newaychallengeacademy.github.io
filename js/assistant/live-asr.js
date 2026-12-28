@@ -81,14 +81,18 @@
     if (!supported) return Promise.reject(Error(setupError));
     if (typeof onProgress==='function') listeners.add(onProgress);
     if (!loading) loading=new Promise((resolve,reject)=>{
-      let stalled;
+      let stalled,highest=-1;
       const fail=()=>{
         clearTimeout(stalled);
         reset();
         reject(Error(setupError));
       };
       function progress(n) {
-        clearTimeout(stalled); stalled=setTimeout(fail,150000);
+        // A stalled asset should bring back a usable Retry button. Repeated
+        // progress events at the same byte count must not mask the timeout.
+        if(!Number.isFinite(n)||n<=highest)return;
+        highest=n;
+        clearTimeout(stalled); stalled=setTimeout(fail,45000);
         for (const fn of listeners) {
           try { fn(n, n<.06?'Opening English dictation…':n<.94?'Loading English dictation…':'Starting English dictation…'); } catch {}
         }

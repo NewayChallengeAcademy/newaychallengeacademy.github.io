@@ -1,8 +1,9 @@
 """Optional on-device English reader. Run this file from the extracted Neway folder."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from urllib.parse import urlsplit
-import io, json, threading
+import io, json, os, threading
 
 API_PATHS = ("/status", "/speak", "/api/web-search")
 
@@ -11,11 +12,17 @@ HOST = "127.0.0.1:8765"
 ORIGINS = {"http://" + HOST, "https://newaychallengeacademy.github.io"}
 MODEL = "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice"
 VOICES = ("Ryan", "Aiden", "Serena")
+PREVIEW = "Hi, I’m Orbit."
 guard = threading.Lock()
 
 def load_reader():
     import torch, soundfile
     from qwen_tts import Qwen3TTSModel
+    # Short autoregressive decoding steps can spend more time coordinating
+    # a large CPU pool than computing. Keep explicit thread choices intact.
+    if not any(k in os.environ for k in ("OMP_NUM_THREADS", "MKL_NUM_THREADS")):
+        if torch.get_num_threads() > 4:
+            torch.set_num_threads(4)
     # Leave the graphics adapter available to WebLLM.
     model = Qwen3TTSModel.from_pretrained(
         MODEL, device_map="cpu", dtype=torch.float32, attn_implementation="sdpa")
@@ -79,9 +86,17 @@ class Reader(SimpleHTTPRequestHandler):
         if (not isinstance(text,str) or not 0 < len(text.strip()) <= 170
                 or speaker not in VOICES or "<|" in text):
             return self.response(422)
+        text = text.strip()
+        # Only the fixed voice-picker sample can be retained. A separate
+        # in-memory entry per speaker is discarded when this reader closes.
+        previews = vars(self.server).setdefault("voice_previews", {})
+        if text == PREVIEW and speaker in previews:
+            return self.response(200, "audio/wav", previews[speaker])
         if not guard.acquire(False): return self.response(429)
         try:
-            audio = self.server.synthesize(text.strip(),speaker)
+            audio = self.server.synthesize(text, speaker)
+            if text == PREVIEW:
+                previews[speaker] = audio
         except Exception:
             return self.response(503)
         finally: guard.release()
@@ -102,12 +117,15 @@ if __name__=="__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--search-only", action="store_true", help="Run without Qwen3-TTS")
     args = parser.parse_args()
-    with ThreadingHTTPServer(("127.0.0.1",8765),Reader) as server:
+    with ThreadingHTTPServer(("127.0.0.1",8765),Reader) as server, ThreadPoolExecutor(max_workers=1) as engine:
         server.search = SchoolSearch(ROOT)
         print("School search enabled." if server.search.enabled else "School search unavailable.")
         if not args.search_only:
             print("Loading Qwen3-TTS on CPU. The first run downloads the model.")
-            server.synthesize = load_reader()
+            # Keep model loading and all inference on one reusable thread.
+            # Requests for search and status still run independently.
+            synthesize = engine.submit(load_reader).result()
+            server.synthesize = lambda text, speaker: engine.submit(synthesize, text, speaker).result()
         print("Open http://"+HOST+"/ to study. Press Ctrl+C to stop.")
         webbrowser.open("http://"+HOST+"/")
         try: server.serve_forever()

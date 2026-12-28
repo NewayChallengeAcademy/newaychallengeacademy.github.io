@@ -11,15 +11,31 @@
   } catch {}
   function cancel(){ request?.abort(); request=null; }
   function disconnect(){ generation++;cancel();ready=false; }
+  function pause(ms,signal){
+    return new Promise((resolve,reject)=>{
+      function abort(){clearTimeout(timer);reject(new DOMException('Cancelled','AbortError'))}
+      const timer=setTimeout(()=>{signal.removeEventListener('abort',abort);resolve()},ms);
+      if(signal.aborted)abort();
+      else signal.addEventListener('abort',abort,{once:true});
+    });
+  }
   async function post(path,data,timeout,read){
     cancel();
     const controller=request=new AbortController();
     const timer=setTimeout(()=>controller.abort(),timeout);
     try{
-      const response=await fetch(origin+path,{
+      const options={
         method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),
         credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error',signal:controller.signal
-      });
+      };
+      let response=await fetch(origin+path,options);
+      // Cancelled HTTP requests can leave a short inference running on
+      // the local CPU. Retry only a busy response, for under 8s of backoff.
+      for(let retry=0;path==='/speak'&&response.status===429;retry++){
+        if(retry===9)throw Object.assign(Error('The local reader is busy.'),{name:'ReaderBusyError'});
+        await pause(Math.min(1000,250*2**retry),controller.signal);
+        response=await fetch(origin+path,options);
+      }
       if(!response.ok)throw Error('Local speech unavailable');
       const result=await read(response);
       if(controller.signal.aborted)throw Error('Stopped');
@@ -46,12 +62,14 @@
   }
   async function generate(text,context,speed){
     if(!ready||!text.trim()||text.length>170)throw Error('Connect the local reader first');
-    const bytes=await post('/speak',{text,voice},120000,async r=>{
+    const selected=voice,id=generation;
+    const bytes=await post('/speak',{text,voice:selected},120000,async r=>{
       if(r.headers.get('content-type')!=='audio/wav'||Number(r.headers.get('content-length'))>5000000)throw Error('Unexpected audio');
       return r.arrayBuffer();
     });
     if(bytes.byteLength>5000000||bytes.byteLength<45)throw Error('Invalid clip');
     const sound=await context.decodeAudioData(bytes);
+    if(id!==generation||selected!==voice||!ready)throw new DOMException('Cancelled','AbortError');
     return {data:sound.getChannelData(0),rate:sound.sampleRate,speed};
   }
   window.NewayQwen=Object.freeze({
@@ -59,6 +77,7 @@
     local:window.location?.origin===origin,
     select(name){
       if(!voices.includes(name))return;
+      if(name!==voice&&ready)cancel();
       voice=name;
       try{localStorage.setItem('neway.qwen.voice',voice)}catch{}
     },

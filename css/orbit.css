@@ -677,6 +677,13 @@ body:has(#orbit[open]) {
   font-weight: 700;
 }
 #orbit-handsfree, #orbit-mic-pack, #orbit-setup-voice { color: white; background: var(--blue); }
+#orbit-confirm #orbit-pack-alt {
+  display:block; margin:6px auto 0; padding-inline:10px; color:inherit;
+  font-size:.875rem; background:transparent; text-decoration:underline; text-underline-offset:3px;
+}
+#orbit-confirm #orbit-pack-alt:disabled {text-decoration:none}
+#orbit-confirm #orbit-handsfree {background:#126e58}
+#orbit-mic-hint {overflow-wrap:anywhere}
 #orbit-voice-status .orbit-text {
   color: inherit;
   text-decoration: underline;

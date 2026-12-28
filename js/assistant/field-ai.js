@@ -259,7 +259,7 @@
     const dialog=element(document.body,"dialog",null,"box");
     current=dialog; dialog.lang=lang;dialog.setAttribute("aria-label",t.heading);
     const pageAbort=new AbortController();
-    dialog.onclose=()=>{window.NewayExtras?.stop();pageAbort.abort();dialog.remove();if(current===dialog)current=null};
+    dialog.onclose=()=>{window.NewayExtras?.stop();window.NewayExtras?.clearReadAhead?.();pageAbort.abort();dialog.remove();if(current===dialog)current=null};
     const shell=element(dialog,"div",null,"shell"),head=element(shell,"div",null,"head");
     const meta=element(head,"div");element(meta,"strong",t.heading,"title");
     element(meta,"div",[t.grade+" "+grade,subject,text(ctx.unit)].filter(Boolean).join(" · "),"meta");
@@ -498,13 +498,13 @@
         el.replaceChildren();
         element(el,"p",t.no);
       } finally {
+        const readout=dialog.open&&window.NewayExtras
+          ? Array.from(el.querySelectorAll("p,blockquote")).map(n=>n.textContent).join(". ")||el.textContent : "";
+        if(lang==="en"&&readout.trim())window.NewayExtras?.readAhead?.(readout);
         await minimum;
         busy=false;send.disabled=false;
         if(dialog.open){
-          if(window.NewayExtras){
-            const readout=Array.from(el.querySelectorAll("p,blockquote")).map(n=>n.textContent).join(". ")||el.textContent;
-            if(readout.trim())window.NewayExtras.reader(el,readout,lang);
-          }
+          if(readout.trim())window.NewayExtras.reader(el,readout,lang);
           status.replaceWith(el);tools(kind);
           while(log.children.length>25)log.firstElementChild.remove();
           log.scrollTop+=el.getBoundingClientRect().top-log.getBoundingClientRect().top-12;

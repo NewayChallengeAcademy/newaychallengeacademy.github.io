@@ -9,7 +9,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   const status=get("voice-status"), preview=get("preview"), read=get("read");
   const start=get("start"), talk=get("talk"), end=get("end"), mute=get("mute");
   const confirm=get("confirm"), handsfree=get("handsfree"), packButton=get("mic-pack");
-  const setupVoice=get("setup-voice"),micHint=get("mic-hint"),speed=get("speed");
+  const packAlt=get("pack-alt"),setupVoice=get("setup-voice"),micHint=get("mic-hint"),speed=get("speed");
   const locale="en-US",pauseMs=5000, model=()=>extras.localName();
   let live=false, muted=false, enabled=false, lockedVoice="", pendingReply=false;
   let speaking, recognition, route="", setup="", generation=0, turns=0, fallbackLoader;
@@ -130,7 +130,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     status.textContent=note;
   }
   function setupLocalVoice(){
-    handsfree.hidden=packButton.hidden=true;
+    handsfree.hidden=packAlt.hidden=packButton.hidden=true;
     setupVoice.hidden=false;
     micHint.textContent=extras.pendingVoice?.()?"Restoring your saved voice…":
       "Choose a downloaded English voice for Live. The microphone stays off until you start.";
@@ -210,103 +210,174 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       })).catch(failed);
     }catch{failed()}
   }
+  // Recognition.install can hang, or finish before available() catches up.
+  // Only the readiness check can enable Start live. It never opens the mic.
+  const activeSetup=id=>id===generation&&!confirm.hidden&&chat.open;
+  const canDictate=()=>!!Recognition&&typeof Recognition.available==="function";
+  const canUsePack=()=>!!(window.NewayLiveASR?.supported || (rootScript &&
+    window.isSecureContext!==false && navigator.mediaDevices?.getUserMedia &&
+    window.Worker && window.WebAssembly && (window.AudioContext||window.webkitAudioContext)));
+  function reveal(button){
+    if(document.hidden||button.hidden||confirm.hidden||!chat.open)return;
+    button.scrollIntoView?.({block:"nearest",inline:"nearest"});
+  }
   function readyToStart(path){
     if(!model())return setupLocalVoice();
+    setup="";
     route=path;
-    handsfree.hidden=false;
-    packButton.hidden=setupVoice.hidden=true;
-    micHint.textContent=model()+" · English · Up to eight turns";
+    handsfree.hidden=handsfree.disabled=false;
+    packAlt.hidden=packButton.hidden=setupVoice.hidden=true;
+    micHint.textContent="English speech is ready. Tap Start live to talk. "+model()+" · Up to eight turns";
+    reveal(handsfree);
   }
-  const activeSetup=id=>id===generation&&!confirm.hidden&&chat.open&&!document.hidden;
-  const canDictate=()=>!!Recognition&&typeof Recognition.available==="function";
   async function boundedCheck() {
     if(!canDictate()||window.isSecureContext===false)return "unavailable";
-    const mic=new Recognition();
-    if(!("processLocally" in mic))return "unavailable";
-    mic.processLocally=true;
-    if(!mic.processLocally)return "unavailable";
     let guard;
     try {
+      const mic=new Recognition();
+      if(!("processLocally" in mic))return "unavailable";
+      mic.processLocally=true;
+      if(!mic.processLocally)return "unavailable";
       return await Promise.race([
         Recognition.available({langs:[locale],processLocally:true}),
         new Promise(resolve=>{guard=setTimeout(()=>resolve("unavailable"),3600)})
       ]);
-    } finally {clearTimeout(guard)}
+    } catch{return "unavailable"}
+    finally {clearTimeout(guard)}
   }
-  async function alternative(id, reason="") {
+  function checkPack(){
+    if(window.NewayLiveASR||!canUsePack())return Promise.resolve();
+    return fallbackLoader ||= new Promise((resolve,reject)=>{
+      const script=document.createElement("script");
+      const timer=setTimeout(()=>finish(false),9000);
+      function finish(ok){
+        clearTimeout(timer);
+        script.onload=script.onerror=null;
+        script.remove();
+        if(ok&&window.NewayLiveASR)resolve();
+        else reject(Error("Offline speech could not open"));
+      }
+      script.src=new URL("live-asr.js?v=speech6",rootScript).href;
+      script.onload=()=>finish(true);
+      script.onerror=()=>finish(false);
+      document.head.append(script);
+    }).catch(()=>{fallbackLoader=null});
+  }
+  async function alternative(id, reason="", download=false) {
     if(!activeSetup(id))return;
-    handsfree.hidden=packButton.hidden=true;
-
-    micHint.textContent=reason || "Checking other on-device options…";
-    if(!window.NewayLiveASR && rootScript && window.isSecureContext!==false &&
-        navigator.mediaDevices?.getUserMedia && typeof Worker==="function"){
-      try {
-        fallbackLoader ||= new Promise((resolve,reject)=>{
-          const script=document.createElement("script");
-          script.src=new URL("live-asr.js?v=glass5",rootScript).href;
-          script.onload=()=>{script.remove();resolve()};
-          script.onerror=()=>{script.remove();reject(Error())};
-          document.head.append(script);
-        });
-        await fallbackLoader;
-      }catch{fallbackLoader=null}
-    }
+    handsfree.hidden=packButton.hidden=packAlt.hidden=true;
+    micHint.textContent=reason || "Checking the English speech pack…";
+    await checkPack();
     if(!activeSetup(id))return;
     const backup=window.NewayLiveASR;
     if(backup?.supported){
       if(backup.ready)return readyToStart("pack");
       setup="pack";
+      if(download)return loadPack(id,backup);
       packButton.disabled=false;
       packButton.hidden=false;
-      packButton.textContent="Load English speech";
-      micHint.textContent=reason+" Use an English speech pack ("+backup.sizeLabel+" on first use). Audio stays on your device.";
+      packButton.textContent="Use speech pack ("+backup.sizeLabel+")";
+      micHint.textContent=(reason?reason+" ":"")+"Tap below for on-device English recognition. The microphone stays off until you start.";
     }else{
-      micHint.textContent=reason||"This browser doesn’t support local speech recognition. Try a recent version of Chrome over HTTPS.";
+      setup="retry";
+      packButton.disabled=false;
+      packButton.hidden=false;
+      packButton.textContent="Check again";
+      micHint.textContent=reason || (canUsePack()?"The speech pack couldn’t open. Check your connection and retry.":
+        "Speech recognition isn’t available. Open the school site in Chrome over HTTPS and check microphone access.");
+    }
+    reveal(packButton);
+  }
+  async function loadPack(id,backup){
+    packButton.hidden=false;
+    packButton.disabled=true;
+    packButton.textContent="Loading speech…";
+    micHint.textContent="Opening English speech…";
+    reveal(packButton);
+    try {
+      await backup.prepare((part,label)=>{
+        if(activeSetup(id))micHint.textContent=(label||"Loading speech")+" · "+Math.round(100*part)+"%";
+      });
+      if(activeSetup(id)&&backup.ready)return readyToStart("pack");
+    }catch{}
+    if(activeSetup(id))return alternative(id,"English speech didn’t load. Check your connection and available space, then retry.");
+  }
+  async function watchNative(id,install){
+    packButton.disabled=true;
+    packButton.hidden=false;
+    packButton.textContent="Setting up…";
+    packAlt.hidden=!canUsePack();
+    micHint.textContent="Your browser is setting up English. Keep this page open.";
+    reveal(packAlt.hidden?packButton:packAlt);
+    const started=performance.now();
+    let failed=false,offered=false;
+    // Start installation in the original button gesture. The browser might
+    // never settle this promise, so also check actual availability in parallel.
+    if(install){
+      let timer;
+      try {
+        const result=Promise.resolve(Recognition.install({langs:[locale],processLocally:true}))
+          .then(ok=>{failed=ok===false},()=>{failed=true});
+        await Promise.race([result,new Promise(resolve=>{timer=setTimeout(resolve,1100)})]);
+      } catch{failed=true}
+      finally{clearTimeout(timer)}
+    }
+    while(activeSetup(id)){
+      const current=await boundedCheck();
+      if(!activeSetup(id))return;
+      if(current==="available")return readyToStart("native");
+      const elapsed=performance.now()-started;
+      if(!offered&&(failed||elapsed>=8500)){
+        offered=true;
+        await alternative(id,failed?"Browser setup didn’t finish.":"Your browser is still setting up English.");
+        if(!activeSetup(id)||route)return;
+      }
+      if(elapsed>=60000){
+        micHint.textContent=setup==="pack"?"Browser setup timed out. Use the speech pack below or reopen Live to check again.":
+          "Browser setup timed out. Check storage and your connection, then tap Check again.";
+        reveal(packButton);
+        return;
+      }
+      if(!offered&&elapsed>=2400){
+        micHint.textContent=(current==="downloading"?"Downloading English…":"Checking English speech…")+
+          (packAlt.hidden?" You can cancel and check again.":" You can also use the speech pack below.");
+      }
+      await new Promise(resolve=>setTimeout(resolve,offered?2500:1200));
     }
   }
   async function inspectSpeech(){
     const id=generation;
-
     setup=route="";
-    handsfree.hidden=packButton.hidden=setupVoice.hidden=true;
+    handsfree.hidden=packButton.hidden=packAlt.hidden=setupVoice.hidden=true;
     micHint.textContent="Checking speech support…";
-    let state;
-    try { state=await boundedCheck(); }catch{}
+    if(window.NewayLiveASR?.ready)return readyToStart("pack");
+    const state=await boundedCheck();
     if(!activeSetup(id))return;
     if(state==="available") return readyToStart("native");
-    if(window.NewayLiveASR?.ready)return readyToStart("pack");
-    if(["downloadable","downloading"].includes(state)&&typeof Recognition.install==="function"){
+    if(state==="downloading")return watchNative(id,false);
+    if(state==="downloadable"&&typeof Recognition.install==="function"){
       setup="native";
       packButton.textContent="Set up English speech";
       packButton.disabled=false;
       packButton.hidden=false;
-      micHint.textContent="Your browser may need to download a language pack once. Microphone audio stays on this device.";
+      packAlt.hidden=!canUsePack();
+      micHint.textContent=packAlt.hidden?"Set up English once. Audio stays on your device.":
+        "Choose either option. Both recognize English on your device.";
+      reveal(packButton);
       return;
     }
     return alternative(id);
   }
-  packButton.onclick=async()=>{
-    const id=generation;
-    if(!activeSetup(id)||packButton.hidden||packButton.disabled)return;
-    packButton.disabled=true;
-    micHint.textContent="Setting up on-device speech…";
-    try {
-      if(setup==="native"){
-        const installed=await Recognition.install({langs:[locale],processLocally:true});
-        if(!activeSetup(id))return;
-        if(installed!==false && await boundedCheck()==="available"){
-          if(activeSetup(id))readyToStart("native");
-          return;
-        }
-        throw Error();
-      }
-      await window.NewayLiveASR.prepare((part,label)=>{
-        if(activeSetup(id))micHint.textContent=(label||"Loading speech")+" · "+Math.round(100*part)+"%";
-      });
-      if(activeSetup(id))readyToStart("pack");
-    }catch{
-      if(activeSetup(id))await alternative(id,"Setup didn’t finish. Check your connection and available storage.");
-    }finally{if(activeSetup(id))packButton.disabled=false}
+  packButton.onclick=()=>{
+    if(!activeSetup(generation)||document.hidden||packButton.hidden||packButton.disabled)return;
+    const id=++generation;
+    if(setup==="native")return watchNative(id,true);
+    if(setup==="pack")return alternative(id,"",true);
+    return inspectSpeech();
+  };
+  packAlt.onclick=()=>{
+    if(!activeSetup(generation)||document.hidden||packAlt.hidden)return;
+    return alternative(++generation,"",true);
   };
   function phrases(text, lang) {
     let clean = text
@@ -339,7 +410,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
   start.onclick=talk.onclick=showSetup;
   get("cancel").onclick=()=>{stop();start.focus()};
   handsfree.onclick=()=>{
-    if(!activeSetup(generation)||handsfree.hidden||!route||start.disabled||input.value.trim()||pendingReply)return;
+    if(!activeSetup(generation)||document.hidden||handsfree.hidden||!route||start.disabled||input.value.trim()||pendingReply)return;
     if(!model())return setupLocalVoice();
     unlock();
     live=true;
@@ -474,6 +545,13 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       if(!valid())return;
       const code=event?.error||event?.name;
       if(code==="no-speech"&&!pendingWords){ended();return}
+      if(route==="native"&&["language-not-supported","language-unavailable","network"].includes(code)){
+        stop();
+        confirm.hidden=false;
+        status.hidden=talk.hidden=start.hidden=true;
+        start.setAttribute("aria-expanded","true");
+        return alternative(generation,"Your browser couldn’t start English speech.");
+      }
       endWithNotice(["not-allowed","service-not-allowed","NotAllowedError","SecurityError"].includes(code)
         ?"Microphone blocked. Allow microphone access for this site and reopen Live."
         :"Microphone unavailable. Check your microphone and try again.");
@@ -488,7 +566,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
       if(existing&&lastWords&&quietTimer===undefined)quietAfterFinal(deadline-pauseMs);
     }catch(error){failed(error)}
   }
-  preview.onclick=()=>play("Hi, I’m Orbit. What would you like to learn today?",preview);
+  preview.onclick=()=>play("Hi, I’m Orbit.",preview);
   get("stop").onclick=()=>stop();
   speed.onchange=()=>{
     stop();rate=speed.value;
@@ -501,7 +579,12 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd) {
     if(!confirm.hidden){generation++;if(model())inspectSpeech();else setupLocalVoice()}
     resize();
   });
-  document.addEventListener("visibilitychange",()=>{if(document.hidden)stop()});
+  document.addEventListener("visibilitychange",()=>{
+    // A system language installer can temporarily hide the page. Keep setup
+    // and its result, but always stop an actual microphone or playback.
+    if(document.hidden){if(live||speaking||confirm.hidden)stop();return}
+    if(!confirm.hidden)reveal(!handsfree.hidden?handsfree:!packButton.hidden?packButton:setupVoice);
+  });
   chat.addEventListener("close",()=>{enabled=false;stop()});
   refresh();
   return {

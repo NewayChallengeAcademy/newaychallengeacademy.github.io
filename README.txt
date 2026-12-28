@@ -55,10 +55,19 @@ greeting. Listen lets you hear it first. The greeting uses a bundled
 audio clip and needs no model download or microphone permission.
 
 In AI & voice, load Kokoro or connect Qwen3-TTS, then use Preview.
-In Orbit, choose Live Voice or the microphone. If prompted, set up
-English speech. Browsers without native on-device speech can load a
-separate English pack (about 55 MB including the engine). A browser
-may clear its cache. Use HTTPS and allow the microphone when asked.
+In Orbit, choose Live Voice or the microphone. Tap Set up English speech
+if asked. Leave setup open until you see English speech is ready.
+If setup stalls, you can choose Use speech pack (about 55 MB on the
+first download). This alternative recognizes English locally. Tap
+Start live when it is ready and allow microphone access. Use HTTPS.
+
+For typed replies, tap the speaker beside an English answer. Kokoro
+starts preparing its opening phrase locally as the answer appears.
+Recent audio is reused in memory while the chat is open. Switching
+speakers, leaving the page or closing the chat clears those clips.
+Live conversations never use this replay cache. The first use of a
+voice can still take longer on slower hardware. If you use the optional
+Qwen3-TTS service, start the copy in this ZIP to get its updates.
 
 Choose Start live. Blue is your turn. Violet and pink are Orbit's turn.
 The five bars follow sound levels when available, or speech events when

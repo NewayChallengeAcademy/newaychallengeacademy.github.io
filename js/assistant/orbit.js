@@ -119,6 +119,7 @@
               <p id="orbit-mic-hint" role="status"></p>
               <button type="button" id="orbit-cancel">Cancel</button>
               <button type="button" id="orbit-mic-pack" hidden>Set up speech</button>
+              <button type="button" id="orbit-pack-alt" hidden>Use speech pack (~55 MB)</button>
               <button type="button" id="orbit-handsfree" hidden>Start live</button>
               <button type="button" id="orbit-setup-voice" hidden>Set up voice</button>
             </div>
@@ -456,6 +457,7 @@
   }
   function selectChat(chat) {
     byId("settings-error").textContent = "";
+    extras.clearReadAhead?.();
     request?.abort();
     request = null;
     photo.reset();
@@ -496,6 +498,7 @@
   byId("back").onclick = () => showHistory(false);
   chat.addEventListener("close", () => {
     request?.abort();
+    extras.clearReadAhead?.();
     photo.reset();
     voice.stop();
     aiChoice.checked = false;
@@ -688,6 +691,9 @@
     };
     return button;
   }
+  function readingLanguage(reply) {
+    return /[ሀ-ፚ]/.test(reply.answer)?"am":/af[ao]+n\s*orom/i.test(context.subject)||reply.lang==="om"?"om":"en";
+  }
   function showReply(reply,existing,restoring = false) {
     const parts = reply.answer.split(/\n\s*\*{0,2}Summary:\*{0,2}\s*/i);
     const bubble = existing || message("reply", parts[0].trim());
@@ -728,7 +734,7 @@
     }
     const actions = document.createElement("div");
     actions.className = "orbit-answer-actions";
-    const reader = extras.reader(actions,reply.answer,/[ሀ-ፚ]/.test(reply.answer)?"am":/af[ao]+n\s*orom/i.test(context.subject)||reply.lang==="om"?"om":"en");
+    const reader = extras.reader(actions, reply.answer, readingLanguage(reply));
     actions.append(copyAnswer(reply));
     bubble.append(actions);
     if(existing) return reader;
@@ -953,6 +959,12 @@
         signal.throwIfAborted();
         Object.assign(reply,extra,{lang});
       }
+      if(phrasing?.notice)reply.answer=phrasing.notice+"\n\n"+reply.answer;
+      // Overlap local synthesis with the existing thinking animation. A call
+      // never enters the text reader's cache, nor does restoring a saved chat.
+      if(!spoken && chat.open && !document.hidden && readingLanguage(reply)==="en"){
+        extras.readAhead?.(reply.answer);
+      }
       await Promise.race([minimum, aborted]);
       if (request !== controller) return;
       signal.throwIfAborted();
@@ -967,7 +979,6 @@
         reply.sources=[lab.source,...(reply.sources || [])];
         if (lab.atom) reply.atom=lab.atom[0];
       }
-      if(phrasing?.notice)reply.answer=phrasing.notice+"\n\n"+reply.answer;
       if(spoken){
         if(!voice.live||document.hidden||!chat.open||signal.aborted)return;
         turns.push({role:"user",text:original,tool:reply.tool},

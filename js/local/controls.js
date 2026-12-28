@@ -34,6 +34,22 @@
     window.NewaySpeech?.stop();
     if(active)active.finish();
   }
+  const previewText='Hi, I’m Orbit.';
+  const readerSpeed=()=>Number(document.getElementById('orbit-speed')?.value)||1;
+  let recent='';
+  function clearReadAhead(){
+    recent='';
+    pack?.discard?.();
+  }
+  function warm(text){
+    if(!text||!localName()||document.hidden)return;
+    pack?.prime?.(text,{engine:selected,voice:choice,speed:readerSpeed()});
+  }
+  function readAhead(text){
+    if(!text||typeof text!=='string'||/[ሀ-፿]/.test(text))return;
+    recent=text.slice(0,200);
+    if(selected==='kokoro')warm(recent);
+  }
   function reader(parent,content,lang='en',withLabel=true,preview='') {
     const row=node('div',parent,'nl-reader');
     const play=button(row,'nl-play','',read);
@@ -70,19 +86,30 @@
       if(preview&&(!localName()||selected!==preview))return;
       if(!localName()){open();return}
       stop();beforePlay?.();refresh();
+      let elapsed;
       const job={play,finish(error){
         if(active!==job)return;
+        clearTimeout(elapsed);
         active=null;setState('idle');refresh();
-        feedback.textContent=error?(preview?'Preview unavailable. Check this voice.':'Check the selected voice in AI & voice.'):'';
+        feedback.textContent=error?.name==='ReaderBusyError'?'Local reader busy. Tap to retry.':
+          error?(preview?'Preview unavailable. Check this voice.':'Check the selected voice in AI & voice.'):'';
         if(error||preview){sync();refreshReaders()}
       }};
       active=job;
-      feedback.textContent='Preparing…';setState('pending');
+      const startTime=Date.now();
+      function showElapsed(){
+        if(active!==job||play.dataset.phase!=='pending')return;
+        const seconds=Math.round((Date.now()-startTime)/1000);
+        feedback.textContent='Making audio · '+seconds+'s'+(seconds>=8?' · Tap to cancel':'');
+        elapsed=setTimeout(showElapsed,1000);
+      }
+      feedback.textContent='Starting voice…';setState('pending');
+      elapsed=setTimeout(showElapsed,2500);
       if(!message){job.finish(true);return}
       playSelected(message,{
-        speed:Number(document.getElementById('orbit-speed')?.value)||1,
-        onstart(){if(active===job){feedback.textContent=preview?localName():'';setState('playing')}},
-        onend(){job.finish()},onerror(){job.finish(true)}
+        speed:readerSpeed(),reuse:true,
+        onstart(){if(active===job){clearTimeout(elapsed);feedback.textContent=preview?localName():'';setState('playing')}},
+        onend(){job.finish()},onerror(error){job.finish(error||true)}
       }).catch(()=>job.finish(true));
     }
     row.newayRefresh=refresh;
@@ -123,7 +150,10 @@
     if(selected!==kind)stop();
     selected=kind;
     if(persist)remember(pref,kind);
+    if(previous!==localName())pack?.discard?.();
     sync();refreshReaders();
+    if(panel?.open)warm(previewText);
+    else if(selected==='kokoro')warm(recent);
   }
   async function playSelected(text,options={}) {
     if(!localName()||!pack?.speak){
@@ -300,7 +330,7 @@
       speaker.setAttribute('aria-label','Qwen3-TTS voice');
       for(const name of qwen.voices)node('option',speaker,'',name).value=name;
       speaker.value=qwen.voice;
-      const preview=reader(options,'Hi, I’m Orbit. This is how I’ll read your answers.','en',false,'qwen');
+      const preview=reader(options,previewText,'en',false,'qwen');
       const toolbar=control(q,'qwen','Connect','Off · English answers play on this computer. No API key needed.');
       const guide=node('a',toolbar,'nl-status','Setup instructions ↗');
       guide.href=(location.pathname.includes('/pages/')?'../':'')+'voice/Setup.txt';
@@ -316,7 +346,7 @@
       for(const [id,name] of voices)if(id.startsWith(prefix)){const item=node('option',o,'',name);item.value=id}
     }
     select.value=choice;
-    const light=reader(group,'Hi, I’m Orbit. This is how I’ll read your answers.','en',false,'kokoro');
+    const light=reader(group,previewText,'en',false,'kokoro');
     statusCards.push(()=>{light.play.disabled=!pack?.ready||selected!=='kokoro'});
     select.onchange=()=>{
       // Stopping a preview refreshes its settings. Preserve the new selection first.
@@ -340,7 +370,7 @@
       });
     }
     node('p',body,'nl-foot','Saved models reconnect on this device when the browser cache is available. Unload or disconnect to turn one off. Browser downloads come from jsDelivr, Hugging Face and WebLLM.');
-    d.addEventListener('close',stop);
+    d.addEventListener('close',()=>{stop();if(selected==='kokoro')warm(recent)});
     d.addEventListener('click',e=>{if(e.target===d){const b=d.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)d.close()}});
     d.sync=()=>{select.value=choice;statusCards.forEach(fn=>fn())};
     return d;
@@ -349,6 +379,7 @@
     stop();beforePlay?.();
     if(!panel)panel=build();
     panel.sync();if(!panel.open)panel.showModal();
+    warm(previewText);
   }
   async function backup(question,context,signal){
     const engine=window.NewayPhi;
@@ -370,13 +401,13 @@
     }
   });
   window.addEventListener('pagehide',()=>{
-    stop();
+    stop();clearReadAhead();
     for(const state of Object.values(current)){state.task=null;state.retry?.()}
   });
   window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
   window.addEventListener('neway:phi-change',sync);
   window.addEventListener('online',sync);
   window.addEventListener('offline',sync);
-  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,setBeforePlay(fn){beforePlay=fn}});
+  window.NewayExtras=Object.freeze({open,stop,reader,backup,localName,pendingVoice,playSelected,unlock,readAhead,clearReadAhead,setBeforePlay(fn){beforePlay=fn}});
   resume();
 })();

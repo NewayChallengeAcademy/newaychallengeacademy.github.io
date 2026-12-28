@@ -205,6 +205,7 @@
   const pending = new Map();
 
   function release() {
+    discard();
     version++;
     ready = false;
     loading=null;
@@ -283,32 +284,75 @@
     return loading;
   }
 
+  const sample = 'Hi, I’m Orbit.';
   function splitText(text) {
-    const lines = [];
-    let rest = text.trim().replace(/\s+/gu,' ');
-    // Start with a short, audible phrase. Keep later sections longer for
-    // natural phrasing and avoid breaking words just to fit the first clip.
-    while (rest.length > (lines.length ? 165 : 40)) {
-      const first = !lines.length;
-      const limit = first ? 58 : 165;
-      const part = rest.slice(0,limit+1);
-      let end = 0;
-      for (const match of part.matchAll(/[.!?።፧,;:]\s/gu)) {
-        if(match.index+1<(first?14:36))continue;
-        end = match.index+1;
+    const lines=[];
+    let rest=text.trim().replace(/\s+/gu,' ');
+    // Synthesis takes about as much work as the *spoken duration*. Let the
+    // first breath play while a small next phrase is built on the same CPU.
+    while(rest){
+      const first=!lines.length;
+      const limit=first ? 31 : 74;
+      const part=rest.slice(0,limit+1);
+      let cut=0;
+      for(const m of part.matchAll(/[.!?።፧,;:]\s/gu)){
+        if(m.index+1<(first?9:26))continue;
+        cut=m.index+1;
         if(first)break;
       }
-      if (first && rest.length<=64 && (!end || rest.length-end<12)) break;
-      if (!end) end = part.lastIndexOf(' ');
-      if (end < 1) {
-        end = rest.indexOf(' ');
-        if (end < 1 || end > 165) end = /[\uD800-\uDBFF]/.test(rest[164]) ? 164 : 165;
+      if(rest.length<=limit && (!first||!cut||rest.length-cut<10)){lines.push(rest);break}
+      if(!cut)cut=part.lastIndexOf(' ');
+      if(cut<1){
+        // A long word takes priority over the soft phrase limit, but even
+        // pasted page identifiers must stay below the local service limit.
+        cut=rest.indexOf(' ');
+        if(cut<1||cut>100)cut=Math.min(100,rest.length);
+        if(/[\uD800-\uDBFF]/.test(rest[cut-1])&&cut>1)cut--;
       }
-      lines.push(rest.slice(0,end));
-      rest = rest.slice(end).trimStart();
+      lines.push(rest.slice(0,cut));
+      rest=rest.slice(cut).trimStart();
     }
-    if (rest) lines.push(rest);
     return lines;
+  }
+
+  // Only opted-in text readers share clips. No audio or text cache on disk.
+  // At most 12 MiB, cleared on chat close, voice change, unload or page exit.
+  const clips=new Map(), inFlight=new Map();
+  let bytes=0, epoch=0, lead=null;
+  function discard() {
+    epoch++;
+    clips.clear(); inFlight.clear();
+    bytes=0; lead=null;
+  }
+  function storeClip(key,clip){
+    if(!clip?.data?.byteLength || clip.data.byteLength>12*1024*1024)return;
+    if(clips.has(key))bytes-=clips.get(key).data.byteLength;
+    clips.set(key,clip);bytes+=clip.data.byteLength;
+    while(bytes>12*1024*1024 || clips.size>36){
+      const oldest=clips.keys().next().value;
+      bytes-=clips.get(oldest).data.byteLength;
+      clips.delete(oldest);
+    }
+  }
+  const rateOf=options=>Math.max(.65,Math.min(1.5,Number(options.speed)||1));
+  function voiceKey(engine,opts,speed,phrase){
+    const voice=engine==='qwen'?window.NewayQwen?.voice:opts.voice;
+    return JSON.stringify([engine,voice,speed,phrase]);
+  }
+  // Warm only a single short opening, never an entire answer or restored history.
+  // Ordinary Qwen answers stay in the tab until the user requests speech.
+  function prime(text,options={}){
+    const {engine,voice}=options;
+    if(active||!text||typeof text!=='string'||document.hidden||/[ሀ-፿]/u.test(text)||
+       !/^en(?:-|_|$)/i.test(options.lang||'en'))return;
+    if(engine==='kokoro'){
+      if(!ready||!ids.has(voice)||!worker)return;
+    }else if(engine!=='qwen'||text!==sample||!window.NewayQwen?.ready)return;
+    const first=splitText(text)[0];
+    if(!first)return;
+    const job={options:{...options,reuse:true},speed:rateOf(options),warm:true};
+    lead=job;
+    return prepare(job,first,engine);
   }
   function finish(job, error) {
     if (active !== job) return;
@@ -401,23 +445,61 @@
       catch (error) { player.onended=null; stopMeter?.(); player.disconnect(); job.cancel = null; reject(error); }
     });
   }
-  // Keep at most one next clip in memory and never run two model jobs at
-  // once. A speculative failure is handled when its turn to play arrives.
+  // Cache hits bypass the inference queue, including when a previous
+  // stop left an ONNX operation in progress. Claim matching in-flight work
+  // instead of starting the same first phrase a second time.
   async function prepare(job,text,engine) {
+    if(!text || (job!==active && job!==lead))return;
     const {options,speed}=job;
-    if (!text || active!==job) return;
-    try {
-      if(engine==='qwen'){
-        const qwen=window.NewayQwen;
-        job.cancelRequest=()=>qwen.cancel();
-        try { return {clip:await qwen.generate(text,context,speed)}; }
-        finally {job.cancelRequest=null;}
+    const reuse=!options.onlevel && (options.reuse===true || text===sample);
+    const key=reuse?voiceKey(engine,options,speed,text):null;
+    if(key&&clips.has(key)){
+      const clip=clips.get(key);
+      clips.delete(key);clips.set(key,clip);
+      return {clip};
+    }
+    const existing=key && inFlight.get(key);
+    if(existing){
+      existing.owner=job;
+      if(!job.warm&&existing.abort)job.cancelRequest=existing.abort;
+      return existing.work;
+    }
+    const entry={owner:job};
+    const startedEpoch=epoch;
+    const valid=()=>entry.owner===active || entry.owner===lead;
+    async function synthesize(){
+      try{
+        let clip;
+        if(engine==='qwen'){
+          const qwen=window.NewayQwen;
+          entry.abort=()=>{
+            if(inFlight.get(key)===entry)inFlight.delete(key);
+            entry.cancelled=true;
+            qwen.cancel();
+          };
+          job.cancelRequest=entry.abort;
+          clip=await qwen.generate(text,output(),speed);
+        }else{
+          // Discard obsolete work before it starts. Never run two Kokoro
+          // generations at once or queue more than one lookahead phrase.
+          const task=sequence.then(()=>{
+            if(!valid())return null;
+            return bounded(run('generate',{text,voice:options.voice,speed}),60000,'Voice generation timed out');
+          });
+          sequence=task.catch(()=>{});
+          clip=await task;
+        }
+        if(clip && key && startedEpoch===epoch && !entry.cancelled)storeClip(key,clip);
+        return {clip};
+      }catch(error){return {error}}
+      finally{
+        if(key && inFlight.get(key)===entry)inFlight.delete(key);
+        if(entry.abort && entry.owner.cancelRequest===entry.abort)entry.owner.cancelRequest=null;
       }
-      const work = sequence.then(() => active === job
-        ? run('generate',{text,voice:options.voice,speed}) : null);
-      sequence = work.catch(() => {});
-      return {clip:await bounded(work,60000,'Voice generation timed out')};
-    } catch(error) {return {error};}
+    }
+    if(key)inFlight.set(key,entry);
+    entry.work=synthesize();
+    return entry.work;
   }
   // Every request is bound to the selected model. Errors end that request
   // without handing any text to a different voice or to an OS speech service.
@@ -425,7 +507,8 @@
     if(!options.welcome && typeof Event==='function')window.dispatchEvent?.(new Event('neway:stop-welcome'));
     stop();
     const chunks = splitText(String(text || ''));
-    const speed = Math.max(.65,Math.min(1.5,Number(options.speed) || 1));
+    const speed=rateOf(options);
+    lead=null;
     const job = {options,speed,playing:false};
     active = job;
     const engine=options.engine, qwen=window.NewayQwen;
@@ -445,7 +528,7 @@
         next=null;
         if(active!==job)return;
         if(!prepared?.clip){
-          if(engine==='qwen')qwen.disconnect();
+          if(engine==='qwen' && prepared?.error?.name!=='ReaderBusyError')qwen.disconnect();
           if(prepared?.error?.message==='Voice generation timed out' && worker)release();
           throw prepared?.error || Error('The selected voice did not produce audio.');
         }
@@ -458,6 +541,6 @@
       finish(job,error instanceof Error ? error : new Error('The selected voice could not play this message.'));
     }
   }
-  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, get ready() { return ready; }});
+  window.NewaySpeech = Object.freeze({load, cached, unload, speak, stop, unlock, prime, discard, get ready() { return ready; }});
   window.addEventListener('pagehide', unload);
 })();
