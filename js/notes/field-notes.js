@@ -200,8 +200,14 @@
     const profile = window.NewayVault;
     const place = contextFor(context || {});
     const detach = profile.mount(root, vault => workspace(root, vault, place, host));
+    const trigger = document.activeElement?.closest('button,a') || document.getElementById('field-shortcut');
+    let closing=false;
     const close = async () => {
-      if (!host.leave || await host.leave()) dialog.close();
+      if(closing)return;
+      if (!host.leave || await host.leave()) {
+        closing=true;
+        if(window.NewayGlassMotion)window.NewayGlassMotion.morph(dialog,trigger,true,()=>dialog.close());else dialog.close();
+      }
     };
     dialog.querySelector(".fn-bar button").onclick = close;
     dialog.oncancel = e => { e.preventDefault(); close(); };
@@ -213,6 +219,7 @@
       if (host.changed && profile.isOpen()) dispatchEvent(new Event("neway-notes-refresh"));
     };
     dialog.showModal();
+    window.NewayGlassMotion?.morph(dialog,trigger);
   };
 })();
 
