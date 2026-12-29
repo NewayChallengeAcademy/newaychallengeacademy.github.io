@@ -184,16 +184,18 @@
       }
     }
     function close(restoreFocus) {
-      if (menu.hidden) return;
-      menu.hidden = true;
+      if (menu.hidden || trigger.getAttribute('aria-expanded')==='false') return;
       trigger.setAttribute('aria-expanded','false');
+      const hide=()=>{if(trigger.getAttribute('aria-expanded')==='false')menu.hidden=true;};
       if (restoreFocus) trigger.focus({preventScroll:true});
+      if(window.NewayGlassMotion)window.NewayGlassMotion.morph(menu,trigger,true,hide);else hide();
     }
     function open() {
       menu.hidden = false;
       trigger.setAttribute('aria-expanded','true');
       place();
       options[preference].focus({preventScroll:true});
+      window.NewayGlassMotion?.morph(menu,trigger);
     }
     let drag, moved = false;
     trigger.addEventListener('pointerdown',e=>{
@@ -222,7 +224,7 @@
     trigger.addEventListener('lostpointercapture',release);
     trigger.addEventListener('click',e=>{
       if (e.detail && moved) { moved=false;return; }
-      if (menu.hidden) open(); else close(true);
+      if (trigger.getAttribute('aria-expanded')==='false') open(); else close(true);
     });
     document.addEventListener('pointerdown',e=>{if (!dock.contains(e.target)) close(false);},true);
     document.addEventListener('focusin',e=>{if (!dock.contains(e.target)) close(false);});
