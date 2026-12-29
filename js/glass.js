@@ -1,3 +1,24 @@
+// Neway glass motion: overdamped tracking, lively release, no perpetual RAF.
+const newayGlassSpring = (render, reduced) => {
+  let value, target, velocity, frame=0, last=0, held=false;
+  const settle=()=>{if(frame)cancelAnimationFrame(frame);frame=0;value=target.slice();velocity=target.map(()=>0);render(value,velocity,held)};
+  function tick(now){
+    const dt=Math.min(.032,Math.max(.001,(now-last)/1000));last=now;
+    let moving=false;
+    for(let i=0;i<value.length;i++){
+      velocity[i]+=( (target[i]-value[i])*(held?420:320)-velocity[i]*(held?38:27))*dt;
+      value[i]+=velocity[i]*dt;
+      if(Math.abs(target[i]-value[i])>.025||Math.abs(velocity[i])>.08)moving=true;
+    }
+    render(value,velocity,held);
+    if(moving)frame=requestAnimationFrame(tick);else settle();
+  }
+  return (next,press=false,instant=false)=>{
+    held=press; target=next;
+    if(!value||instant||reduced()){settle();return}
+    if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+  };
+};
 // Desktop and touch navigation share the same destinations and motion.
 (() => {
   'use strict';
@@ -58,26 +79,24 @@
     if(!selected)continue;
     const lens=document.createElement('span');
     lens.className='nav-lens';lens.setAttribute('aria-hidden','true');rail.prepend(lens);
-    let anim,active,signature;
-    const ease='cubic-bezier(.22,1,.36,1)';
-    function place(item,flow=false,press=false){
+    let active,signature;
+    const spring=newayGlassSpring(([x,y,sx,sy],v,held)=>{
+      const stretch=Math.min(.12,Math.abs(v[0])*.00012+Math.abs(v[1])*.00008);
+      lens.style.transform=`translate3d(${x}px,${y}px,0) scale(${sx*(1+stretch)},${sy*(1-stretch*.45)})`;
+      lens.classList.toggle('flowing',held||stretch>.015);
+    },()=>!motion.matches||document.documentElement.dataset.glass==='off');
+    function place(item,flow=false,press=false,pointer){
       if(!item?.offsetWidth||!lens.offsetWidth)return;
       const box=item.getBoundingClientRect(),area=rail.getBoundingClientRect();
-      const x=box.x-area.x-rail.clientLeft+box.width/2-lens.offsetWidth/2;
+      const center=pointer==null?box.x+box.width/2:Math.max(area.left+box.width/2,Math.min(area.right-box.width/2,pointer));
+      const x=center-area.x-rail.clientLeft-lens.offsetWidth/2;
       const y=box.y-area.y-rail.clientTop+box.height/2-lens.offsetHeight/2;
-      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.09:1);
-      const sy=box.height/lens.offsetHeight*(press?1.08:1);
-      const target='translate3d('+x+'px,'+y+'px,0) scale('+sx+','+sy+')';
-      if(signature===target&&item===active)return;
-      const old=active&&flow&&motion.matches&&document.documentElement.dataset.glass!=='off'&&lens.animate?getComputedStyle(lens).transform:null;
-      if(anim){anim.onfinish=null;anim.cancel();anim=null}
-      active=item;signature=target;
-      lens.style.transform=target;rail.classList.add('has-lens');
-      lens.classList.toggle('flowing',!!old);
-      if(!old)return;
-      // Retarget from the actual sampled frame. Never scale the offset.
-      anim=lens.animate([{transform:old},{transform:target}],{duration:press?170:310,easing:ease,id:'selection-slide'});
-      anim.onfinish=()=>{lens.classList.remove('flowing');anim=null};
+      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.12:1);
+      const sy=box.height/lens.offsetHeight*(press?1.13:1);
+      const next=[x,y,sx,sy],sig=next.join(',')+press;
+      if(signature===sig&&item===active)return;
+      active=item;signature=sig;rail.classList.add('has-lens');
+      spring(next,press,!flow);
     }
     if(previous!=null&&links[previous]!==selected)place(links[previous]);
     place(selected,true);
@@ -92,7 +111,7 @@
     rail.addEventListener('pointermove',e=>{
       if(!finger||e.pointerId!==finger.id)return;
       if(Math.abs(e.clientX-finger.x)>6)finger.drag=true;
-      const a=under(e);if(a)place(a,true,true);
+      const a=under(e);if(a)place(a,true,true,e.clientX);
     });
     const release=e=>{
       if(!finger||e.pointerId!==finger.id)return;
@@ -124,7 +143,7 @@
     if(window.ResizeObserver)new ResizeObserver(measure).observe(rail);
     window.addEventListener('resize',measure,{passive:true});
     window.addEventListener('pageshow',e=>{if(e.persisted)place(selected)});
-    motion.addEventListener?.('change',()=>{if(!motion.matches)anim?.cancel()});
+    motion.addEventListener?.('change',()=>{signature=null;place(selected,false)});
   }
 })();
 // Red and green store the horizontal and vertical sample offsets. The flat
@@ -674,8 +693,8 @@
     cancelHold();
     if(!e.isPrimary){if(active?.control.reading)end({});return}
     if(active||isPlain()||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    const t=e.target,link=t.closest('a,button'),group=link?.closest('.news-tabs,.sp-tabs');
-    if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs')&&link!==menu)return;
+    const t=e.target,link=t.closest('a,button'),group=link?.closest('.news-tabs');
+    if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs,.sp-tabs,.ns-picker,.xp-pick,.nx-modes')&&link!==menu)return;
     let control,node=t;
     if(t.matches('.glass-switch input:enabled'))control=toggle(e,t);
     else if(link===menu&&menu?.classList.contains('thumb-menu'))control=phoneMenu(e,node=menu);
@@ -769,4 +788,80 @@
  window.addEventListener('neway:glasschange',clear);
  window.addEventListener('blur',clear);
  document.addEventListener('pointercancel',clear,{passive:true});
+})();
+
+// Persistent moving selection on study and lab selectors. Use a pseudo-element
+// so existing modules that iterate their exact button children are untouched.
+(()=>{
+ const query='.sp-tabs,.ns-picker,.xp-pick,.nx-modes', reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ const installed=new WeakSet();
+ function init(group){
+   if(installed.has(group))return;installed.add(group);
+   let drag=null,suppress=false;
+   const buttons=()=>[...group.querySelectorAll(':scope > button')].filter(b=>!b.disabled&&b.offsetWidth);
+   const selected=()=>buttons().find(b=>b.getAttribute('aria-pressed')==='true');
+   const spring=newayGlassSpring(([x,y,w,h],v)=>{
+     const stretch=Math.min(.12,Math.hypot(v[0],v[1])*.0001);
+     group.style.setProperty('--selection-transform',`translate3d(${x}px,${y}px,0) scale(${w*(1+stretch)},${h*(1-stretch*.4)})`);
+   },()=>reduce.matches||document.documentElement.dataset.glass==='off');
+   function aim(button,press=false,point=null,instant=false){
+     if(!button)return;
+     const b=button.getBoundingClientRect(),g=group.getBoundingClientRect();
+     const cx=point?Math.max(g.left+b.width/2,Math.min(g.right-b.width/2,point.clientX)):b.left+b.width/2;
+     const cy=point?Math.max(g.top+b.height/2,Math.min(g.bottom-b.height/2,point.clientY)):b.top+b.height/2;
+     group.classList.add('neway-selection');
+     spring([cx-g.left-group.clientLeft-45,cy-g.top-group.clientTop-20,b.width/90*(press?1.10:1),b.height/40*(press?1.12:1)],press,instant);
+   }
+   const refresh=()=>{if(!drag){const b=selected();if(b)aim(b);else group.classList.remove('neway-selection')}};
+   const hit=e=>buttons().find(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+   group.addEventListener('pointerdown',e=>{
+     const b=e.target.closest('button');
+     if(!b||!buttons().includes(b)||!e.isPrimary||e.button!==0)return;
+     suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,b};b.setPointerCapture?.(e.pointerId);aim(b,true);
+   });
+   group.addEventListener('pointermove',e=>{
+     if(drag?.id!==e.pointerId)return;
+     drag.moved ||= Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5;
+     if(drag.moved)aim(hit(e)||drag.b,true,e);
+   });
+   function release(e){
+     if(drag?.id!==e.pointerId)return;
+     const d=drag;drag=null;
+     if(e.type==='pointerup'&&d.moved){const b=hit(e);suppress=true;b?.click();setTimeout(()=>suppress=false,350)}
+     refresh();
+   }
+   for(const name of ['pointerup','pointercancel','lostpointercapture'])group.addEventListener(name,release);
+   group.addEventListener('click',e=>{if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
+   new MutationObserver(refresh).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden']});
+   if(window.ResizeObserver)new ResizeObserver(refresh).observe(group);
+   reduce.addEventListener?.('change',refresh);refresh();
+ }
+ const scan=node=>{if(node.matches?.(query))init(node);node.querySelectorAll?.(query).forEach(init)};
+ scan(document);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
+})();
+
+// Trigger-centered popover motion, shared by appearance and notebook.
+// The panel remains the original node, retaining input/focus and scroll state.
+window.NewayGlassMotion = (() => {
+ const running=new WeakMap(),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ function morph(panel,trigger,closing=false,done=()=>{}){
+   const previous=running.get(panel);previous?.cancel();
+   if(!trigger||!panel.animate||reduce.matches){done();return}
+   const p=panel.getBoundingClientRect(),b=trigger.getBoundingClientRect();
+   if(!p.width||!p.height||!b.width||!b.height){done();return}
+   const x=(b.left+b.width/2)-(p.left+p.width/2),y=(b.top+b.height/2)-(p.top+p.height/2);
+   const sx=b.width/p.width,sy=b.height/p.height;
+   const frames=Array.from({length:25},(_,i)=>{
+     const t=i/24;
+     // Normalized damped spring, slight overshoot on entry; exact endpoints.
+     const f=t===1?1:1-Math.exp(-7*t)*(Math.cos(10*t)+.7*Math.sin(10*t));
+     const q=closing?t*t*(3-2*t):f, a=closing?q:1-q;
+     return {transform:`translate3d(${x*a}px,${y*a}px,0) scale(${1+(sx-1)*a},${1+(sy-1)*a})`,opacity:Math.max(0,Math.min(1,1-a*.99)),offset:t};
+   });
+   panel.dataset.glassMorph=closing?'close':'open';
+   const animation=panel.animate(frames,{duration:closing?270:430,easing:'linear',fill:'both'});
+   running.set(panel,animation);
+   animation.onfinish=()=>{if(running.get(panel)!==animation)return;running.delete(panel);animation.cancel();delete panel.dataset.glassMorph;done()};
+ }
+ return {morph};
 })();
