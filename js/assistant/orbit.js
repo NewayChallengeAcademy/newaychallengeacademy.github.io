@@ -5,12 +5,12 @@
     `
     <button id="orbit-button" type="button" aria-haspopup="dialog" aria-controls="orbit"
             aria-label="Open Orbit Live" title="Open Orbit Live">
-      <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="62" height="62" alt="">
+      <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="62" height="62" alt="">
     </button>
     <dialog id="orbit" aria-labelledby="orbit-name">
       <div class="orbit-panel" id="orbit-panel">
         <aside id="orbit-rail" aria-label="Conversation history" hidden>
-          <div class="orbit-rail-brand"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="34" height="34" alt="">Orbit Live
+          <div class="orbit-rail-brand"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="34" height="34" alt="">Orbit Live
             <button type="button" id="orbit-hide-rail" title="Hide sidebar" aria-label="Hide sidebar"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8v.01M6 11v.01"/></svg></button>
           </div>
           <button type="button" id="orbit-create"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6"/><path d="m10 11 8-8a2.12 2.12 0 1 1 3 3l-8 8-4 1z"/></svg>New chat</button>
@@ -28,7 +28,7 @@
         </aside>
         <header class="orbit-top">
           <button id="orbit-sidebar" type="button" aria-label="Show sidebar" title="Show sidebar" aria-expanded="false" aria-controls="orbit-rail" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M6 8v.01M6 11v.01"/></svg></button>
-          <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="39" height="39" alt="">
+          <img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="39" height="39" alt="">
           <strong id="orbit-name">Orbit Live</strong>
           <button id="orbit-history" type="button" title="Saved chats" aria-label="Saved chats" aria-expanded="false" aria-controls="orbit-saved">
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -198,7 +198,7 @@
         </div>
       </div>
       <section id="orbit-call" hidden aria-label="Live voice call">
-        <img class="orbit-live-mark" src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="38" height="38" alt="Orbit">
+        <img class="orbit-live-mark" src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="38" height="38" alt="Orbit">
         <button id="orbit-cc" type="button" aria-pressed="true" aria-label="Live captions" title="Hide captions">
           <svg viewBox="0 0 28 22" width="25" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="1.5" y="1.5" width="25" height="19" rx="5"/>
@@ -227,7 +227,7 @@
       </section>
       <div id="orbit-sample" hidden>
         <div class="orbit-demo-header">
-          <span id="orbit-sample-title"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="34" height="34" alt="">Voice preview</span>
+          <span id="orbit-sample-title"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="34" height="34" alt="">Voice preview</span>
           <button id="orbit-sample-close" type="button" aria-label="Close preview">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
           </button>
@@ -458,13 +458,14 @@
   const rail=byId("rail"), expand=byId("expand"), filter=byId("filter");
   const wide=()=>window.innerWidth>=820;
   let expanded=false,collapsed=false,swipe;
-  // Measure the actual shortcut, including phone safe areas and the floating dock.
-  // On interruption, start at the current frame instead of the previous endpoint.
+  // Window travel is measured once and handed to the browser compositor.
+  // Keep corners and shadows static so no bitmap needs repainting on every tick.
   const shortcut=byId("button");
-  const motionAllowed=()=>typeof chat.animate==="function" &&
-    !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let motion,contentMotion;
+  const reduceMotion=window.matchMedia("(prefers-reduced-motion: reduce)");
+  const motionAllowed=()=>typeof chat.animate==="function" && !reduceMotion.matches;
+  let motion, motionTimeout, contentMotion, origin=shortcut, readingPosition, warmPending=false;
   function stopMotion(){
+    clearTimeout(motionTimeout);
     motion?.cancel();
     contentMotion?.cancel();
     motion=contentMotion=null;
@@ -472,37 +473,56 @@
   }
   function frameOf(element){
     const box=element.getBoundingClientRect();
-    const style=getComputedStyle(element);
-    // The shortcut's corner is an SVG mask, so its computed CSS radius can be zero.
-    return {box,opacity:element===shortcut?0:Number(style.opacity),
-      borderRadius:element===shortcut?"22.45%":style.borderTopLeftRadius};
+    return {box,opacity:element===chat?Number(getComputedStyle(chat).opacity):0};
+  }
+  function anchorFrame(){
+    const anchor=frameOf(origin);
+    const {width,height,top,bottom,left,right}=anchor.box;
+    return width && height && top<innerHeight && left<innerWidth && right>0 && bottom>0
+      ? anchor : frameOf(shortcut);
+  }
+  // First visits can involve decoding the local reader. Keep that optional
+  // work off the opening animation’s critical path. Voice controls still start
+  // the requested reader immediately if the user taps one during the animation.
+  function warmReader(){
+    if(!warmPending || !chat.open || document.hidden)return;
+    warmPending=false;
+    extras.warmQuick?.();
+  }
+  function finishMotion(){
+    const closing=chat.dataset.motion==="close";
+    stopMotion();
+    if(closing)chat.close();
+    else warmReader();
   }
   function moveOrbit(from,kind){
     const closing=kind==="close";
+    const interrupted=!!motion;
     stopMotion();
     const base=frameOf(chat);
-    const to=closing?frameOf(shortcut):base;
-    if(!base.box.width||!base.box.height||!from.box.width||!to.box.width){
-      if(closing)chat.close();
-      return;
-    }
-    function frame({box,opacity,borderRadius}){
+    const to=closing?anchorFrame():base;
+    chat.dataset.motion=kind;
+    if(!base.box.width||!base.box.height||!from.box.width||!from.box.height||
+       !to.box.width||!to.box.height||!motionAllowed())return finishMotion();
+    const duration=closing?185:kind==="open"?285:245;
+    const timing={duration,fill:"both",easing:closing
+      ? "cubic-bezier(.42,.01,.45,1)"
+      : "cubic-bezier(.19,.82,.26,1.025)"};
+    const frame=({box,opacity})=>{
       const dx=box.left-base.box.left,dy=box.top-base.box.top;
       const sx=box.width/base.box.width,sy=box.height/base.box.height;
-      return {transform:`translate(${dx}px,${dy}px) scale(${sx},${sy})`,opacity,borderRadius};
-    }
-    chat.dataset.motion=kind;
-    const timing={
-      duration:closing?290:kind==="open"?430:310,
-      easing:closing?"cubic-bezier(.45,0,.22,1)":"cubic-bezier(.15,.84,.24,1.08)",
-      fill:"both"
+      return {transform:`translate3d(${dx}px,${dy}px,0) scale(${sx},${sy})`,opacity};
     };
     const frames=[frame(from),frame(to)];
     if(kind!=="resize"){
-      // Keep the window solid until it reaches the icon, then blend only the last bit.
-      frames.splice(1,0,{offset:closing ? 0.78 : 0.22,opacity:closing?from.opacity:1,borderRadius:"32px"});
+      // Resolve the silhouette first. Fade in the lettering as the window opens.
+      frames.splice(1,0,{offset:closing ? .68 : .36,opacity:closing?from.opacity:1});
+      if(!interrupted){
+        const reveal=[{opacity:0},{offset:.23,opacity:0},{opacity:1}];
+        contentMotion=byId("panel").animate(reveal,{...timing,direction:closing?"reverse":"normal"});
+      }
     }else{
-      // Fit the contents to the shorter axis without stretching or clipping controls.
+      // Compensate for aspect-ratio changes when switching to full screen.
       const sx=from.box.width/base.box.width,sy=from.box.height/base.box.height;
       const corrections=Array.from({length:13},(_,i)=>{
         const t=i/12,x=sx+(1-sx)*t,y=sy+(1-sy)*t,scale=Math.min(x,y);
@@ -511,14 +531,20 @@
       contentMotion=byId("panel").animate(corrections,timing);
     }
     const effect=motion=chat.animate(frames,timing);
-    effect.onfinish=()=>{
-      if(motion!==effect)return;
-      stopMotion();
-      if(closing)chat.close();
-    };
+    const finish=()=>{if(motion===effect)finishMotion()};
+    effect.onfinish=finish;
+    // A throttled or suspended compositor may delay its finish callback.
+    // Never leave a visually dismissed dialog blocking the page.
+    motionTimeout=setTimeout(finish,duration+72);
   }
+  reduceMotion.addEventListener?.("change",()=>{if(motion&&reduceMotion.matches)finishMotion()});
   function dismissOrbit(){
     if(!chat.open||chat.dataset.motion==="close")return;
+    warmPending=false;
+    if(!area.hidden && !chat.classList.contains("voice-call")){
+      const atEnd=area.scrollHeight-area.clientHeight-area.scrollTop<6;
+      readingPosition={id:active?.id,last:log.lastElementChild,top:atEnd?null:area.scrollTop};
+    }
     if(!motionAllowed()||chat.classList.contains("voice-call"))return chat.close();
     // Stop audio and pending work immediately, even while the window is shrinking.
     request?.abort();
@@ -526,7 +552,7 @@
     voice.stop();
     moveOrbit(frameOf(chat),"close");
   }
-  chat.addEventListener("close",()=>{if(!chat.open)stopMotion()});
+  chat.addEventListener("close",()=>{if(!chat.open){warmPending=false;stopMotion()}});
   function showRail(visible){
     const on=expanded&&visible;
     rail.hidden=!on;
@@ -667,7 +693,7 @@
     drawRail();
   }
   function showHistory(visible) {
-    preferences(false);
+    if(!byId("preferences").hidden)preferences(false);
     byId("history").setAttribute("aria-expanded", String(visible));
     byId("saved").hidden = !visible;
     byId("controls").hidden = area.hidden = byId("form").closest(".orbit-bottom").hidden = visible;
@@ -829,8 +855,13 @@
       chat.style.removeProperty("bottom");
     }
   }
-  window.visualViewport?.addEventListener("resize", fitKeyboard);
-  window.visualViewport?.addEventListener("scroll", fitKeyboard);
+  let keyboardFrame=0;
+  function scheduleKeyboard(){
+    if(!chat.open||keyboardFrame)return;
+    keyboardFrame=requestAnimationFrame(()=>{keyboardFrame=0;fitKeyboard()});
+  }
+  window.visualViewport?.addEventListener("resize", scheduleKeyboard,{passive:true});
+  window.visualViewport?.addEventListener("scroll", scheduleKeyboard,{passive:true});
   window.openOrbit = (draft = {}, details = {}) => {
     if(typeof window.dispatchEvent==="function")window.dispatchEvent(new Event("neway:stop-welcome"));
     if(voice.live)return;
@@ -839,17 +870,20 @@
       context = {...window.newayStudyContext, level:level.value};
       syncContext();
     }
-    const before=motionAllowed()&&(!chat.open?frameOf(shortcut):chat.dataset.motion==="close"&&frameOf(chat));
+    if(!chat.open){
+      origin=document.activeElement?.closest?.("[data-chat],#sp-ask,#ask-tutor")||shortcut;
+    }
+    const before=motionAllowed()&&(!chat.open?anchorFrame():chat.dataset.motion==="close"&&frameOf(chat));
     if (!chat.open) {
       prepareAccess();
       chat.showModal();
     }
-    extras.warmQuick?.();
+    warmPending=true;
     inspectConnection();
     if(expanded)showRail(wide()&&!collapsed);
     fitKeyboard();
     if (voice.enabled) field.blur();
-    showHistory(false);
+    if (!byId("saved").hidden || !byId("preferences").hidden)showHistory(false);
     if (draft.question) {
       context = {grade: draft.grade, subject: draft.subject, unit: draft.unit, level: draft.level};
       syncContext();
@@ -857,15 +891,26 @@
     }
     if (draft.question) field.focus();
     resize();
-    if (log.childElementCount) scrollToLatest(); else area.scrollTop = 0;
+    // Resume the same reading position unless the conversation changed.
+    const resume=!draft.question && readingPosition?.top!=null &&
+      readingPosition.id===active?.id && readingPosition.last===log.lastElementChild;
+    if(resume)area.scrollTop=readingPosition.top;
+    else if(log.childElementCount)scrollToLatest();
+    else area.scrollTop=0;
+    readingPosition=undefined;
     if(before)moveOrbit(before,"open");
+    else warmReader();
   };
   shortcut.onclick = () => window.openOrbit();
   byId("close").onclick = dismissOrbit;
   // A link to the visual alone. No recognizer, downloads, or synthetic calls.
   // The regular Live controls replace these preview controls before mic setup.
   function previewVoice(){
-    if(location.hash!=="#voice-preview" || chat.open || request)return;
+    if(location.hash!=="#voice-preview" || request)return;
+    if(chat.open){
+      if(chat.dataset.motion==="close")chat.addEventListener("close",previewVoice,{once:true});
+      return;
+    }
     const sample=byId("sample"), call=byId("call"), panel=byId("panel");
     const you=byId("sample-you"), orbit=byId("sample-orbit");
     let timer;

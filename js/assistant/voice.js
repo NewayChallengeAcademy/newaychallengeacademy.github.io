@@ -34,11 +34,26 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   }
   // Feed only amplitude to the display. Browser speech events have no sample
   // levels, so the bars follow speech start/end there without opening another mic.
+  // The audio callback can run faster than the screen. Render the peak once
+  // per display frame, with a short release so quiet syllables remain visible.
+  let meterFrame=0, peak=0, envelope=0, previousTime=0;
+  function renderMeter(time){
+    meterFrame=0;
+    const elapsed=previousTime?Math.max(0,time-previousTime):0;
+    previousTime=time;
+    envelope=Math.max(peak,envelope*Math.exp(-elapsed/84));
+    peak=0;
+    call.style.setProperty("--level",envelope.toFixed(3));
+    if(envelope>.005)meterFrame=requestAnimationFrame(renderMeter);
+  }
   function setLevel(value){
-    const level=Number.isFinite(value)?Math.max(0,Math.min(value,1)):0;
-    call.style.setProperty("--level",level.toFixed(3));
+    if(document.hidden)return;
+    peak=Math.max(peak,Number.isFinite(value)?Math.min(value,1):0);
+    if(!meterFrame)meterFrame=requestAnimationFrame(renderMeter);
   }
   function resetLevel(){
+    if(meterFrame)cancelAnimationFrame(meterFrame);
+    meterFrame=peak=envelope=previousTime=0;
     call.style.removeProperty("--level");
   }
   function state(name){
