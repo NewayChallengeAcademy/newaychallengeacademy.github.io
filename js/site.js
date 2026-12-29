@@ -88,12 +88,26 @@
     '<svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg>';
 
   menu.onclick = () => {
+    if (panel.open) return;
     panel.showModal();
     menu.setAttribute("aria-expanded", "true");
+    window.NewayGlassMotion?.morph(panel, menu);
   };
-  panel.querySelector("button").onclick = () => panel.close();
+  function dismissMenu() {
+    if (!panel.open || panel.dataset.glassMorph === "close") return;
+    if (window.NewayGlassMotion) window.NewayGlassMotion.morph(panel, menu, true, () => panel.close());
+    else panel.close();
+  }
+  panel.querySelector("button").onclick = dismissMenu;
+  panel.addEventListener("cancel", event => {
+    event.preventDefault();
+    dismissMenu();
+  });
   panel.onclick = (event) => {
-    if (event.target === panel && event.clientX < panel.getBoundingClientRect().left) panel.close();
+    if (event.target === panel) {
+      const box = panel.getBoundingClientRect();
+      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismissMenu();
+    }
     if (event.target.closest("a")) panel.close();
   };
   panel.onclose = () => menu.setAttribute("aria-expanded", "false");
@@ -115,7 +129,7 @@
     greeting.setAttribute("aria-labelledby", "school-greeting-title");
     greeting.innerHTML = `
       <button class="dismiss" type="button" aria-label="Close welcome">×</button>
-      <div class="welcome-art" aria-hidden="true"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit7" width="82" height="82" alt=""></div>
+      <div class="welcome-art" aria-hidden="true"><img src="${window.newayAssetPrefix}images/orbit.svg?v=orbit21" width="82" height="82" alt=""></div>
       <h2 id="school-greeting-title">Welcome to <span>Neway Challenge Academy</span> Website</h2>
       <div class="welcome-actions">
         <button class="button" type="button" autofocus>Enter website</button>

@@ -97,7 +97,7 @@
     storage.write("neway-study-space", { book: book.id });
     if (unit) storage.write("neway-study-unit:" + book.id, unit.id);
     try { history.replaceState(null, "", toUrl(mode)); } catch {}
-    for (const tab of document.querySelectorAll("[data-mode]"))
+    for (const tab of document.querySelectorAll(".sp-tabs button[data-mode]"))
       tab.setAttribute("aria-pressed", String(tab.dataset.mode === mode));
     for (const id of ["cards", "summary", "info", "exam", "explore", "studio"]) $(id).hidden = true;
     const notes = document.getElementById("study-notes");
@@ -345,7 +345,7 @@
   $("grade").onchange = () => { clearLab(); gradeChanged(); show(mode); };
   $("book").onchange = () => { clearLab(); bookChanged(); show(mode); };
   $("unit").onchange = () => show(mode);
-  for (const tab of document.querySelectorAll("[data-mode]"))
+  for (const tab of document.querySelectorAll(".sp-tabs button[data-mode]"))
     tab.onclick = () => { if (mode !== tab.dataset.mode) show(tab.dataset.mode); };
   window.addEventListener("hashchange", () => {
     if ((modes.includes(location.hash.slice(1)) || ["#gravity","#circle-tool"].includes(location.hash)) && mode !== activeMode()) show(activeMode());
