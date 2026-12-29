@@ -1,14 +1,47 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1254 1254" fill="none">
-  <title>Orbit</title>
+  <title>Neway Orbit</title>
   <defs>
-    <linearGradient id="o" x1="0.27" y1="0" x2="0.77" y2="1">
-      <stop stop-color="#345ded"/><stop offset=".65" stop-color="#2246c3"/><stop offset="1" stop-color="#1938a2"/>
+    <linearGradient id="sapphire" x1=".24" y1="0" x2=".75" y2="1">
+      <stop stop-color="#59cbff" stop-opacity=".86"/>
+      <stop offset=".35" stop-color="#196ff3" stop-opacity=".89"/>
+      <stop offset=".72" stop-color="#253cc7" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#4936bf" stop-opacity=".84"/>
     </linearGradient>
+    <linearGradient id="lip" x1=".13" y1=".06" x2=".73" y2=".96">
+      <stop stop-color="#fff"/>
+      <stop offset=".25" stop-color="#c2ebff" stop-opacity=".52"/>
+      <stop offset=".61" stop-color="#ccd9ff" stop-opacity=".12"/>
+      <stop offset=".93" stop-color="#e8ffff" stop-opacity=".89"/>
+      <stop offset="1" stop-color="#bfbaff" stop-opacity=".5"/>
+    </linearGradient>
+    <radialGradient id="caustic" cx=".38" cy="1" r=".64">
+      <stop stop-color="#69ffff" stop-opacity=".83"/>
+      <stop offset=".56" stop-color="#52a3ff" stop-opacity=".21"/>
+      <stop offset="1" stop-color="#58cdff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pearl" x1=".23" y1=".02" x2=".72" y2=".94">
+      <stop stop-color="#fff" stop-opacity=".98"/>
+      <stop offset=".37" stop-color="#dbf7ff" stop-opacity=".74"/>
+      <stop offset=".54" stop-color="#fff" stop-opacity=".94"/>
+      <stop offset=".79" stop-color="#eef5ff" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".96"/>
+    </linearGradient>
+    <linearGradient id="gleam" x1=".4" y1="0" x2=".6" y2="1">
+      <stop stop-color="#fff" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#e7ffff" stop-opacity="0"/>
+    </linearGradient>
+    <g id="symbol" stroke-linejoin="round">
+      <path d="M321 798C264 746 232 678 235 600C242 410 411 242 627 242C796 242 926 358 940 490C881 406 793 357 686 357C496 357 307 575 360 788Q341 794 321 798Z"/>
+      <path d="M883 347C1111 324 1128 468 946 609C814 713 552 817 361 869C175 918 150 828 242 731C175 874 395 837 665 697C953 548 1088 390 883 347Z"/>
+      <path d="M332 904Q368 897 405 884C550 1005 772 926 845 722Q931 670 998 604C1043 836 840 1034 615 1034C504 1034 403 992 332 904Z"/>
+    </g>
   </defs>
-  <circle cx="627" cy="627" r="627" fill="url(#o)"/>
-  <g fill="#fff" transform="translate(627 628) scale(1.036) translate(-627 -637)">
-    <path d="M321 798C264 746 232 678 235 600C242 410 411 242 627 242C796 242 926 358 940 490C881 406 793 357 686 357C496 357 307 575 360 788Q341 794 321 798Z"/>
-    <path d="M883 347C1111 324 1128 468 946 609C814 713 552 817 361 869C175 918 150 828 242 731C175 874 395 837 665 697C953 548 1088 390 883 347Z"/>
-    <path d="M332 904Q368 897 405 884C550 1005 772 926 845 722Q931 670 998 604C1043 836 840 1034 615 1034C504 1034 403 992 332 904Z"/>
+  <circle cx="627" cy="627" r="615" fill="url(#sapphire)" stroke="url(#lip)" stroke-width="20"/>
+  <circle cx="627" cy="627" r="593" fill="url(#caustic)"/>
+  <path d="M96 430C246 15 792 -83 1081 288C807 183 477 623 96 430Z" fill="url(#gleam)" opacity=".77"/>
+  <g transform="translate(627 628) scale(1.045) translate(-627 -637)">
+    <use href="#symbol" y="21" fill="#081669" opacity=".32"/>
+    <use href="#symbol" fill="url(#pearl)" stroke="url(#lip)" stroke-width="12"/>
   </g>
+  <path d="M217 240Q408 33 677 53M1030 1036Q898 1174 669 1203" stroke="url(#lip)" stroke-width="18" stroke-linecap="round" opacity=".93"/>
 </svg>
