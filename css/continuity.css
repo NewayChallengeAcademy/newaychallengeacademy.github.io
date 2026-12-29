@@ -489,3 +489,129 @@
 @media(prefers-reduced-motion:no-preference){:root[data-glass=on] body::after{animation:neway-ambient 25s ease-in-out infinite alternate}@keyframes neway-ambient{to{transform:translate3d(3%,-2%,0) scale(1.05)}}}
 @media(prefers-reduced-motion:reduce){:root .glass-switch>span {transition:none}}
 @media(forced-colors:active),(prefers-reduced-transparency:reduce){:root body .neway-selection::before{background:Canvas;outline:1px solid CanvasText}:root body .neway-selection>button[aria-pressed=true]{outline:2px solid Highlight}:root body::after{display:none!important}}
+
+/* Waterglass 20 — neutral ink, almost clear material, velocity-lit edges.
+   The outlines and reflection remain visible without opaque icon tiles. */
+:root {
+ --water-ink:#17191c;
+ --water-rail:rgba(255,255,255,.15);
+ --water-lens:rgba(255,255,255,.07);
+ --water-edge:rgba(70,79,89,.25);
+ --water-bright:rgba(255,255,255,.98);
+ --water-dark:rgba(36,47,60,.24);
+ --water-panel:rgba(247,250,253,.62);
+}
+:root[data-theme=dark] {
+ --water-ink:#fafafa;
+ --water-rail:rgba(14,18,25,.20);
+ --water-lens:rgba(255,255,255,.055);
+ --water-edge:rgba(255,255,255,.27);
+ --water-bright:rgba(255,255,255,.83);
+ --water-dark:rgba(0,0,0,.58);
+ --water-panel:rgba(19,24,32,.69);
+}
+:root body :is(.pocket-tabs,.school-tabs):not(dialog *)>a,
+:root body :is(.pocket-tabs,.school-tabs):not(dialog *)>a:is(:hover,:focus-visible,:active,[aria-current]),
+:root body .pocket-tabs>.thumb-menu:is(#menu,#navOpen),
+:root body :is(.pocket-tabs,.school-tabs) svg {
+ color:var(--water-ink)!important;
+}
+:root body :is(.pocket-tabs,.school-tabs) :is(a,button) svg,
+:root[data-glass=on] body .pocket-tabs>.thumb-menu:is(#menu,#navOpen) svg {
+ background:transparent!important;box-shadow:none!important;filter:none!important;
+ color:var(--water-ink)!important;stroke:currentColor!important;fill:none!important;border-radius:0;
+ padding:0;width:24px;height:24px;stroke-width:1.85;
+}
+:root body :is(#menu,#navOpen)>svg {
+ display:block;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;
+ width:23px;height:23px;pointer-events:none;
+}
+:root[data-glass=on] body :is(.school-tabs,.pocket-tabs,.sp-tabs,.ns-picker,.xp-pick,.nx-modes,#theme-dock .th-mode-rail) {
+ background:var(--water-rail);
+ border:1px solid var(--water-edge);
+ box-shadow:inset 0 1px .5px var(--water-bright),inset 0 -1px .6px var(--water-dark),0 8px 20px -9px #0005;
+ -webkit-backdrop-filter:blur(7px) saturate(125%);backdrop-filter:blur(7px) saturate(125%);
+}
+:root[data-glass=on] body :is(.school-tabs,.pocket-tabs) .nav-lens,
+:root[data-glass=on] body .neway-selection::before {
+ background:
+   radial-gradient(ellipse 28% 90% at var(--water-glint,50%) 100%,rgb(255 255 255 / calc(.12 + var(--water-energy,0)*.32)),transparent 90%),
+   linear-gradient(var(--water-angle,32deg),transparent 18%,rgb(255 255 255 / calc(.055 + var(--water-energy,0)*.15)) 49%,transparent 78%),
+   var(--water-lens);
+ border:.7px solid var(--water-edge);
+ box-shadow:inset 0 1.3px 1.2px var(--water-bright),inset 0 -1.5px 2px var(--water-dark),inset 1.5px 0 2px var(--water-edge),inset -1px 0 2px var(--water-edge),0 3px 6px #0002;
+ border-radius:999px;
+}
+:root[data-glass=on] body .neway-selection::before {
+ background:
+  radial-gradient(ellipse 32% 95% at var(--water-glint,50%) 100%,rgb(255 255 255 / calc(.12 + var(--water-energy,0)*.32)),transparent 90%),
+  linear-gradient(var(--water-angle,32deg),transparent 20%,rgb(255 255 255 / calc(.06 + var(--water-energy,0)*.17)) 50%,transparent 78%),var(--water-lens);
+}
+:root[data-glass=on] body :is(.school-tabs,.pocket-tabs) .nav-lens{
+ -webkit-backdrop-filter:saturate(132%);backdrop-filter:saturate(132%);
+}
+:root[data-glass=on] body :is(.school-tabs,.pocket-tabs) .nav-lens::before {
+ content:"";position:absolute;inset:0;border-radius:inherit;padding:1.2px;pointer-events:none;
+ background:conic-gradient(from var(--water-angle,32deg),transparent 7%,var(--water-bright) 20%,transparent 39%,var(--water-dark) 49%,var(--water-bright) 64%,transparent 83%,var(--water-dark) 97%);
+ -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+ -webkit-mask-composite:xor;mask-composite:exclude;
+}
+:root[data-glass=on] body :is(.school-tabs,.pocket-tabs) .nav-lens::after {
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:radial-gradient(ellipse 24% 77% at var(--water-glint,50%) 92%,#fffc,transparent 82%),
+ radial-gradient(ellipse 44% 16% at 32% 2%,#fffc,transparent 90%);
+ opacity:var(--water-energy,0);box-shadow:none;
+}
+:root[data-glass=on] body .pocket-tabs .nav-lens.flowing {
+ -webkit-backdrop-filter:var(--bend-pocket,blur(0px)) saturate(145%);backdrop-filter:var(--bend-pocket,blur(0px)) saturate(145%);
+}
+:root[data-glass=on] body .school-tabs .nav-lens.flowing {
+ -webkit-backdrop-filter:var(--bend-tab,blur(0px)) saturate(145%);backdrop-filter:var(--bend-tab,blur(0px)) saturate(145%);
+}
+:root[data-glass=on] body .pocket-tabs::before {
+ background:linear-gradient(152deg,var(--water-bright),transparent 37%,var(--water-dark) 52%,transparent 69%,var(--water-bright));
+}
+:root[data-glass=on] body .pocket-tabs>.thumb-menu:is(#menu,#navOpen):is(:active,.menu-press) {
+ background:var(--water-lens);box-shadow:inset 0 1px 1px var(--water-bright),inset 0 -1px 1px var(--water-dark),0 2px 5px #0002;
+ transform:scale(1.08);transition:transform .26s cubic-bezier(.2,.8,.2,1.3);
+}
+:root body .sp-tabs button svg {color:var(--water-ink)!important;filter:none!important}
+:root[data-glass=on] body #theme-dock .th-panel {
+ background:var(--water-panel);border-color:var(--water-edge);
+ -webkit-backdrop-filter:blur(13px) saturate(125%);backdrop-filter:blur(13px) saturate(125%);
+}
+:root body #theme-dock .th-mode-rail {
+ position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:2px;padding:5px;margin:0 1px 8px;min-height:72px;border-radius:999px;
+ border:1px solid var(--water-edge);background:var(--rail);color:var(--water-ink);
+}
+:root body #theme-dock .th-mode-rail .th-choice {
+ width:100%;height:62px;min-height:62px;position:relative;z-index:1;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:4px;
+ border-radius:999px;font-size:12px;color:var(--water-ink)!important;
+ touch-action:none;user-select:none;
+}
+:root body #theme-dock .th-mode-rail .th-choice svg:first-child {width:24px;height:24px;stroke-width:1.8}
+:root body #theme-dock .th-mode-rail .th-choice svg:last-child {display:none}
+:root body #theme-dock .th-mode-rail[data-mode=light] [data-mode=light],
+:root body #theme-dock .th-mode-rail[data-mode=dark] [data-mode=dark]{font-weight:850}
+:root body #theme-dock .th-mode-rail:not(.neway-selection)[data-mode=light] [data-mode=light],
+:root body #theme-dock .th-mode-rail:not(.neway-selection)[data-mode=dark] [data-mode=dark]{background:var(--lens)}
+:root[data-glass=on] body #theme-dock .th-trigger .th-badge {
+ color:var(--water-ink);background:transparent;box-shadow:none;
+}
+@media(max-width:839px) {
+ :root{--study-safe:calc(120px + env(safe-area-inset-bottom,0px))}
+ :root body .pocket-tabs{height:84px;padding:8px 6px;border-radius:44px}
+ :root body .pocket-tabs>a,:root body .pocket-tabs>.thumb-menu:is(#menu,#navOpen){height:66px;min-height:66px;gap:5px;border-radius:36px;font-weight:570}
+ :root body .pocket-tabs .nav-lens{height:66px;border-radius:36px}
+}
+@media(max-width:389px){:root body .pocket-tabs{padding-inline:3px}}
+@media(prefers-reduced-motion:reduce){
+ :root body .pocket-tabs>.thumb-menu:is(#menu,#navOpen):is(:active,.menu-press){transform:none;transition:none}
+}
+@media(forced-colors:active),(prefers-reduced-transparency:reduce){
+ :root body :is(.school-tabs,.pocket-tabs) .nav-lens::before,
+ :root body :is(.school-tabs,.pocket-tabs) .nav-lens::after{display:none}
+ :root body #theme-dock .th-mode-rail{border:1px solid currentColor}
+}
