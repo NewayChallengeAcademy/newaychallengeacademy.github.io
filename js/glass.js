@@ -1,73 +1,99 @@
-// Neway glass motion: overdamped tracking, lively release, no perpetual RAF.
-const newayGlassSpring = (render, reduced) => {
+// Solve the damped oscillator in elapsed seconds. Identical trajectories at
+// 60, 90 or 120 Hz, with only the browser choosing when to draw a frame.
+const newayGlassSpring = (render, reduced, modeSwitch=false) => {
   let value, target, velocity, frame=0, last=0, held=false;
-  const settle=()=>{if(frame)cancelAnimationFrame(frame);frame=0;value=target.slice();velocity=target.map(()=>0);render(value,velocity,held)};
+  function settle(){
+    cancelAnimationFrame(frame); frame=0;
+    value=target.slice(); velocity=target.map(()=>0);
+    render(value,velocity,held);
+  }
   function tick(now){
-    const dt=Math.min(.032,Math.max(.001,(now-last)/1000));last=now;
+    const dt=Math.max(0,(now-last)/1000);
+    if(dt>.12 || reduced())return settle();
+    last=now;
     let moving=false;
     for(let i=0;i<value.length;i++){
-      velocity[i]+=( (target[i]-value[i])*(held?420:320)-velocity[i]*(held?38:27))*dt;
-      value[i]+=velocity[i]*dt;
-      if(Math.abs(target[i]-value[i])>.025||Math.abs(velocity[i])>.08)moving=true;
+      const translation=i<2;
+      const decay=held&&translation?68:modeSwitch&&translation?15:21;
+      const frequency=held&&translation?18:modeSwitch&&translation?10:translation?17:21;
+      const e=Math.exp(-decay*dt), c=Math.cos(frequency*dt), s=Math.sin(frequency*dt)/frequency;
+      const x=value[i]-target[i], v=velocity[i];
+      value[i]=target[i]+e*(x*c+(v+decay*x)*s);
+      velocity[i]=e*(v*c-(decay*v+(frequency*frequency+decay*decay)*x)*s);
+      const tolerance=translation ? .08 : .001;
+      if(Math.abs(target[i]-value[i])>tolerance||Math.abs(velocity[i])>tolerance*20)moving=true;
     }
+    if(!moving)return settle();
     render(value,velocity,held);
-    if(moving)frame=requestAnimationFrame(tick);else settle();
+    frame=requestAnimationFrame(tick);
   }
   return (next,press=false,instant=false)=>{
-    held=press; target=next;
-    if(!value||instant||reduced()){settle();return}
+    held=press;target=next;
+    if(!value||instant||reduced())return settle();
     if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
   };
 };
-// Drive the optical highlight and asymmetric stretch from the actual spring
-// velocity. No looping shimmer: the drop becomes quiet when it settles.
-function newayWaterOptics(element, velocity, held) {
-  const speed=Math.min(1,Math.hypot(velocity[0],velocity[1])/480);
-  const direction=Math.max(-1,Math.min(1,velocity[0]/360));
-  const energy=Math.max(speed,held?.38:0);
-  element.style.setProperty('--water-angle', (32+direction*76)+'deg');
-  element.style.setProperty('--water-glint', (50+direction*38)+'%');
-  element.style.setProperty('--water-energy', energy.toFixed(3));
-  element.style.setProperty('--water-lean', (direction*5)+'deg');
-  return {stretch:speed*.21,direction};
+
+// The camera-facing highlight travels independently of the glass. Only
+// the lens and the reflection move. No gradient redraw on each pointer event.
+function newayLens(element){
+  const glint=document.createElement('i');
+  glint.setAttribute('aria-hidden','true');
+  element.append(glint);
+  return ([x,y,sx,sy],v,held)=>{
+    const speed=Math.min(1,Math.hypot(v[0],v[1])/920);
+    const direction=Math.tanh(v[0]/780);
+    element.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+sx*(1+.105*speed)+','+sy*(1-.047*speed)+')';
+    glint.style.transform='translate3d('+(-direction*47)+'%,0,0) rotate('+(-19+direction*16)+'deg)';
+    glint.style.opacity=String(Math.min(1,(held ? .54 : .1)+speed*.7));
+  };
 }
-// Desktop and touch navigation share the same destinations and motion.
+
+// The three most-used paths are direct. The original menu keeps the full
+// navigation, including the school pages, stories and its hold gesture.
 (() => {
   'use strict';
   const nav=document.querySelector('.school-tabs'),menu=document.querySelector('#menu,#navOpen');
   if(!nav||!menu)return;
-  if(!menu.querySelector('svg')){
-    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-    const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d','M4 6h16M4 12h16M4 18h16');icon.append(path);
-    menu.replaceChildren(icon);
-  }
-  const mobile=matchMedia('(max-width:839px)'), motion=matchMedia('(prefers-reduced-motion:no-preference)');
+  const mobile=matchMedia('(max-width:839px)'), reduce=matchMedia('(prefers-reduced-motion:reduce)');
   const original=[...nav.querySelectorAll('a')];
-  const key='neway.tab-transition';
+  const current=original.findIndex(a=>a.hasAttribute('aria-current'));
+  const key='neway.tab-transition', slots=[0,3,4];
   const icons=[
-    'M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z',
-    'M2 9 12 3l10 6H2ZM5 12v6m5-6v6m4-6v6m5-6v6M3 21h18',
-    'M4 5h16v16H4zM8 3v4m8-4v4M4 10h16m-12 4h2m4 0h2m-8 3h2',
-    'M12 6Q7 2 2 5v15q5-3 10 1 5-4 10-1V5q-5-3-10 1v15',
-    'M9 3h6m-5 0v6L4 19q-1 2 1 2h14q2 0 1-2L14 9V3M7 14h10',
-    'M4 4h16v16H4zM10 8l6 4-6 4z'
+    ['Home','M2 10.7 10.5 3.3Q12 2 13.5 3.3L22 10.7M4.3 9v10q0 2 2 2h3.4v-6q0-1 1-1h2.6q1 0 1 1v6h3.4q2 0 2-2V9'],
+    ['Library','M12 6C9 3.8 5.8 3.6 2 4.7v14.2c3.8-1 7-.7 10 1.6 3-2.3 6.2-2.6 10-1.6V4.7C18.2 3.6 15 3.8 12 6Zm0 0v14.5'],
+    ['Study','M8.5 2.8h7m-5.8.1v6.2L3.6 18.3q-1.3 2.8 1.9 2.8h13q3.2 0 1.9-2.8l-6.1-9.2V2.9M6.5 14q2.6-1.4 5.5 0t5.5 0'],
+    ['Menu','M3.5 5.5h17M3.5 12h17M3.5 18.5h17']
   ];
-  const labels=['Home','School','Life','Library','Study','Stories'];
-  const dock=document.createElement('nav');
-  dock.className='pocket-tabs';
-  dock.setAttribute('aria-label','Main navigation');
-  for(const [i,old] of original.entries()){
-    const item=old.cloneNode(false);
-    item.setAttribute('aria-label',old.textContent.trim());
-    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
-    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
-    const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d',icons[i]);
-    icon.append(path);
-    const caption=document.createElement('span');caption.textContent=labels[i];
-    item.append(icon,caption);dock.append(item);
+  function symbol(d){
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    path.setAttribute('d',d);svg.append(path);return svg;
   }
+  const dock=document.createElement('nav');
+  dock.className='pocket-tabs';dock.setAttribute('aria-label','Main navigation');
+  const compact=slots.map((index,i)=>{
+    const old=original[index], item=old.cloneNode(false);
+    item.setAttribute('aria-label',old.textContent.trim());
+    const caption=document.createElement('span');caption.textContent=icons[i][0];
+    item.append(symbol(icons[i][1]),caption);dock.append(item);
+    return item;
+  });
+  menu.replaceChildren(symbol(icons[3][1]));
+  const mapped=index=>compact[slots.indexOf(index)]||menu;
+  if(current>=0&&mapped(current)===menu)menu.classList.add('current-section');
   document.body.append(dock);
+  if(document.body.classList.contains('index-body')){
+    let pastHero=false;
+    const updateEdge=()=>{
+      const next=mobile.matches&&window.scrollY>90;
+      if(next===pastHero)return;
+      document.body.classList.toggle('past-hero',next);pastHero=next;
+    };
+    window.addEventListener('scroll',updateEdge,{passive:true});
+    mobile.addEventListener?.('change',updateEdge);updateEdge();
+  }
   const anchor=document.createComment('menu position');
   menu.before(anchor);
   const mount=()=>{
@@ -81,7 +107,7 @@ function newayWaterOptics(element, velocity, held) {
     hint.textContent='Hold text or a button to magnify it.';
     panel.querySelector('.drawer-heading,div')?.after(hint);
     menu.setAttribute('aria-controls',panel.id);menu.setAttribute('aria-haspopup','dialog');
-    panel.addEventListener('click',e=>{
+    if(panel.id==='side')panel.addEventListener('click',e=>{
       if(e.target!==panel)return;
       const r=panel.getBoundingClientRect();
       if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close();
@@ -93,75 +119,90 @@ function newayWaterOptics(element, velocity, held) {
     if(p&&Date.now()-p.at<5500&&original[p.to]?.hasAttribute('aria-current'))previous=p.from;
   }catch{}
   for(const rail of [nav,dock]){
-    const links=[...rail.querySelectorAll('a')],selected=links.find(a=>a.hasAttribute('aria-current'));
+    const pocket=rail===dock,links=pocket?[...compact,menu]:original;
+    const selected=pocket?mapped(current):original[current];
     if(!selected)continue;
     const lens=document.createElement('span');
     lens.className='nav-lens';lens.setAttribute('aria-hidden','true');rail.prepend(lens);
-    let active,signature;
-    const spring=newayGlassSpring(([x,y,sx,sy],v,held)=>{
-      const {stretch,direction}=newayWaterOptics(lens,v,held);
-      lens.style.transform=`translate3d(${x}px,${y}px,0) scale(${sx*(1+stretch)},${sy*(1-stretch*.34)}) skewX(${direction*5}deg)`;
-      lens.classList.toggle('flowing',held||stretch>.015);
-    },()=>!motion.matches||document.documentElement.dataset.glass==='off');
-    function place(item,flow=false,press=false,pointer){
-      if(!item?.offsetWidth||!lens.offsetWidth)return;
-      const box=item.getBoundingClientRect(),area=rail.getBoundingClientRect();
-      const center=pointer==null?box.x+box.width/2:Math.max(area.left+box.width/2,Math.min(area.right-box.width/2,pointer));
-      const x=center-area.x-rail.clientLeft-lens.offsetWidth/2;
-      const y=box.y-area.y-rail.clientTop+box.height/2-lens.offsetHeight/2;
-      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.14:1);
-      const sy=box.height/lens.offsetHeight*(press?1.18:1);
-      const next=[x,y,sx,sy],sig=next.join(',')+press;
-      if(signature===sig&&item===active)return;
-      active=item;signature=sig;rail.classList.add('has-lens');
-      spring(next,press,!flow);
+    const spring=newayGlassSpring(newayLens(lens),()=>reduce.matches||document.documentElement.dataset.glass==='off');
+    let finger,geometry,active,dragged=false;
+    function measure(){
+      if(pocket!==mobile.matches||rail.closest('dialog')||!lens.offsetWidth){geometry=null;return}
+      const box=rail.getBoundingClientRect();
+      const left=box.left+rail.clientLeft,top=box.top+rail.clientTop;
+      const items=links.map(item=>item.getBoundingClientRect());
+      geometry={left,top,items,w:lens.offsetWidth,h:lens.offsetHeight};
     }
-    if(previous!=null&&links[previous]!==selected)place(links[previous]);
+    function place(item,flow=false,press=false,pointer){
+      if(!geometry||!item)return;
+      const {items,left,top,w,h}=geometry,box=items[links.indexOf(item)];
+      if(!box?.width)return;
+      const center=pointer==null?box.left+box.width/2:Math.max(items[0].left+box.width/2,Math.min(items[items.length-1].right-box.width/2,pointer));
+      const x=center-left-w/2,y=box.top-top+(box.height-h)/2;
+      const sx=box.width/w*(press?1.115:1),sy=box.height/h*(press?1.145:1);
+      active=item;
+      spring([x,y,sx,sy],press,!flow);
+    }
+    measure();
+    rail.classList.add('has-lens');
+    if(previous!=null)place(pocket?mapped(previous):original[previous]);
     place(selected,true);
-    let finger;
-    const under=e=>links.find(link=>{const r=link.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top-15&&e.clientY<=r.bottom+15});
+    function under(e){
+      if(!geometry)return;
+      const i=geometry.items.findIndex(r=>e.clientX>=r.left&&e.clientX<r.right&&e.clientY>=r.top-18&&e.clientY<=r.bottom+18);
+      return links[i];
+    }
+    rail.addEventListener('dragstart',e=>{if(finger)e.preventDefault()});
     rail.addEventListener('pointerdown',e=>{
-      const a=e.target.closest('a');
-      if(!a||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||rail.closest('dialog'))return;
+      const a=e.target.closest('a,button');
+      if(!links.includes(a)||!e.isPrimary||e.button!==0||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey||rail.closest('dialog'))return;
+      measure();if(!geometry)return;
       finger={id:e.pointerId,x:e.clientX,link:a,drag:false};
       a.setPointerCapture?.(e.pointerId);place(a,true,true);
     });
     rail.addEventListener('pointermove',e=>{
       if(!finger||e.pointerId!==finger.id)return;
-      if(Math.abs(e.clientX-finger.x)>6)finger.drag=true;
-      const a=under(e);if(a)place(a,true,true,e.clientX);
-    });
+      if(finger.link===menu&&!finger.drag){
+        if(!menu.classList.contains('scrub-menu')&&
+           (document.documentElement.dataset.glass!=='off'||e.clientX>finger.x-12))return;
+      }
+      if(Math.abs(e.clientX-finger.x)>5)finger.drag=true;
+      if(finger.drag)place(under(e)||active,true,true,e.clientX);
+    },{passive:true});
     const release=e=>{
       if(!finger||e.pointerId!==finger.id)return;
       const f=finger;finger=null;
       const dest=e.type==='pointerup'?under(e):null;
       place(dest||selected,true);
+      if(f.link===menu&&!f.drag){if(!panel?.open)place(selected,true);return}
       if(e.type==='pointerup'&&(f.drag||!dest)){
         const stop=event=>{if(event.detail){event.preventDefault();event.stopImmediatePropagation();clean()}};
         const clean=()=>{rail.removeEventListener('click',stop,true);rail.removeEventListener('pointerdown',clean,true)};
-        rail.addEventListener('click',stop,true);rail.addEventListener('pointerdown',clean,true);setTimeout(clean,410);
-        dest?.click();
+        rail.addEventListener('click',stop,true);rail.addEventListener('pointerdown',clean,true);setTimeout(clean,400);
+        dragged=true;dest?.click();dragged=false;
       }
     };
     for(const name of ['pointerup','pointercancel','lostpointercapture'])rail.addEventListener(name,release);
     rail.addEventListener('click',e=>{
       const a=e.target.closest('a');
-      if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-      try{sessionStorage.setItem(key,JSON.stringify({from:links.indexOf(selected),to:links.indexOf(a),at:Date.now()}))}catch{}
+      if(!a||dragged||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+      const to=pocket?slots[compact.indexOf(a)]:original.indexOf(a);
+      try{sessionStorage.setItem(key,JSON.stringify({from:current,to,at:Date.now()}))}catch{}
     });
     function enter(e){
-      const a=e.target.closest('a');
-      if(!finger&&a&&!rail.closest('dialog')&&e.pointerType!=='touch')place(a,true);
+      const a=e.target.closest('a,button');
+      if(!finger&&links.includes(a)&&!rail.closest('dialog')&&e.pointerType!=='touch')place(a,true);
     }
-    if(rail===nav)rail.addEventListener('pointerover',enter);
+    if(!pocket)rail.addEventListener('pointerover',enter);
     rail.addEventListener('focusin',enter);
     rail.addEventListener('pointerleave',()=>{if(!finger)place(selected,true)});
     rail.addEventListener('focusout',e=>{if(!finger&&!rail.contains(e.relatedTarget))place(selected,true)});
-    const measure=()=>{if(!finger)place(active||selected)};
-    if(window.ResizeObserver)new ResizeObserver(measure).observe(rail);
-    window.addEventListener('resize',measure,{passive:true});
-    window.addEventListener('pageshow',e=>{if(e.persisted)place(selected)});
-    motion.addEventListener?.('change',()=>{signature=null;place(selected,false)});
+    const reset=()=>{measure();place(selected)};
+    if(window.ResizeObserver)new ResizeObserver(()=>{if(!finger){measure();place(active||selected,true)}}).observe(rail);
+    if(pocket)panel?.addEventListener('close',()=>place(selected,true));
+    window.addEventListener('resize',reset,{passive:true});
+    window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
+    reduce.addEventListener?.('change',reset);
   }
 })();
 // Red and green store the horizontal and vertical sample offsets. The flat
@@ -192,7 +233,9 @@ function newayWaterOptics(element, velocity, held) {
         const x=(i+.5)*.5-w*.5;
         const dx=x-Math.max(-span,Math.min(span,x));
         const u2=Math.min(1,(dx*dx+y*y)/(R*R));
-        const edge=u2*u2*u2;
+        // The normal grows rapidly at the boundary. Keep interior samples
+        // almost stationary, with a tight, curved return at the outer lip.
+        const edge=u2*u2*u2*(1.55-.55*u2);
         const lateral=tag==='slide'?Math.pow(Math.abs(dx/R),2.8):1;
         // The field is continuous around the semicircular ends. The
         // vertical component wraps a horizontal line up both side walls.
@@ -212,7 +255,7 @@ function newayWaterOptics(element, velocity, held) {
     };
     resize(w,h);
     add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'slope',scale:2*reach,xChannelSelector:'R',yChannelSelector:'G'});
-    if(['press','slide','switch'].includes(tag))add(filter,'feGaussianBlur',{stdDeviation:tag==='switch'?.42:.32});
+
     document.documentElement.style.setProperty(prop,'url("#'+id+'")');
     return resize;
   }
@@ -229,17 +272,25 @@ function newayWaterOptics(element, velocity, held) {
     }
     const nav=document.querySelector('.school-tabs .nav-lens');
     if(nav){
-      const fit=glass('tab','--bend-tab',98,40,.027,.18,.67);
+      const fit=glass('tab','--bend-tab',90,40,.012,.43,.56);
       const update=()=>{if(nav.offsetWidth)fit?.(nav.offsetWidth,nav.offsetHeight)};
       update();
       if(window.ResizeObserver)new ResizeObserver(update).observe(nav);
     }
-    glass('pocket','--bend-pocket',54,50,.018,.12,.36);
+    const pocket=document.querySelector('.pocket-tabs');
+    if(pocket){
+      glass('pocket','--bend-pocket',86,68,.015,.46,.52);
+      const bar=glass('bar','--bend-bar',352,86,0,.23,.26);
+      const update=()=>{if(pocket.offsetWidth)bar?.(pocket.offsetWidth,pocket.offsetHeight)};
+      update();
+      if(window.ResizeObserver)new ResizeObserver(update).observe(pocket);
+    }
+    glass('mode','--bend-mode',116,76,.012,.36,.48);
     glass('slide','--bend-slide',54,35,.015,.18,1.75);
     glass('switch','--bend-switch',66,42,-.04,.13,.13);
     const fitPress=glass('press','--bend-press',132,54,.025,.18,.71);
     document.addEventListener('glass-size',e=>fitPress?.(e.detail.w,e.detail.h));
-  }catch{} // Simple frosted controls still work if a browser blocks canvas.
+  }catch{} // Simple rim highlights still work if a browser blocks canvas.
 })();
 
 // One overlay per active gesture. Native inputs retain keyboard and focus support.
@@ -406,7 +457,13 @@ function newayWaterOptics(element, velocity, held) {
     const position=p=>{
       const moved=Math.hypot(p.clientX-e.clientX,p.clientY-e.clientY);
       if(reader){reader.move(p);return}
+      if(button.classList.contains('scrub-menu'))return;
       if(!opened){
+        if(e.clientX-p.clientX>12&&e.clientX-p.clientX>Math.abs(p.clientY-e.clientY)){
+          clearTimeout(open);
+          button.classList.add('scrub-menu');
+          return;
+        }
         if(moved>14){
           clearTimeout(open);
           reader=magnify(e);
@@ -425,7 +482,7 @@ function newayWaterOptics(element, velocity, held) {
       move:position,
       end(p,ok){
         clearTimeout(open);
-        button.classList.remove('menu-press');
+        button.classList.remove('menu-press','scrub-menu');
         if(reader){reader.end(p,ok);return}
         if(ok&&opened&&panel.open&&picking)position(p);
         const dest=chosen;
@@ -785,7 +842,7 @@ function newayWaterOptics(element, velocity, held) {
 // Under pointer/touch, move a small specular highlight across a real control.
 // Existing SVG displacement handles optical depth. No device motion permission.
 (()=>{
- const query='#theme-dock .th-trigger,#field-shortcut,#orbit-button,.header-settings,.pocket-tabs .thumb-menu,.pocket-tabs a,.stage-icon,.badge,.glass-switch';
+ const query='#theme-dock .th-trigger,#field-shortcut,#orbit-button,.header-settings,.stage-icon,.badge,.glass-switch';
  const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion:reduce)');
  let item,point,frame=0;
  const clear=()=>{if(item){item.style.removeProperty('--glint-x');item.style.removeProperty('--glint-y')}item=null};
@@ -808,81 +865,142 @@ function newayWaterOptics(element, velocity, held) {
  document.addEventListener('pointercancel',clear,{passive:true});
 })();
 
-// Persistent moving selection on study and lab selectors. Use a pseudo-element
-// so existing modules that iterate their exact button children are untouched.
+// Study modules own their button lists, so study indicators use ::before.
+// The dedicated appearance lens can also carry the animated eclipse.
 (()=>{
  const query='.sp-tabs,.ns-picker,.xp-pick,.nx-modes,.th-mode-rail', reduce=matchMedia('(prefers-reduced-motion:reduce)');
  const installed=new WeakSet();
  function init(group){
-   if(installed.has(group))return;installed.add(group);
-   let drag=null,suppress=false;
-   const buttons=()=>[...group.querySelectorAll(':scope > button')].filter(b=>!b.disabled&&b.offsetWidth);
+   if(installed.has(group))return;
+   installed.add(group);
+   let drag=null,suppress=false,slots=[],bounds,scheduled=0;
    const theme=group.matches('.th-mode-rail');
-   const selected=()=>buttons().find(b=>theme?b.dataset.mode===group.dataset.mode:b.getAttribute('aria-pressed')==='true');
-   const spring=newayGlassSpring(([x,y,w,h],v,held)=>{
-     const {stretch,direction}=newayWaterOptics(group,v,held);
-     group.style.setProperty('--selection-transform',`translate3d(${x}px,${y}px,0) scale(${w*(1+stretch)},${h*(1-stretch*.34)}) skewX(${direction*5}deg)`);
-   },()=>reduce.matches||document.documentElement.dataset.glass==='off');
-   function aim(button,press=false,point=null,instant=false){
-     if(!button)return;
-     const b=button.getBoundingClientRect(),g=group.getBoundingClientRect();
-     // Layout dimensions remain accurate even when Appearance is morphing.
-     const local=button.offsetParent===group&&!point;
-     const cx=local?button.offsetLeft+button.offsetWidth/2:point?Math.max(g.left+b.width/2,Math.min(g.right-b.width/2,point.clientX))-g.left-group.clientLeft:b.left+b.width/2-g.left-group.clientLeft;
-     const cy=local?button.offsetTop+button.offsetHeight/2:point?Math.max(g.top+b.height/2,Math.min(g.bottom-b.height/2,point.clientY))-g.top-group.clientTop:b.top+b.height/2-g.top-group.clientTop;
-     group.classList.add('neway-selection');
-     spring([cx-45,cy-20,button.offsetWidth/90*(press?1.10:1),button.offsetHeight/40*(press?1.14:1)],press,instant);
+   const lens=theme?group.querySelector('.th-lens'):null;
+   const draw=lens&&newayLens(lens);
+   function measure(){
+     bounds=group.getBoundingClientRect();
+     slots=[...group.querySelectorAll(':scope > button')].filter(b=>!b.disabled&&b.offsetWidth).map(b=>({
+       b,x:b.offsetLeft+b.offsetWidth/2,y:b.offsetTop+b.offsetHeight/2,w:b.offsetWidth,h:b.offsetHeight,
+       rect:b.getBoundingClientRect()
+     }));
+     bounds.originX=bounds.left+group.clientLeft;
+     bounds.originY=bounds.top+group.clientTop;
    }
-   const refresh=()=>{if(!drag){const b=selected();if(b)aim(b);else group.classList.remove('neway-selection')}};
-   const hit=e=>buttons().find(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
+   const selected=()=>slots.find(({b})=>theme?b.dataset.mode===group.dataset.mode:b.getAttribute('aria-pressed')==='true');
+   const spring=newayGlassSpring((state,v,held)=>{
+     const [x,y,w,h]=state;
+     if(draw){
+       draw(state,v,held);
+       if(slots.length===2){
+         const t=Math.max(0,Math.min(1,(x+58-slots[0].x)/(slots[1].x-slots[0].x||1)));
+         const transit=Math.sin(t*Math.PI);
+         lens.firstElementChild.style.opacity=String(transit**3);
+         lens.firstElementChild.style.transform='scale('+(.68+transit*.32)+')';
+         slots[0].b.style.opacity=String(1-.94*transit);
+         slots[1].b.style.opacity=String(1-.94*transit);
+       }
+     }else{
+       const speed=Math.min(1,Math.hypot(v[0],v[1])/850);
+       group.style.setProperty('--selection-transform','translate3d('+x+'px,'+y+'px,0) scale('+w*(1+.085*speed)+','+h*(1-.035*speed)+')');
+     }
+   },()=>reduce.matches||document.documentElement.dataset.glass==='off',theme);
+   function aim(slot,press=false,point=null,instant=false){
+     if(!slot)return;
+     const {w,h}=slot;
+     let {x,y}=slot;
+     if(point){
+       x=Math.max(w/2,Math.min(bounds.width-w/2,point.clientX-bounds.originX));
+       if(!theme&&slots.some(s=>s.y!==y))
+         y=Math.max(h/2,Math.min(bounds.height-h/2,point.clientY-bounds.originY));
+     }
+     const width=theme?116:90,height=theme?76:40;
+     spring([x-width/2,y-height/2,w/width*(press?1.075:1),h/height*(press?1.11:1)],press,instant);
+   }
+   function refresh(){
+     scheduled=0;
+     if(drag||!group.isConnected)return;
+     measure();
+     const item=selected(),initial=!group.classList.contains('neway-selection');
+     group.classList.toggle('neway-selection',!!item);
+     if(item)aim(item,false,null,initial);
+   }
+   const schedule=()=>{if(!drag&&!scheduled)scheduled=requestAnimationFrame(refresh)};
+   const hit=e=>slots.find(({rect:r})=>e.clientX>=r.left-1&&e.clientX<=r.right+1&&e.clientY>=r.top-2&&e.clientY<=r.bottom+2);
    group.addEventListener('pointerdown',e=>{
      const b=e.target.closest('button');
-     if(!b||!buttons().includes(b)||!e.isPrimary||e.button!==0)return;
-     suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,b};b.setPointerCapture?.(e.pointerId);aim(b,true);
+     if(!b||!e.isPrimary||e.button!==0)return;
+     measure();const slot=slots.find(s=>s.b===b);
+     if(!slot)return;
+     suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,slot};
+     b.setPointerCapture?.(e.pointerId);aim(theme?selected()||slot:slot,true);
    });
    group.addEventListener('pointermove',e=>{
      if(drag?.id!==e.pointerId)return;
-     drag.moved ||= Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>5;
-     if(drag.moved)aim(hit(e)||drag.b,true,e);
-   });
+     drag.moved ||= Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>4;
+     if(drag.moved)aim(hit(e)||drag.slot,true,e);
+   },{passive:true});
    function release(e){
      if(drag?.id!==e.pointerId)return;
      const d=drag;drag=null;
-     if(e.type==='pointerup'&&d.moved){const b=hit(e);suppress=true;b?.click();setTimeout(()=>suppress=false,350)}
-     refresh();
+     if(e.type==='pointerup'&&d.moved){
+       const item=hit(e);suppress=true;
+       item?.b.click();setTimeout(()=>suppress=false,350);
+     }
+     schedule();
    }
    for(const name of ['pointerup','pointercancel','lostpointercapture'])group.addEventListener(name,release);
    group.addEventListener('click',e=>{if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
-   new MutationObserver(refresh).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden','data-mode']});
-   if(window.ResizeObserver)new ResizeObserver(refresh).observe(group);
-   reduce.addEventListener?.('change',refresh);refresh();
+   if(theme)group.addEventListener('neway:reveal',refresh);
+   new MutationObserver(schedule).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden','data-mode']});
+   if(window.ResizeObserver)new ResizeObserver(schedule).observe(group);
+   reduce.addEventListener?.('change',schedule);refresh();
  }
  const scan=node=>{if(node.matches?.(query))init(node);node.querySelectorAll?.(query).forEach(init)};
  scan(document);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
 })();
 
-// Trigger-centered popover motion, shared by appearance and notebook.
-// The panel remains the original node, retaining input/focus and scroll state.
+// Scale from the control's actual center. Reversing an unfinished transition
+// reuses its current frame, even if the user taps rapidly.
 window.NewayGlassMotion = (() => {
- const running=new WeakMap(),reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ const running=new WeakMap(), reduce=matchMedia('(prefers-reduced-motion:reduce)');
  function morph(panel,trigger,closing=false,done=()=>{}){
-   const previous=running.get(panel);previous?.cancel();
+   const previous=running.get(panel);
+   if(previous&&previous.closing!==closing&&!reduce.matches){
+     previous.closing=closing;previous.done=done;
+     panel.dataset.glassMorph=closing?'close':'open';
+     previous.animation.reverse();
+     return;
+   }
+   if(previous){
+     previous.animation.cancel();
+     panel.style.transformOrigin=previous.origin;
+     running.delete(panel);
+   }
+   delete panel.dataset.glassMorph;
    if(!trigger||!panel.animate||reduce.matches){done();return}
    const p=panel.getBoundingClientRect(),b=trigger.getBoundingClientRect();
    if(!p.width||!p.height||!b.width||!b.height){done();return}
-   const x=(b.left+b.width/2)-(p.left+p.width/2),y=(b.top+b.height/2)-(p.top+p.height/2);
+   const x=b.left+b.width/2-p.left,y=b.top+b.height/2-p.top;
    const sx=b.width/p.width,sy=b.height/p.height;
-   const frames=Array.from({length:25},(_,i)=>{
-     const t=i/24;
-     // Normalized damped spring, slight overshoot on entry; exact endpoints.
-     const f=t===1?1:1-Math.exp(-7*t)*(Math.cos(10*t)+.7*Math.sin(10*t));
-     const q=closing?t*t*(3-2*t):f, a=closing?q:1-q;
-     return {transform:`translate3d(${x*a}px,${y*a}px,0) scale(${1+(sx-1)*a},${1+(sy-1)*a})`,opacity:Math.max(0,Math.min(1,1-a*.99)),offset:t};
+   const frames=Array.from({length:31},(_,i)=>{
+     const t=i/30;
+     const spring=1-Math.exp(-6*t)*(Math.cos(6.3*t)+.95*Math.sin(6.3*t));
+     const q=closing?1-t*t*(2.35-1.35*t):t===1?1:spring, a=1-q;
+     const dx=(x-p.width/2)*sx*a,dy=(y-p.height/2)*sy*a;
+     const arc=Math.sin(Math.PI*q)*Math.max(-12,Math.min(12,(x-p.width/2)*.09));
+     return {transform:'translate3d('+(dx+arc)+'px,'+dy+'px,0) scale('+(1+(sx-1)*a)+','+(1+(sy-1)*a)+')',opacity:Math.max(0,Math.min(1,q*1.55)),offset:t};
    });
    panel.dataset.glassMorph=closing?'close':'open';
-   const animation=panel.animate(frames,{duration:closing?270:430,easing:'linear',fill:'both'});
-   running.set(panel,animation);
-   animation.onfinish=()=>{if(running.get(panel)!==animation)return;running.delete(panel);animation.cancel();delete panel.dataset.glassMorph;done()};
+   const origin=panel.style.transformOrigin;
+   panel.style.transformOrigin=x+'px '+y+'px';
+   const animation=panel.animate(frames,{duration:closing?175:280,easing:'linear',fill:'both'});
+   const job={animation,closing,done,origin};
+   running.set(panel,job);
+   animation.onfinish=()=>{
+     if(running.get(panel)!==job)return;
+     running.delete(panel);animation.cancel();panel.style.transformOrigin=origin;
+     delete panel.dataset.glassMorph;job.done();
+   };
  }
  return {morph};
 })();

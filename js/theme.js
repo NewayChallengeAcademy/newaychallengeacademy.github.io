@@ -57,7 +57,7 @@
   function mount() {
     const icons = {
       light: 'M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z',
-      dark: 'M20.8 14.3A9.2 9.2 0 0 1 9.7 3.2 9 9 0 1 0 20.8 14.3ZM17 3v5m-2.5-2.5h5',
+      dark: 'M20.8 14.3A9.2 9.2 0 0 1 9.7 3.2 9 9 0 1 0 20.8 14.3Z',
       auto: 'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm8 13v3m-4 0h8',
       check: 'm5 12 4.5 4.5L19 7', arrow: 'm6 14 6-6 6 6'
     };
@@ -98,6 +98,7 @@
     const pinned = () => small.matches || (!!labNotes && document.body.classList.contains('playing'));
     const trigger = make('button',dock,'th-trigger');
     const badge = make('span',trigger,'th-badge');
+    badge.append(svg('light'),svg('dark'));
     const text = make('span',trigger,'th-label');
     trigger.append(svg('arrow'));
     const menu = make('div',dock,'th-panel');
@@ -109,12 +110,17 @@
     trigger.setAttribute('aria-expanded','false');
     make('div',menu,'th-heading','Appearance');
     const options = {};
-    const rail = make('div',menu,'th-mode-rail');
+    const scene = make('div',menu,'th-scene');
+    const rail = make('div',scene,'th-mode-rail');
+    const lens = make('span',rail,'th-lens');
+    lens.setAttribute('aria-hidden','true');
+    make('span',lens,'th-eclipse');
     rail.setAttribute('role','group');
     rail.setAttribute('aria-label','Light or dark appearance');
     for (const name of ['light','dark','auto']) {
       const b = make('button',name==='auto'?menu:rail,'th-choice');
       b.dataset.mode=name;
+      if(name!=='auto'){b.setAttribute('aria-label',titles[name]);b.title=titles[name]}
       b.append(svg(name));
       make('span',b,'th-name',name==='auto' ? 'Use device theme' : titles[name]);
       b.append(svg('check'));
@@ -148,7 +154,7 @@
       for (const [name,b] of Object.entries(options)) b.setAttribute('aria-pressed',String(name===preference));
       trigger.setAttribute('aria-label','Change theme, '+titles[preference]+(preference==='auto'?' ('+mode+')':''));
       trigger.title = pinned() ? 'Change theme' : 'Change theme · Drag to move';
-      badge.replaceChildren(svg(mode));
+      badge.dataset.mode=mode;
       text.textContent = titles[preference];
       checkbox.checked = root.dataset.glass === 'on';
       checkbox.setAttribute('aria-checked',String(checkbox.checked));
@@ -199,6 +205,7 @@
       menu.hidden = false;
       trigger.setAttribute('aria-expanded','true');
       place();
+      rail.dispatchEvent(new Event('neway:reveal'));
       options[preference].focus({preventScroll:true});
       window.NewayGlassMotion?.morph(menu,trigger);
     }
