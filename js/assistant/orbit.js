@@ -493,8 +493,8 @@
     }
     chat.dataset.motion=kind;
     const timing={
-      duration:closing?265:kind==="open"?350:310,
-      easing:closing?"cubic-bezier(.45,0,.38,1)":"cubic-bezier(.2,.82,.22,1)",
+      duration:closing?290:kind==="open"?430:310,
+      easing:closing?"cubic-bezier(.45,0,.22,1)":"cubic-bezier(.15,.84,.24,1.08)",
       fill:"both"
     };
     const frames=[frame(from),frame(to)];
