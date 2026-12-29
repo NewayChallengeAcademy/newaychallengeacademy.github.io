@@ -19,11 +19,29 @@ const newayGlassSpring = (render, reduced) => {
     if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
   };
 };
+// Drive the optical highlight and asymmetric stretch from the actual spring
+// velocity. No looping shimmer: the drop becomes quiet when it settles.
+function newayWaterOptics(element, velocity, held) {
+  const speed=Math.min(1,Math.hypot(velocity[0],velocity[1])/480);
+  const direction=Math.max(-1,Math.min(1,velocity[0]/360));
+  const energy=Math.max(speed,held?.38:0);
+  element.style.setProperty('--water-angle', (32+direction*76)+'deg');
+  element.style.setProperty('--water-glint', (50+direction*38)+'%');
+  element.style.setProperty('--water-energy', energy.toFixed(3));
+  element.style.setProperty('--water-lean', (direction*5)+'deg');
+  return {stretch:speed*.21,direction};
+}
 // Desktop and touch navigation share the same destinations and motion.
 (() => {
   'use strict';
   const nav=document.querySelector('.school-tabs'),menu=document.querySelector('#menu,#navOpen');
   if(!nav||!menu)return;
+  if(!menu.querySelector('svg')){
+    const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');icon.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(icon.namespaceURI,'path');path.setAttribute('d','M4 6h16M4 12h16M4 18h16');icon.append(path);
+    menu.replaceChildren(icon);
+  }
   const mobile=matchMedia('(max-width:839px)'), motion=matchMedia('(prefers-reduced-motion:no-preference)');
   const original=[...nav.querySelectorAll('a')];
   const key='neway.tab-transition';
@@ -81,8 +99,8 @@ const newayGlassSpring = (render, reduced) => {
     lens.className='nav-lens';lens.setAttribute('aria-hidden','true');rail.prepend(lens);
     let active,signature;
     const spring=newayGlassSpring(([x,y,sx,sy],v,held)=>{
-      const stretch=Math.min(.12,Math.abs(v[0])*.00012+Math.abs(v[1])*.00008);
-      lens.style.transform=`translate3d(${x}px,${y}px,0) scale(${sx*(1+stretch)},${sy*(1-stretch*.45)})`;
+      const {stretch,direction}=newayWaterOptics(lens,v,held);
+      lens.style.transform=`translate3d(${x}px,${y}px,0) scale(${sx*(1+stretch)},${sy*(1-stretch*.34)}) skewX(${direction*5}deg)`;
       lens.classList.toggle('flowing',held||stretch>.015);
     },()=>!motion.matches||document.documentElement.dataset.glass==='off');
     function place(item,flow=false,press=false,pointer){
@@ -91,8 +109,8 @@ const newayGlassSpring = (render, reduced) => {
       const center=pointer==null?box.x+box.width/2:Math.max(area.left+box.width/2,Math.min(area.right-box.width/2,pointer));
       const x=center-area.x-rail.clientLeft-lens.offsetWidth/2;
       const y=box.y-area.y-rail.clientTop+box.height/2-lens.offsetHeight/2;
-      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.12:1);
-      const sy=box.height/lens.offsetHeight*(press?1.13:1);
+      const sx=(box.width-(rail===dock?1:0))/lens.offsetWidth*(press?1.14:1);
+      const sy=box.height/lens.offsetHeight*(press?1.18:1);
       const next=[x,y,sx,sy],sig=next.join(',')+press;
       if(signature===sig&&item===active)return;
       active=item;signature=sig;rail.classList.add('has-lens');
@@ -694,7 +712,7 @@ const newayGlassSpring = (render, reduced) => {
     if(!e.isPrimary){if(active?.control.reading)end({});return}
     if(active||isPlain()||e.button!==0||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
     const t=e.target,link=t.closest('a,button'),group=link?.closest('.news-tabs');
-    if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs,.sp-tabs,.ns-picker,.xp-pick,.nx-modes')&&link!==menu)return;
+    if(link?.closest('.school-tabs:not(dialog *),.pocket-tabs,.sp-tabs,.ns-picker,.xp-pick,.nx-modes,.th-mode-rail')&&link!==menu)return;
     let control,node=t;
     if(t.matches('.glass-switch input:enabled'))control=toggle(e,t);
     else if(link===menu&&menu?.classList.contains('thumb-menu'))control=phoneMenu(e,node=menu);
@@ -793,24 +811,27 @@ const newayGlassSpring = (render, reduced) => {
 // Persistent moving selection on study and lab selectors. Use a pseudo-element
 // so existing modules that iterate their exact button children are untouched.
 (()=>{
- const query='.sp-tabs,.ns-picker,.xp-pick,.nx-modes', reduce=matchMedia('(prefers-reduced-motion:reduce)');
+ const query='.sp-tabs,.ns-picker,.xp-pick,.nx-modes,.th-mode-rail', reduce=matchMedia('(prefers-reduced-motion:reduce)');
  const installed=new WeakSet();
  function init(group){
    if(installed.has(group))return;installed.add(group);
    let drag=null,suppress=false;
    const buttons=()=>[...group.querySelectorAll(':scope > button')].filter(b=>!b.disabled&&b.offsetWidth);
-   const selected=()=>buttons().find(b=>b.getAttribute('aria-pressed')==='true');
-   const spring=newayGlassSpring(([x,y,w,h],v)=>{
-     const stretch=Math.min(.12,Math.hypot(v[0],v[1])*.0001);
-     group.style.setProperty('--selection-transform',`translate3d(${x}px,${y}px,0) scale(${w*(1+stretch)},${h*(1-stretch*.4)})`);
+   const theme=group.matches('.th-mode-rail');
+   const selected=()=>buttons().find(b=>theme?b.dataset.mode===group.dataset.mode:b.getAttribute('aria-pressed')==='true');
+   const spring=newayGlassSpring(([x,y,w,h],v,held)=>{
+     const {stretch,direction}=newayWaterOptics(group,v,held);
+     group.style.setProperty('--selection-transform',`translate3d(${x}px,${y}px,0) scale(${w*(1+stretch)},${h*(1-stretch*.34)}) skewX(${direction*5}deg)`);
    },()=>reduce.matches||document.documentElement.dataset.glass==='off');
    function aim(button,press=false,point=null,instant=false){
      if(!button)return;
      const b=button.getBoundingClientRect(),g=group.getBoundingClientRect();
-     const cx=point?Math.max(g.left+b.width/2,Math.min(g.right-b.width/2,point.clientX)):b.left+b.width/2;
-     const cy=point?Math.max(g.top+b.height/2,Math.min(g.bottom-b.height/2,point.clientY)):b.top+b.height/2;
+     // Layout dimensions remain accurate even when Appearance is morphing.
+     const local=button.offsetParent===group&&!point;
+     const cx=local?button.offsetLeft+button.offsetWidth/2:point?Math.max(g.left+b.width/2,Math.min(g.right-b.width/2,point.clientX))-g.left-group.clientLeft:b.left+b.width/2-g.left-group.clientLeft;
+     const cy=local?button.offsetTop+button.offsetHeight/2:point?Math.max(g.top+b.height/2,Math.min(g.bottom-b.height/2,point.clientY))-g.top-group.clientTop:b.top+b.height/2-g.top-group.clientTop;
      group.classList.add('neway-selection');
-     spring([cx-g.left-group.clientLeft-45,cy-g.top-group.clientTop-20,b.width/90*(press?1.10:1),b.height/40*(press?1.12:1)],press,instant);
+     spring([cx-45,cy-20,button.offsetWidth/90*(press?1.10:1),button.offsetHeight/40*(press?1.14:1)],press,instant);
    }
    const refresh=()=>{if(!drag){const b=selected();if(b)aim(b);else group.classList.remove('neway-selection')}};
    const hit=e=>buttons().find(b=>{const r=b.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom});
@@ -832,7 +853,7 @@ const newayGlassSpring = (render, reduced) => {
    }
    for(const name of ['pointerup','pointercancel','lostpointercapture'])group.addEventListener(name,release);
    group.addEventListener('click',e=>{if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
-   new MutationObserver(refresh).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden']});
+   new MutationObserver(refresh).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden','data-mode']});
    if(window.ResizeObserver)new ResizeObserver(refresh).observe(group);
    reduce.addEventListener?.('change',refresh);refresh();
  }

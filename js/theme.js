@@ -109,8 +109,12 @@
     trigger.setAttribute('aria-expanded','false');
     make('div',menu,'th-heading','Appearance');
     const options = {};
-    for (const name of ['auto','light','dark']) {
-      const b = make('button',menu,'th-choice');
+    const rail = make('div',menu,'th-mode-rail');
+    rail.setAttribute('role','group');
+    rail.setAttribute('aria-label','Light or dark appearance');
+    for (const name of ['light','dark','auto']) {
+      const b = make('button',name==='auto'?menu:rail,'th-choice');
+      b.dataset.mode=name;
       b.append(svg(name));
       make('span',b,'th-name',name==='auto' ? 'Use device theme' : titles[name]);
       b.append(svg('check'));
@@ -119,7 +123,7 @@
         preference = name;
         save(key,name);
         apply();
-        close(true);
+        // Stay open so the user can see the glass move and compare modes.
       });
     }
     // Use the same native, draggable switch as the science tools.
@@ -140,6 +144,7 @@
     const note = make('div',menu,'th-note');
     note.setAttribute('aria-live','polite');
     refresh = mode => {
+      rail.dataset.mode=mode;
       for (const [name,b] of Object.entries(options)) b.setAttribute('aria-pressed',String(name===preference));
       trigger.setAttribute('aria-label','Change theme, '+titles[preference]+(preference==='auto'?' ('+mode+')':''));
       trigger.title = pinned() ? 'Change theme' : 'Change theme · Drag to move';
@@ -230,12 +235,12 @@
     document.addEventListener('focusin',e=>{if (!dock.contains(e.target)) close(false);});
     dock.addEventListener('keydown',e=>{
       if (e.key==='Escape') { e.preventDefault(); close(true);return; }
-      if (!['ArrowUp','ArrowDown','Home','End'].includes(e.key)) return;
+      if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
       e.preventDefault();
       if (menu.hidden) return open();
       const list = [...Object.values(options), ...(checkbox.disabled ? [] : [checkbox])];
       let n = list.indexOf(document.activeElement);
-      n = e.key==='Home'?0:e.key==='End'?list.length-1:(n+(e.key==='ArrowDown'?1:list.length-1)+list.length)%list.length;
+      n = e.key==='Home'?0:e.key==='End'?list.length-1:(n+(['ArrowDown','ArrowRight'].includes(e.key)?1:list.length-1)+list.length)%list.length;
       list[n].focus({preventScroll:true});
     });
     // Keep story choices unobstructed. In full-screen play the two
