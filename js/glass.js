@@ -47,10 +47,12 @@ function newayLens(element){
   element.append(glint);
   return ([x,y,sx,sy],v,held)=>{
     const speed=Math.min(1,Math.hypot(v[0],v[1])/920);
-    const direction=Math.tanh(v[0]/780);
+    // The reflected light slides counter to the lens, even on a slow drag.
+    // A second, shorter deflection settles as the spring loses velocity.
+    const reflection=Math.sin(x*.018)*14 + Math.tanh(v[0]/480)*19;
     element.style.transform='translate3d('+x+'px,'+y+'px,0) scale('+sx*(1+.105*speed)+','+sy*(1-.047*speed)+')';
-    glint.style.transform='translate3d('+(-direction*47)+'%,0,0) rotate('+(-19+direction*16)+'deg)';
-    glint.style.opacity=String(Math.min(1,(held ? .54 : .1)+speed*.7));
+    glint.style.transform='translate3d('+(-reflection)+'%,0,0) rotate('+(reflection*.19)+'deg)';
+    glint.style.opacity=String(Math.min(1,(held ? .84 : .36)+speed*.75));
   };
 }
 
@@ -226,6 +228,11 @@ function newayLens(element){
   };
   const svg=add(document.body,'svg',{width:0,height:0,'aria-hidden':true,style:'position:fixed;pointer-events:none'});
   const defs=add(svg,'defs',{});
+  // The optical power peaks just inside the bevel, then rolls back at the
+  // edge. A zero slope where it meets the center keeps the view there clear.
+  function bevel(t){
+    return t*t*(6-5.84*t);
+  }
   function glass(tag,prop,w,h,zoom,lip,flare){
     // Sample the narrow edge at device resolution. Broad maps have no
     // fine detail in the middle and can use the native CSS pixel grid.
@@ -236,6 +243,8 @@ function newayLens(element){
     if(!ctx)return;
     const map=ctx.createImageData(c.width,c.height);
     const span=Math.max(0,(w-h)*.5),R=h*.5;
+    const rim=Math.min(12,R*.46);
+    const control=tag!=='slide' && tag!=='switch' && tag!=='loupe';
     const reach=Math.max(w*.5*zoom+R*lip,R*(zoom+flare))+.5;
     for(let j=0,n=0;j<c.height;j++){
       const y=(j+.5)/density-R;
@@ -243,17 +252,19 @@ function newayLens(element){
         const x=(i+.5)/density-w*.5;
         const dx=x-Math.max(-span,Math.min(span,x));
         const u2=Math.min(1,(dx*dx+y*y)/(R*R));
-        // The normal grows rapidly at the boundary. Keep interior samples
-        // almost stationary, with a tight, curved return at the outer lip.
-        // Taper the last few pixels back toward the original sample.
-        // The turned edge doubles a passing line along the inner rim.
-        const t=Math.max(0,(u2-.76)/.24);
-        const edge=u2*u2*(1.35-.35*u2)*(1-.72*t*t*(3-2*t));
+        let edge;
+        if(control){
+          edge=bevel(Math.max(0,1-R*(1-Math.sqrt(u2))/rim));
+        }else{
+          // The loupe and the track controls keep their full-width optics.
+          const t=Math.max(0,(u2-.76)/.24);
+          edge=u2*u2*(1.35-.35*u2)*(1-.72*t*t*(3-2*t));
+        }
         const lateral=tag==='slide'?Math.pow(Math.abs(dx/R),2.8):1;
         // The field is continuous around the semicircular ends. The
         // vertical component wraps a horizontal line up both side walls.
         map.data[n]=127.5-127.5*(x*zoom+dx*lip*edge)/reach;
-        map.data[n+1]=127.5-127.5*y*(zoom+flare*edge*u2*lateral)/reach;
+        map.data[n+1]=127.5-127.5*y*(zoom+flare*edge*(control?1:u2*lateral))/reach;
         map.data[n+3]=255;
       }
     }
@@ -273,10 +284,10 @@ function newayLens(element){
     return resize;
   }
   try{
-    glass('key','--bend-key',46,46,.07,.34,.58);
+    glass('key','--bend-key',46,46,.014,.39,.42);
     const button=document.querySelector('#menu,#navOpen');
     if(button){
-      const normal=glass('wide','--bend',105,50,.10,.285,.56);
+      const normal=glass('wide','--bend',105,50,.014,.35,.4);
       glass('loupe','--bend-loupe',168,168,.5,.055,.075);
       const fit=()=>{
         normal?.(innerWidth<360?54:105,50);
@@ -285,21 +296,29 @@ function newayLens(element){
     }
     const nav=document.querySelector('.school-tabs .nav-lens');
     if(nav){
-      const fit=glass('tab','--bend-tab',90,40,.012,.43,.56);
-      const update=()=>{if(nav.offsetWidth)fit?.(nav.offsetWidth,nav.offsetHeight)};
+      const fit=glass('tab','--bend-tab',90,40,.008,.42,.45);
+      const rail=nav.parentElement;
+      const fitRail=glass('rail','--bend-rail',570,50,0,.32,.36);
+      const update=()=>{
+        if(nav.offsetWidth)fit?.(nav.offsetWidth,nav.offsetHeight);
+        if(rail.offsetWidth)fitRail?.(rail.offsetWidth,rail.offsetHeight);
+      };
       update();
-      if(window.ResizeObserver)new ResizeObserver(update).observe(nav);
+      if(window.ResizeObserver){
+        const observer=new ResizeObserver(update);
+        observer.observe(nav);observer.observe(rail);
+      }
     }
     const pocket=document.querySelector('.pocket-tabs');
     if(pocket){
-      glass('pocket','--bend-pocket',86,68,.015,.46,.52);
+      glass('pocket','--bend-pocket',86,68,.008,.39,.42);
       const bar=glass('bar','--bend-bar',352,86,0,.23,.26);
       const update=()=>{if(pocket.offsetWidth)bar?.(pocket.offsetWidth,pocket.offsetHeight)};
       update();
       if(window.ResizeObserver)new ResizeObserver(update).observe(pocket);
     }
-    glass('quick','--bend-quick',48,36,.018,.44,.56);
-    glass('mode','--bend-mode',116,76,.012,.36,.48);
+    glass('quick','--bend-quick',48,36,.01,.42,.46);
+    glass('mode','--bend-mode',116,76,.008,.36,.38);
     glass('slide','--bend-slide',54,35,.015,.18,1.75);
     glass('switch','--bend-switch',66,42,-.04,.13,.13);
     const fitPress=glass('press','--bend-press',132,54,.025,.18,.71);
@@ -310,7 +329,7 @@ function newayLens(element){
     if (window.ResizeObserver) {
       const filter=add(defs,'filter',{id:'rim-panel',x:0,y:0,filterUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
       const normal=add(filter,'feImage',{preserveAspectRatio:'none',result:'normal'});
-      add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale:12,xChannelSelector:'R',yChannelSelector:'G'});
+      add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale:18,xChannelSelector:'R',yChannelSelector:'G'});
       let width=0,height=0;
       function fitPanel(el) {
         const w=el.offsetWidth,h=el.offsetHeight;
@@ -329,7 +348,7 @@ function newayLens(element){
             const dx=Math.max(0,Math.abs(x)-w/2+r);
             const distance=Math.sqrt(dx*dx+dy*dy);
             const t=Math.min(1,Math.max(0,(distance-r+13)/13));
-            const bend=125*t*t*(4-3.5*t)/(distance||1);
+            const bend=125*bevel(t)/(distance||1);
             map.data[n]=128-Math.sign(x)*dx*bend;
             map.data[n+1]=128-Math.sign(y)*dy*bend;
             map.data[n+3]=255;
