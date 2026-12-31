@@ -45,6 +45,30 @@ function festival(root,ctx,report){
  <p class="ws-totals" data-ws="tally" aria-live="polite"></p>
  <div class="rowBtns"><button class="soft" data-ws="reset">Clear badges</button><button class="mainBtn" data-ws="go">Open the gates</button></div></div>`
  const count=()=>vals[0]+vals[1]+vals[2]
+ // Each badge in the overlap counts for both groups. Read the current
+ // board when the player asks, including after a reset or a correction.
+ ctx.scene=()=>{
+  const [sing,shared,drawOnly]=vals
+  const task=names.map((name,i)=>name+' '+vals[i]).join(' · ')+' · Backstage '+(p-count())
+  let tip
+  if(shared!==both){
+   tip=shared>both?'Take a badge out of Both. Each pupil in the middle gets just one badge.':
+    count()===p?'Move a badge from an outside section into Both. The middle counts for both groups.':
+    'Start in the middle. Put the '+both+' pupils who sing and draw in Both. You have '+shared+' there so far.'
+  }else if(sing!==needed[0]||drawOnly!==needed[2]){
+   const left=sing!==needed[0],total=left?s:d,placed=left?sing:drawOnly
+   const label=left?'Sing only':'Draw only'
+   tip='The overlap is right. '+shared+' of the '+total+' '+(left?'singers':'artists')+' are already in Both. '+
+    (placed+shared>total?'Remove badges from ':count()===p?'Free a badge from the other side for ':'Add badges to ')+label+'.'
+  }else tip='Both groups match. You gave each performer one badge. Open the gates to check your work.'
+  const checkNumber=n=>{
+   const performers=s+d-both,helpers=p-performers
+   if(n===helpers)return 'Yes, '+helpers+' pupils help backstage. The '+performers+' performers each need one badge.'
+   if(n===performers)return 'That’s the number of performers. How many of the '+p+' pupils are left backstage?'
+   return 'For the backstage count, subtract the number of different performers from '+p+'. Count the '+both+' pupils in Both just once.'
+  }
+  return {name:'Miki',goal:scene('festival',ctx.lesson)[1],task,tip,checkNumber}
+ }
  function draw(){
   const left=p-count()
   for(let i=0;i<3;i++){
@@ -186,6 +210,10 @@ function mount(root,ctx,report){
  <p data-ws="summary" class="ws-totals" aria-live="polite"></p>
  <div class="rowBtns"><button class="soft" data-ws="reset">${am?'እንደገና':'Reset'}</button><button class="mainBtn" data-ws="go">${m.button}</button></div></div>`
  const slider=get(root,'slider')
+ const baseScene=ctx.scene
+ if(baseScene)ctx.scene=()=>({
+  ...baseScene(),task:m.label+' '+get(root,'value').textContent+' · '+get(root,'summary').textContent
+ })
  function render(test=false){
   const v=+slider.value
   if(!test)report.changed()
