@@ -68,7 +68,8 @@
     for (const card of books.querySelectorAll("[data-pdf-book]")) {
       const exists = saved.has(card.dataset.pdfBook);
       const action = card.querySelector("[data-file-action=download]");
-      action.textContent = exists ? "Read offline" : "Download Offline";
+      action.textContent = exists ? "Read offline" :
+        window.newayPublisherPDF(card.dataset.pdfBook) ? "Save offline" : "Add my PDF";
       action.setAttribute("aria-label", action.textContent + " · " + records.get(card.dataset.pdfBook).title);
       card.querySelector("[data-file-action=remove]").hidden = !exists;
     }
