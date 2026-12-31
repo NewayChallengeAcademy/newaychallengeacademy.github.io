@@ -117,6 +117,11 @@
     make('span',lens,'th-eclipse');
     rail.setAttribute('role','group');
     rail.setAttribute('aria-label','Light or dark appearance');
+    function select(name) {
+      preference = name;
+      save(key,name);
+      apply();
+    }
     for (const name of ['light','dark','auto']) {
       const b = make('button',name==='auto'?menu:rail,'th-choice');
       b.dataset.mode=name;
@@ -125,12 +130,7 @@
       make('span',b,'th-name',name==='auto' ? 'Use device theme' : titles[name]);
       b.append(svg('check'));
       options[name] = b;
-      b.addEventListener('click',() => {
-        preference = name;
-        save(key,name);
-        apply();
-        // Stay open so the user can see the glass move and compare modes.
-      });
+      b.addEventListener('click',() => select(name));
     }
     // Use the same native, draggable switch as the science tools.
     const effects = make('label',menu,'th-glass-setting');
@@ -153,13 +153,13 @@
       rail.dataset.mode=mode;
       for (const [name,b] of Object.entries(options)) b.setAttribute('aria-pressed',String(name===preference));
       trigger.setAttribute('aria-label','Change theme, '+titles[preference]+(preference==='auto'?' ('+mode+')':''));
-      trigger.title = pinned() ? 'Change theme' : 'Change theme · Drag to move';
+      trigger.title = pinned() ? 'Tap for appearance · Swipe for light or dark' : 'Change theme · Drag to move';
       badge.dataset.mode=mode;
       text.textContent = titles[preference];
       checkbox.checked = root.dataset.glass === 'on';
       checkbox.setAttribute('aria-checked',String(checkbox.checked));
       checkbox.disabled = systemSolid();
-      note.textContent = systemSolid() ? 'Solid controls follow your device accessibility settings.' : 'Device is set to '+titles[system()]+'.';
+      note.textContent = systemSolid() ? 'Solid controls follow your device accessibility settings.' : preference==='auto' ? 'Following your device · '+titles[mode] : titles[mode]+' mode is on.';
     };
     apply();
 
@@ -211,24 +211,40 @@
     }
     let drag, moved = false;
     trigger.addEventListener('pointerdown',e=>{
-      if (e.button!==0 || !e.isPrimary || pinned()) return;
+      if (e.button!==0 || !e.isPrimary) return;
       moved=false;
-      drag={id:e.pointerId,x:e.clientX,start:dock.getBoundingClientRect().left};
+      // On phones the badge is a direct switch. On desktop the entire
+      // control can still be repositioned along the lower edge.
+      drag={id:e.pointerId,x:e.clientX,y:e.clientY,pinned:pinned(),
+        initial:root.dataset.theme==='dark'?1:0,travel:badge.offsetWidth/2||30,
+        start:dock.getBoundingClientRect().left};
       trigger.setPointerCapture?.(e.pointerId);
     });
     trigger.addEventListener('pointermove',e=>{
       if (!drag || drag.id!==e.pointerId) return;
       const dx=e.clientX-drag.x;
       if (!moved && Math.abs(dx)<7) return;
+      if (drag.pinned && !moved && Math.abs(dx)<Math.abs(e.clientY-drag.y)) return;
       moved=true;
       close(false);
+      if (drag.pinned) {
+        drag.progress=clamp(drag.initial+dx/drag.travel,0,1);
+        badge.style.setProperty('--day-swipe',drag.progress*100+'%');
+        badge.classList.add('sliding');
+        return;
+      }
       const {min,max} = bounds();
       if (max>min) fraction=clamp((drag.start+dx-min)/(max-min),0,1);
       place();
     });
     function release(e) {
       if (drag?.id!==e.pointerId) return;
-      if (moved && fraction!==null) save(positionKey,String(fraction));
+      if (drag.pinned) {
+        badge.classList.remove('sliding');
+        badge.style.removeProperty('--day-swipe');
+        if (moved && e.type==='pointerup' && Math.abs(drag.progress-drag.initial)>.45)
+          select(drag.initial?'light':'dark');
+      } else if (moved && fraction!==null) save(positionKey,String(fraction));
       drag=null;
     }
     trigger.addEventListener('pointerup',release);
@@ -258,6 +274,8 @@
         if (pinned() === inBar) return;
         inBar = pinned();
         close(false);
+        badge.classList.remove('sliding');
+        badge.style.removeProperty('--day-swipe');
         drag = null;
         moved = false;
         if (inBar) settings.before(dock,labNotes);

@@ -14,8 +14,8 @@ const newayGlassSpring = (render, reduced, modeSwitch=false) => {
     let moving=false;
     for(let i=0;i<value.length;i++){
       const translation=i<2;
-      const decay=held&&translation?68:modeSwitch&&translation?15:21;
-      const frequency=held&&translation?18:modeSwitch&&translation?10:translation?17:21;
+      const decay=held&&translation?93:modeSwitch&&translation?15:21;
+      const frequency=held&&translation?24:modeSwitch&&translation?10:translation?17:21;
       const e=Math.exp(-decay*dt), c=Math.cos(frequency*dt), s=Math.sin(frequency*dt)/frequency;
       const x=value[i]-target[i], v=velocity[i];
       value[i]=target[i]+e*(x*c+(v+decay*x)*s);
@@ -30,7 +30,12 @@ const newayGlassSpring = (render, reduced, modeSwitch=false) => {
   return (next,press=false,instant=false)=>{
     held=press;target=next;
     if(!value||instant||reduced())return settle();
-    if(!frame){last=performance.now();frame=requestAnimationFrame(tick)}
+    if(!frame){
+      // The first rAF timestamp can precede pointerdown in this frame.
+      // Start tracking immediately, preserving elapsed time after that.
+      last=performance.now()-(held?6:0);
+      frame=requestAnimationFrame(tick);
+    }
   };
 };
 
@@ -87,7 +92,7 @@ function newayLens(element){
   if(document.body.classList.contains('index-body')){
     let pastHero=false;
     const updateEdge=()=>{
-      const next=mobile.matches&&window.scrollY>90;
+      const next=mobile.matches&&window.scrollY>12;
       if(next===pastHero)return;
       document.body.classList.toggle('past-hero',next);pastHero=next;
     };
@@ -179,7 +184,10 @@ function newayLens(element){
         const stop=event=>{if(event.detail){event.preventDefault();event.stopImmediatePropagation();clean()}};
         const clean=()=>{rail.removeEventListener('click',stop,true);rail.removeEventListener('pointerdown',clean,true)};
         rail.addEventListener('click',stop,true);rail.addEventListener('pointerdown',clean,true);setTimeout(clean,400);
-        dragged=true;dest?.click();dragged=false;
+        // Returning a drag to its original tab must preserve in-progress work.
+        if(dest && (dest!==selected || dest===menu)){
+          dragged=true;dest.click();dragged=false;
+        }
       }
     };
     for(const name of ['pointerup','pointercancel','lostpointercapture'])rail.addEventListener(name,release);
@@ -219,23 +227,28 @@ function newayLens(element){
   const svg=add(document.body,'svg',{width:0,height:0,'aria-hidden':true,style:'position:fixed;pointer-events:none'});
   const defs=add(svg,'defs',{});
   function glass(tag,prop,w,h,zoom,lip,flare){
-    // Draw at double resolution, then map the field into local CSS pixels.
+    // Sample the narrow edge at device resolution. Broad maps have no
+    // fine detail in the middle and can use the native CSS pixel grid.
+    const density=w>150 ? 1 : Math.min(2,Math.ceil(devicePixelRatio||1));
     const c=document.createElement('canvas');
-    c.width=w*2;c.height=h*2;
+    c.width=w*density;c.height=h*density;
     const ctx=c.getContext('2d');
     if(!ctx)return;
     const map=ctx.createImageData(c.width,c.height);
     const span=Math.max(0,(w-h)*.5),R=h*.5;
     const reach=Math.max(w*.5*zoom+R*lip,R*(zoom+flare))+.5;
     for(let j=0,n=0;j<c.height;j++){
-      const y=(j+.5)*.5-R;
+      const y=(j+.5)/density-R;
       for(let i=0;i<c.width;i++,n+=4){
-        const x=(i+.5)*.5-w*.5;
+        const x=(i+.5)/density-w*.5;
         const dx=x-Math.max(-span,Math.min(span,x));
         const u2=Math.min(1,(dx*dx+y*y)/(R*R));
         // The normal grows rapidly at the boundary. Keep interior samples
         // almost stationary, with a tight, curved return at the outer lip.
-        const edge=u2*u2*u2*(1.55-.55*u2);
+        // Taper the last few pixels back toward the original sample.
+        // The turned edge doubles a passing line along the inner rim.
+        const t=Math.max(0,(u2-.76)/.24);
+        const edge=u2*u2*(1.35-.35*u2)*(1-.72*t*t*(3-2*t));
         const lateral=tag==='slide'?Math.pow(Math.abs(dx/R),2.8):1;
         // The field is continuous around the semicircular ends. The
         // vertical component wraps a horizontal line up both side walls.
@@ -870,6 +883,10 @@ function newayLens(element){
 (()=>{
  const query='.sp-tabs,.ns-picker,.xp-pick,.nx-modes,.th-mode-rail', reduce=matchMedia('(prefers-reduced-motion:reduce)');
  const installed=new WeakSet();
+ // Lesson changes replace groups. Keep one media listener for the live DOM.
+ reduce.addEventListener?.('change',()=>{
+   for(const group of document.querySelectorAll(query))group.dispatchEvent(new Event('neway:reveal'));
+ });
  function init(group){
    if(installed.has(group))return;
    installed.add(group);
@@ -925,10 +942,24 @@ function newayLens(element){
      if(item)aim(item,false,null,initial);
    }
    const schedule=()=>{if(!drag&&!scheduled)scheduled=requestAnimationFrame(refresh)};
-   const hit=e=>slots.find(({rect:r})=>e.clientX>=r.left-1&&e.clientX<=r.right+1&&e.clientY>=r.top-2&&e.clientY<=r.bottom+2);
+   function hit(e){
+     // Resolve narrow gutters to the closest tab. Moving off the group
+     // still cancels, so a vertical scroll cannot select another lesson.
+     let nearest,distance=Infinity;
+     for(const slot of slots){
+       const r=slot.rect;
+       const dx=Math.max(0,r.left-e.clientX,e.clientX-r.right);
+       const dy=Math.max(0,r.top-e.clientY,e.clientY-r.bottom);
+       if(dx<=6&&dy<=5&&dx*dx+dy*dy<distance){
+         nearest=slot;distance=dx*dx+dy*dy;
+       }
+     }
+     return nearest;
+   }
    group.addEventListener('pointerdown',e=>{
      const b=e.target.closest('button');
      if(!b||!e.isPrimary||e.button!==0)return;
+     if(theme)window.NewayGlassMotion?.finishOpening(group.closest('#theme-panel'));
      measure();const slot=slots.find(s=>s.b===b);
      if(!slot)return;
      suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,slot};
@@ -950,10 +981,10 @@ function newayLens(element){
    }
    for(const name of ['pointerup','pointercancel','lostpointercapture'])group.addEventListener(name,release);
    group.addEventListener('click',e=>{if(suppress&&e.detail){e.preventDefault();e.stopImmediatePropagation();suppress=false}},true);
-   if(theme)group.addEventListener('neway:reveal',refresh);
+   group.addEventListener('neway:reveal',refresh);
    new MutationObserver(schedule).observe(group,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-pressed','disabled','hidden','data-mode']});
    if(window.ResizeObserver)new ResizeObserver(schedule).observe(group);
-   reduce.addEventListener?.('change',schedule);refresh();
+   refresh();
  }
  const scan=node=>{if(node.matches?.(query))init(node);node.querySelectorAll?.(query).forEach(init)};
  scan(document);new MutationObserver(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1)scan(n)}).observe(document.body,{childList:true,subtree:true});
@@ -1002,5 +1033,9 @@ window.NewayGlassMotion = (() => {
      delete panel.dataset.glassMorph;job.done();
    };
  }
- return {morph};
+ function finishOpening(panel){
+   const job=running.get(panel);
+   if(job&&!job.closing)job.animation.finish();
+ }
+ return {morph,finishOpening};
 })();
