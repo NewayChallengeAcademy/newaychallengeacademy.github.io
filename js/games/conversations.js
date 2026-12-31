@@ -520,40 +520,131 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
     el.type='button';el.onclick=fn;
     return el;
   }
-  function portrait(name){
-    // Static, original editorial portraits. The name is selected only from
-    // the fixed class list. None of the learner's response enters this SVG.
-    const i=names.indexOf(name),long=i%2===0;
-    const skin=['#9b593c','#864c36','#ad6946','#7b422e','#8e5035','#9e5739'][i];
-    const cloth=['#31507b','#275c67','#5e4c84','#325677','#794966','#296752'][i];
-    const shade=['#f2d2b5','#cbe6eb','#efdbc9','#d6e3ed','#f8dac8','#d3e6e1'][i];
-    const out=node('div','d16-portrait');
-    out.setAttribute('aria-hidden','true');
-    out.innerHTML=`<svg viewBox="0 0 140 150" width="140" height="150" focusable="false">
-      <path fill="${shade}" d="M0 0h140v150H0z"/>
-      <circle cx="72" cy="67" r="54" fill="#fff" opacity=".29"/>
-      ${long?'<path fill="#27191b" d="M37 47C36 21 52 12 72 12c25 0 35 19 34 40 0 28 16 40 8 60l-78 5c-14-28 1-39 1-70"/>':''}
-      <path d="M3 150c4-33 24-33 49-44l18-6 18 6c23 10 43 13 49 44" fill="${cloth}"/>
-      <path fill="${skin}" d="M55 75v30l15 19 15-19V75z"/>
-      <path d="M54 88q16 18 31 3V75l-30-2z" fill="#311e21" opacity=".35"/>
-      <path d="M48 101l22 18 21-18-4 49H54z" fill="#f5f6f7"/>
-      <path d="M53 98l17 21-14 7-9-21zM87 98l-17 21 13 7 10-21z" fill="#dce4ef"/>
-      <path d="M46 104l23 46H43l-9-19 8-4-7-9zM94 104l-23 46h26l9-19-8-4 7-9z" fill="${cloth}"/>
-      <path d="M42 109l21 41m35-41-21 41" fill="none" stroke="#fff" opacity=".3" stroke-width="2"/>
-      <path fill="${skin}" d="M43 55q-10-6-6 7t9 10M96 55q10-6 6 7t-9 10"/>
-      <path d="M40 52C38 22 54 14 70 14c19 0 33 12 29 40l-4 19Q83 96 70 96T45 76Z" fill="${skin}"/>
-      <path fill="#572c27" opacity=".29" d="M46 34q-3 32 9 47 8 11 20 14-12 5-29-17l-5-27z"/>
-      <path d="M41 56C34 27 45 12 69 10c22 0 37 14 30 46l-6-14Q85 28 68 30T47 42Z" fill="#211618"/>
-      ${long?'<path fill="#29191a" d="M40 51C36 22 53 8 75 11c19 1 28 16 25 41-9-1-21-7-30-23Q59 44 40 51"/><path d="M70 17Q62 31 49 38M76 17q9 13 17 18" stroke="#44302b" fill="none" stroke-width="2"/>':'<path d="M41 43Q39 19 57 18Q72 5 87 19Q99 23 97 40" stroke="#261a19" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="1 5"/>'}
-      <path d="M49 51q6-4 15-1m11 0q8-3 15 1" fill="none" stroke="#39221e" stroke-width="2.5" stroke-linecap="round"/>
-      <g fill="#f5dfd3"><path d="M50 57q6-5 13 0-6 4-13 0M76 57q7-5 13 0-6 4-13 0"/></g>
-      <g fill="#261b1b"><circle cx="57" cy="56.4" r="2.5"/><circle cx="82" cy="56.4" r="2.5"/></g>
-      <path d="M49 57q6-5 14 0m13 0q8-5 14 0" stroke="#321f21" stroke-width="1.1" fill="none"/>
-      <path d="M69 56l-4 12q4 3 9 0" stroke="#562727" stroke-width="1.5" opacity=".7" fill="none"/>
-      <path d="M58 76q12 3 23 0-10 10-23 0" fill="#a74843"/>
-      <path d="M58 76q12 4 23 0" stroke="#542124" fill="none" stroke-width="1.4" stroke-linecap="round"/>
-      ${i===2||i===5?'<path d="M46 53h19v5a9 8 0 0 1-18 0zm28 0h19v5a9 8 0 0 1-18 0Zm-9 3q5-2 9 0" fill="none" stroke="#322c36" stroke-width="1.8"/>':''}
+  // Original vector cast. The only SVG inputs are colors from this palette
+  // and positions calculated here. Keep learner text in DOM text nodes.
+  const cast=[
+    // skin, warm rim, shadow, jacket, shirt, hair, backdrop
+    ['#a85d3b','#df9460','#733328','#256f78','#fbce6b','#2c1d25','#a4e7d4'],
+    ['#834632','#bc7850','#562a28','#3b64bb','#fcebe1','#241826','#b4d6fe'],
+    ['#b86943','#f5a66c','#80372c','#774b91','#ffd9ab','#361f29','#ffd3ad'],
+    ['#783e30','#a56246','#492326','#327775','#e0f7ee','#221d26','#b7e9f5'],
+    ['#91472f','#d58753','#642727','#923454','#ffd767','#201926','#ffd3de'],
+    ['#a8583a','#e59460','#703525','#486197','#c6edfe','#2a1d26','#ccdefc'],
+    ['#a95634','#e89458','#713025','#e39622','#fff1c9','#272136','#caeaff']
+  ];
+  function character(name){
+    const i=name==='Miki'?6:Math.max(0,names.indexOf(name));
+    const [skin,light,low,jacket,shirt,hair]=cast[i],id='classmate-'+i;
+    const def=(key,stops)=>'<linearGradient id="'+id+key+'" x1="12%" y1="4%" x2="75%" y2="100%">'+stops.map((s,n)=>'<stop offset="'+n/(stops.length-1)+'" stop-color="'+s+'"/>').join('')+'</linearGradient>';
+    const ref=key=>'url(#'+id+key+')';
+    const curl=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${hair}"/><path d="M${x-r*.62} ${y-r*.47}q${r*.34} ${-r*.57} ${r*.97} ${-r*.32}" stroke="#ebaf8d" stroke-width="2.4" fill="none" opacity=".13"/>`;
+    const tufts=Array.from({length:12},(_,n)=>{
+      const t=Math.PI*(n/11),radius=[10,7,8,11,8,6,9][i];
+      return curl(88-41*Math.cos(t),55-(i===3?41:35)*Math.sin(t),radius+(n*7+i*5)%5);
+    }).join('');
+    const style=[
+      curl(51,32,24)+curl(125,32,24),
+      '',curl(91,22,21),
+      '',
+      '<path d="M46 58Q23 98 41 125Q57 143 132 123Q149 100 131 61Z" fill="'+hair+'"/>',
+      '', ''
+    ][i];
+    const eyes=[-1,1].map(side=>`<g transform="translate(${88+side*19} 72)">
+      <path class="cast-brow" d="M-11 -12Q-1 -18 10 -13" fill="none" stroke="${hair}" stroke-width="3.9"/>
+      <g class="cast-eye">
+        <path fill="#fff6df" d="M-11 0Q-2 -14 10 -2Q10 8 1 8Q-8 8 -11 0"/>
+        <g class="cast-gaze">
+          <ellipse cy="-.3" rx="6.4" ry="7.7" fill="#39222c"/>
+          <circle cy="-1" r="4.4" fill="#191321"/>
+          <circle cx="-2" cy="-4.2" r="2.2" fill="white"/>
+          <circle cx="2" cy="3" r="1" fill="#efad78"/>
+        </g>
+        <path d="M-11 -1Q-2 -14 10 -2" fill="none" stroke="#39222c" stroke-width="2.2"/>
+      </g>
+    </g>`).join('');
+    const plaits=i===4?[-1,1].map(s=>Array.from({length:8},(_,k)=>curl(88+s*(42+2*Math.sin(k)),69+7*k,8)).join('')+`<path d="M${88+s*42-6} 119h12" stroke="#fcbe46" stroke-width="5"/>`).join(''):'';
+    return `<svg class="cast-art" viewBox="0 0 180 174" focusable="false" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">
+      <defs>
+        ${def('face',[light,skin,skin,low])}
+        ${def('coat',[jacket,jacket,'#212443'])}
+        ${def('hair',['#48313c',hair,'#181725'])}
+      </defs>
+      <g class="cast-shoulders">
+        <path d="M15 174Q14 134 51 127L73 119H105L125 126Q161 132 162 174Z" fill="url(#${id}coat)"/>
+        <path d="M53 127L62 174H116L125 127L100 119H74Z" fill="${shirt}"/>
+        <path d="M73 109H103V128Q89 148 73 128Z" fill="${skin}"/>
+        <path d="M73 108H103V120Q88 130 73 120Z" fill="${low}"/>
+        <path d="M57 125L82 174H42L37 157L48 150L40 136ZM119 125L94 174H134L138 157L128 150L137 136Z" fill="${jacket}"/>
+        <path d="M57 127L79 174M119 127L96 174" fill="none" stroke="#fff" stroke-width="2.4" opacity=".47"/>
+        <path fill="#fff8ec" d="M71 119L88 136L71 145L60 125ZM105 119L88 136L105 145L116 125Z"/>
+        <path d="M47 155l7 3-7 6-7-6z" fill="#f8ce52"/>
+        ${i===6?'<path d="M50 124Q74 147 120 122L129 136Q98 161 45 137Z" fill="#ed533c"/><path d="M53 131Q75 149 119 131" fill="none" stroke="#ff9973" stroke-width="3"/><path d="M60 139L49 169L73 162L75 139Z" fill="#d63a32"/>':''}
+      </g>
+      <g class="cast-head">
+        ${style}
+        <ellipse cx="88" cy="60" rx="48" ry="48" fill="${hair}"/>
+        ${tufts}
+        <path d="M49 72C26 53 28 98 51 92M127 72C149 53 148 98 125 92" fill="${skin}"/>
+        <path d="M39 76q2 -4 7 4M137 76q-2 -4 -7 4" stroke="${low}" fill="none" stroke-width="2.6"/>
+        <path d="M46 62C46 37 61 26 87 26Q131 26 130 62L128 85C126 104 104 119 88 119C73 119 49 105 48 85Z" fill="${ref('face')}"/>
+        <path d="M50 60C48 76 47 99 71 110Q47 97 48 79Z" fill="${light}" opacity=".62"/>
+        <path d="M45 71C28 32 54 17 84 16Q138 14 131 71L124 61Q124 46 114 42Q103 47 93 39Q76 51 60 43L51 51Z" fill="${ref('hair')}"/>
+        ${i===0||i===4?'<path d="M44 58Q45 13 87 17Q133 17 131 57Q99 55 88 34Q78 52 44 58" fill="'+hair+'"/><path d="M55 41Q60 25 82 24M58 47Q75 42 84 29" stroke="#644048" stroke-width="2.4" fill="none"/>':i===5?'<path d="M47 48Q63 27 115 39Q133 32 121 21L94 13Q62 9 47 48" fill="'+hair+'"/><path d="M65 29Q101 16 111 21" fill="none" stroke="#5a3c44" stroke-width="3"/>':curl(66,36,10)+curl(81,32,13)+curl(99,31,10)+curl(112,35,8)}
+        ${plaits}
+        ${i===0||i===2?'<path d="M54 43Q86 17 122 43" fill="none" stroke="'+shirt+'" stroke-width="4"/><circle cx="118" cy="40" r="6" fill="#fa7465"/><circle cx="118" cy="40" r="3" fill="#ffdb6b"/>':''}
+        <g fill="#f97059" opacity=".36"><ellipse cx="60" cy="88" rx="9" ry="4"/><ellipse cx="116" cy="88" rx="9" ry="4"/></g>
+        ${eyes}
+        ${i===2||i===5?'<g stroke="#2c1e2f" stroke-width="2.7" fill="none"><circle cx="68" cy="72" r="14"/><circle cx="108" cy="72" r="14"/><path d="M82 70Q88 66 94 70M54 70L46 67M122 70L130 67"/></g>':''}
+        <path d="M86 77Q78 88 90 86" fill="none" stroke="${low}" stroke-width="2.5"/>
+        <path d="M86 80l.7 -1" stroke="${light}" stroke-width="2.4"/>
+        <g class="cast-mouth">
+          <path d="M74 95Q88 98 102 94C99 109 79 109 74 95" fill="#561f2c"/>
+          <path d="M76 95Q89 98 100 94L98 98Q88 101 78 98" fill="#fff9ed"/>
+          <path d="M81 103Q88 99 95 103Q89 108 81 103" fill="#fa8e7c"/>
+        </g>
+        <path class="cast-pensive" d="M79 100Q88 99 98 96" stroke="#52202a" stroke-width="3" fill="none"/>
+      </g>
+      <g class="cast-hand">
+        <path d="M132 173L138 139L162 137L165 174Z" fill="${jacket}"/>
+        <path d="M139 141Q141 128 130 121Q122 111 129 111L139 119L134 98Q136 92 141 98L147 112L146 91Q149 86 153 92L154 111L159 94Q163 91 165 97L162 115L169 104Q175 102 173 110L166 126Q163 133 157 140Z" fill="${ref('face')}" stroke="${low}" stroke-width="1.6"/>
+        <path d="M139 120Q148 124 148 131" stroke="${low}" stroke-width="2" fill="none"/>
+        <path d="M136 137L162 136L163 146L135 148Z" fill="${shirt}"/>
+      </g>
     </svg>`;
+  }
+  function guide(button,name,onAsk){
+    button.addEventListener('click',()=>{
+      if(window.NewayGameCoach?.ask)window.NewayGameCoach.ask(name);
+      else onAsk?.();
+    });
+    const area=button.closest('.story,.d16-scene')||button;
+    const gaze=button.querySelectorAll('.cast-gaze');
+    if(!gaze.length||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    let frame=0;
+    area.addEventListener('pointermove',e=>{
+      if(frame||e.pointerType==='touch')return;
+      frame=requestAnimationFrame(()=>{
+        frame=0;
+        if(!area.isConnected)return;
+        const b=button.getBoundingClientRect();
+        const x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.4;
+        const d=Math.max(44,Math.hypot(x,y));
+        for(const eye of gaze)eye.style.transform='translate('+2*x/d+'px,'+1.45*y/d+'px)';
+      });
+    },{passive:true});
+    area.addEventListener('pointerleave',()=>{
+      cancelAnimationFrame(frame);frame=0;
+      for(const eye of gaze)eye.style.transform='';
+    });
+  }
+  function portrait(name,onAsk,inStudy){
+    const out=actionButton('cast-guide','',null);
+    out.setAttribute('aria-label',inStudy?'Get a hint from '+name:'Ask '+name+' for help');
+    const picture=node('span','d16-portrait');
+    picture.innerHTML=character(name);
+    out.append(picture,node('strong','',name),node('span','cast-ask',inStudy?'Hint':'Ask'));
+    out.style.setProperty('--cast-sky',cast[names.indexOf(name)][6]);
+    guide(out,name,onAsk);
     return out;
   }
   const memory = new Map();
@@ -615,7 +706,21 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       const current=generation, s=state.current,t=state.turns[s];
       const story=stories[s], step=story.turns[t],id=3*s+t;
       const alive=()=>wrapper.isConnected&&current===generation;
-      opts.onSelect?.(id,step,story.title);
+      // A private rehearsal uses the same local checks as this turn.
+      // It never submits the form or sends the draft to the school service.
+      opts.onSelect?.(id,step,story.title,()=>{
+        const draft=inspect(field.value,step,book.grade);
+        // A shared subject ("the growers") can match a scene without
+        // answering it. Ask for a specific detail during practice.
+        if(draft.accepted&&step.mode==='fact'){
+          const prompt=words(step.line);
+          const details=words(step.targets.join(' ')).filter(w=>!stop.has(w)&&!prompt.includes(w));
+          if(details.length&&!hasIdea(words(field.value),details.join(' '))){
+            return {accepted:false,explanation:'Add a detail from the scene that goes beyond the words in my question.'};
+          }
+        }
+        return draft;
+      });
       const head=node('header','d16-head');
       const labels=node('div');
       labels.append(node('div','d16-sub','Grade '+book.grade+' · '+(english?'English':'ICT')+' · Unit '+n),node(opts.inStudy?'h2':'h1','d16-unit',topic(book,n)));
@@ -649,7 +754,8 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
       const body=node('div','d16-line');
       if(english){
         const speaker=node('div','d16-speaker');
-        speaker.append(portrait(story.name),node('strong','',story.name));
+        const requestHint=()=>{help.open=true;reveal(help)};
+        speaker.append(portrait(story.name,requestHint,opts.inStudy));
         scene.append(speaker);
       }else scene.classList.add('practical');
       body.append(node(english?'p':'pre','d16-setup',step.setup),node('p','d16-question',english?'“'+step.line+'”':step.line));
@@ -780,5 +886,5 @@ Find a loop error|Trace the Python program.↲n = 1↲while n < 4:↲    print(n
     render(false);
     return ()=>{generation++;request?.abort();mic?.cancel();window.removeEventListener('neway-vault-change',resetOwner);window.removeEventListener('neway:school-ready',serviceReady);window.removeEventListener('offline',serviceReady);wrapper.remove()};
   }
-  window.NewayDialogue=Object.freeze({mount,activities,topic,supported,completed});
+  window.NewayDialogue=Object.freeze({mount,activities,topic,supported,completed,character,guide});
 })();

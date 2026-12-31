@@ -99,8 +99,28 @@ function notes(){window.fieldNotes(labContext||curr||{grade:grade||'',subject:bo
 $('vista').innerHTML=art.landscape()
 $('notes').innerHTML=ico('notes')+'<span>Notes</span>'
 $('notes').onclick=$('profile').onclick=notes
-$('askTop').innerHTML=ico('ai')+'<span>Book AI</span>'
-$('askTop').onclick=()=>{if(curr||labContext)window.fieldAI(curr||labContext)}
+// Capture the active turn when the student asks. This lets a character
+// talk about the actual selection without changing the board or score.
+let coachSessions=new WeakMap()
+function askCoach(name){
+ const context=curr||labContext
+ if(!context)return
+ const scene=context.scene?.()||{}
+ const player=name||scene.name||''
+ const lesson=scene.lesson||context.lesson
+ if(!coachSessions.has(context))coachSessions.set(context,{turns:[]})
+ const session=coachSessions.get(context)
+ window.fieldAI({...context,lesson,coach:{...scene,player,session}})
+}
+window.NewayGameCoach=Object.freeze({ask:askCoach})
+window.addEventListener('neway-vault-change',()=>{
+ coachSessions=new WeakMap()
+ document.querySelector('dialog.fai-box[open]')?.close()
+})
+$('askTop').innerHTML=ico('ai')+'<span>Orbit</span>'
+$('askTop').setAttribute('aria-label','Ask Orbit about this activity')
+$('askTop').setAttribute('aria-haspopup','dialog')
+$('askTop').onclick=()=>askCoach()
 $('brand').onclick=()=>nav('grades')
 $('navOpen').onclick=()=>{
  $('navlinks').innerHTML=`<a href="index.html">${ico('home')} Home</a><a href="pages/school.html">${ico('user')} Our school</a><a href="pages/news.html">${ico('arrow')} School life</a><a href="pages/library.html">${ico('book')} Library</a><a href="pages/study.html">${ico('star')} Study tools</a><button data-jump="grades" aria-current="page">${ico('grid')} Story Lab</button><button data-jump="hub">${ico('grid')} Simulations</button>`
@@ -116,7 +136,7 @@ addEventListener('neway-vault-change',profile);profile()
 function home(){
  app.innerHTML=`<section class="home"><div class="choose"><div class="overline">Neway Challenge Academy</div><h1>Choose your <em>grade</em></h1>
  <p class="intro">Pick a subject to play a story or try a simulation.</p>
- <div class="grades">${Array.from({length:12},(_,i)=>`<button class="pick" aria-label="Grade ${i+1}" style="--tint:${colors[i]}" data-jump="grade/${i+1}"><span>Grade</span><b>${i+1}</b></button>`).join('')}</div>
+ <div class="grades">${Array.from({length:12},(_,i)=>`<button class="pick" aria-label="Grade ${i+1}" style="--tint:${colors[i]}" data-jump="grade/${i+1}"><span>Grade</span><b>${i+1}</b>${art.gradePin(i)}</button>`).join('')}</div>
  <div class="ns-entry"><button class="feature" data-jump="birthday">${ico('star','gold')} Birthday surprise ${ico('arrow')}</button><button class="ns-fast" data-jump="hub">${ico('grid')} Simulations</button><button class="ns-fast" data-jump="circle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12h9"/><circle cx="12" cy="12" r="1"/></svg>Circle lab</button></div></div>${art.balloon()}</section>`
 }
 function chooseSubject(){
@@ -151,8 +171,11 @@ function dialogue(start){
  if(start!=null)try{history.replaceState(null,'','#unit/'+book.id+'/'+unit.number)}catch{}
  labCleanup=window.NewayDialogue.mount($('d16-host'),book,unit.number,{
   start,
-  onSelect(i,step,title){
+  onSelect(i,step,title,checkDraft){
+   const scene=()=>({name:app.querySelector('.d16-speaker strong')?.textContent,goal:step.setup,
+     tip:step.hint,checkDraft,task:step.line})
    curr={grade,subject:book.subject,lang:'en',bookId:book.id,unit:window.NewayDialogue.topic(book,unit.number),unitNumber:unit.number,id:keyAt(unit,i),topic:title,lesson:{question:step.line,answer:step.answer,hint:step.hint,explanation:step.why},unitLessons:unit.questions,extra:true,bookOnly:true}
+   curr.scene=scene
   },
   onComplete(i,fresh){
    chime(true)
@@ -179,6 +202,18 @@ function birthday(){
  grade=4;book=books.find(b=>b.id==='g4-mathematics');unit=unitsFor(book).find(u=>u.number===2)
  const lesson=window.birthdayStory.make()
  curr={id:'birthday-v1',grade,bookId:book.id,subject:book.subject,lang:'en',unitNumber:2,unit:'Unit 2 · Addition and subtraction',topic:'Birthday surprise · Age word problems',lesson,unitLessons:[lesson],extra:true,practiceEnglish:true,bookOnly:true,visual:paths.numberLine(lesson.then,lesson.years),applyLesson:paths.age,videoId:'EQrCdEF3vNE'}
+ curr.scene=()=>{
+   const candles=parseInt(app.querySelector('[data-bd="count"]')?.textContent,10)||0
+   const goal=Number(lesson.answer)
+   const tip=candles===goal?'Your candles match! Choose Surprise! to celebrate.':
+     candles<lesson.then?'Tap the cake until you reach the age in the photo. Then add a candle for each birthday since.':
+     candles<goal?'Keep adding candles. Count a new year for every step after '+lesson.then+'.':
+     'Try removing a candle at a time. Count the birthdays since the photo again.'
+   const checkNumber=n=>n===goal?'That matches the age in the photo plus the birthdays since. Try it on the cake.':
+     n<goal?'That’s a little low. Start with the age in the photo and count forward once for every birthday.':
+     'That’s too many. Count the birthdays after the photo, without counting the starting year twice.'
+   return {goal:lesson.question,task:app.querySelector('[data-bd="count"]')?.textContent,tip,checkNumber}
+ }
  document.body.classList.add('playing');$('askTop').hidden=false
  labCleanup=window.birthdayStory.mount(app,lesson,{
   back:()=>nav('unit',book.id,'2'),replay:()=>nav('birthday'),
@@ -284,6 +319,17 @@ function archiveGame(root,ctx,report){
  const am=ctx.lang==='am',om=ctx.lang==='om',chosen=rows.map(()=>''),word=am?'መልስ':om?'Deebii':'Label'
  const directions=am?'ቦታውን ይምረጡ፤ ከዚያ ተስማሚውን መልስ ይንኩ።':om?'Bakka duwwaa filadhu. Achiin deebii isaa tuqi.':'Pick a space, then tap a label or drag it into place.'
  let active=0
+ ctx.scene=()=>{
+   const item=rows[active],value=chosen[active]
+   const task=word+' '+(active+1)+(value?' · '+value:'')
+   let tip=item.hint||directions
+   if(!am&&!om){
+     if(!value)tip=directions+' '+tip
+     else if(value!==String(item.answer))tip='Take another look at that label. '+tip
+     else tip=chosen.includes('')?'That label fits! Select an empty space to work on the next one.':'That label fits. Print the page to check all your choices.'
+   }
+   return {name:'Miki',lesson:item,task,goal:item.question,tip}
+ }
  root.innerHTML=`<div class="formrow"><strong>${esc(unit.title)}</strong><small>${am?'መዝገብ':om?'Galmee':'Entry'} ${ctx.code}</small></div><p class="instructions">${directions}</p><div id="proof"></div>
  <div class="tokens" id="tokens"></div><div class="rowBtns"><button class="soft" id="clear">${am?'አጽዳ':om?'Haqi':'Clear'}</button><button class="mainBtn" id="publish">${am?'አረጋግጡ':om?'Mirkaneessi':'Print page'} ${ico('check')}</button></div>`
  function patch(value){
@@ -327,6 +373,22 @@ function archiveGame(root,ctx,report){
 function garden(root,ctx,report){
  const [p,w]=ctx.lesson.question.match(/\d+/g).map(Number),goal=p/2-w,max=goal+4
  let width=goal-4,phase=0,drag=false,packs=0
+ ctx.scene=()=>{
+   const delta=p-2*(width+w)
+   const task=phase?packs+' packets · '+goal+' m × '+w+' m':width+' m long · '+w+' m wide'
+   const tip=phase?(packs===goal*w?'Every bed has one packet. Choose Plant seeds.':
+     (packs<goal*w?'There are empty beds. ':'You have extra packets. ')+'Count '+w+' rows of '+goal+' beds. You need one packet per bed.'):
+     delta===0?'The fence fits exactly. Choose Set fence to start planting.':
+       'Your fence uses '+(p-delta)+' m of the '+p+' m available. '+(delta>0?'Increase':'Reduce')+' the length. Each metre changes two opposite sides of the fence.'
+   const checkNumber=n=>{
+     if(phase)return n===goal*w?'That covers every bed. Try planting!':
+       'Check your packet count against '+w+' rows with '+goal+' beds in each.'
+     const used=2*(n+w)
+     return used===p?'Exactly. Both lengths and both widths fit the fence. Try setting it now.':
+       'A length of '+n+' m would use 2 × ('+n+' + '+w+') = '+used+' m of fencing. That’s '+Math.abs(p-used)+' m '+(used<p?'short.':'too much.')
+   }
+   return {name:'Miki',task,goal:$('storyText').textContent,tip,checkNumber}
+ }
  const am=ctx.lang==='am'
  const render=()=>{
  const cols=phase?goal:max
@@ -402,13 +464,20 @@ function play(i){
  <div class="score"><button data-jump="unit/${book.id}/${unit.number}">${ico('back')} Topic ${code}</button><span id="score"></span><button id="audio" aria-label="Sound effects"></button></div>
  <h1>${esc(name)}</h1>
  <div class="speech"><b>Miki · Grade ${grade} · ${esc(book.subject)}</b><div id="storyText">${esc(story)}</div></div>
- <div class="storyPerson"><svg class="buddy" viewBox="0 0 208 194" aria-hidden="true">${art.face()}</svg></div></div>
+ <div class="storyPerson"><button type="button" id="askMiki" class="cast-guide" aria-label="Ask Miki for help">${art.face()}<span>Ask Miki</span></button></div></div>
  <div class="work"><div class="bench"><div id="workbench"></div><div class="outcome" role="status" id="feedback" hidden></div><div class="rowBtns" id="steps"></div></div></div>
  </div></section>`
+ window.NewayDialogue.guide($('askMiki'),'Miki',()=>{ $('storyText').textContent=lesson.hint||story })
  const meter=()=>{$('score').innerHTML=ico('star','gold')+total()+' pts · '+streak+' streak';$('audio').innerHTML=ico(sound?'sound':'mute');$('audio').setAttribute('aria-pressed',sound)}
  $('audio').onclick=()=>{sound=!sound;try{localStorage.setItem('neway-story-sound',sound?'on':'off')}catch{}meter();chime(true)}
  meter()
  const root=$('workbench')
+ curr.scene=()=>{
+   const task=root.querySelector('[data-ws="summary"],[data-word="read"],[data-sm="reading"],.mk-manifest output,output')?.textContent
+   const goal=$('storyText').textContent
+   const tip=root.querySelector('.sm-story,.map-task > div')?.textContent||curr.lesson.hint||goal
+   return {name:'Miki',goal,task,tip}
+ }
  let done=false
  updateScore=(changed)=>{if(root.isConnected){if(done&&changed)play(i);else meter()}}
  function report(ok,info){
