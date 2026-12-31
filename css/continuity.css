@@ -1131,3 +1131,442 @@
   :root body #orbit #orbit-visual[data-state=thinking] {height:18px}
   :root body #orbit #orbit-input {max-height:64px}
 }
+/* Notes and navigation. The center of each pane is clear. Reflections
+   live at its edges, independent of the reading and scrolling surfaces. */
+@media screen {
+ :root[data-glass=on] {
+   --pane-ink:#102947;
+   --pane-muted:#29415d;
+   --pane-accent:#054995;
+   --pane-alert:#8e143d;
+   --pane-sky:#f4faff;
+   --pane-tint:#f6fbff29;
+   --pane-key:#ffffff21;
+   --pane-line:#28496742;
+   --pane-focus:#055ac5;
+   --pane-crest:#fff;
+   --pane-trough:#21436455;
+   --pane-glare:#fff9;
+   --pane-cast:#123c6826;
+   --pane-halo:0 1px 1px var(--pane-sky),0 0 4px var(--pane-sky),0 0 9px var(--pane-sky);
+ }
+ :root[data-theme=dark][data-glass=on] {
+   --pane-ink:#f7fbff;
+   --pane-muted:#deebff;
+   --pane-accent:#abd8ff;
+   --pane-alert:#ffb7cc;
+   --pane-sky:#020f22;
+   --pane-tint:#0513282e;
+   --pane-key:#ffffff0c;
+   --pane-line:#c0dfff4d;
+   --pane-focus:#89ccff;
+   --pane-crest:#f4fbffcc;
+   --pane-trough:#000818bd;
+   --pane-glare:#d5eeff42;
+   --pane-cast:#0009195c;
+ }
+ /* Keep the scene and its illustrations in place. Suppress the underlying
+    lettering while the modal owns input, without touching the document. */
+ :root[data-glass=on] body:has(>:is(#field-notes-drawer,#school-menu,#side)[open]) > :is(main,footer) {
+   opacity:.29;
+   -webkit-text-fill-color:transparent;
+   text-shadow:none;
+ }
+ :root[data-glass=on] body:has(>#field-notes-drawer[open]) > :is(header,.pocket-tabs) {
+   opacity:.04;
+ }
+ :root[data-glass=on] body:has(>:is(#field-notes-drawer,#school-menu,#side)[open]) > :is(#orbit-button,.pocket-tabs),
+ :root[data-glass=on] body:has(>:is(#field-notes-drawer,#school-menu)[open]) > main .hero-copy {
+   visibility:hidden;
+ }
+ @media (max-height:625px) {
+   :root[data-glass=on] body:has(>:is(#school-menu,#side)[open]) > header {
+     opacity:.05;
+   }
+ }
+ /* Preserve the quotation and header where they sit outside the drawer. */
+ @media (min-width:1000px) {
+   :root[data-glass=on] body:has(>#field-notes-drawer[open]) > header {
+     opacity:.6;mask-image:linear-gradient(to left,transparent 475px,#000 535px);
+   }
+   :root[data-glass=on] body:has(>#field-notes-drawer[open]) > main .hero-copy {
+     visibility:visible;-webkit-text-fill-color:currentColor;
+   }
+ }
+ @media (min-height:760px) {
+   :root[data-glass=on] body:has(>:is(#school-menu,#side)[open]) > main :is(.hero-copy,h1,.eyebrow) {
+     visibility:visible;-webkit-text-fill-color:currentColor;
+   }
+   :root[data-glass=on] body:has(>#school-menu[open]) > main .hero-copy :is(.actions,.hero-note,.lead) {
+     visibility:hidden;
+   }
+ }
+ :root[data-theme][data-glass=on] body .header .navigation #field-shortcut:not([hidden]),
+ :root[data-theme][data-glass=on] body #field-shortcut:not([hidden]) {
+   color:var(--pane-ink);text-shadow:var(--pane-halo);
+   background:radial-gradient(ellipse 50% 4px at 24% 0,var(--pane-crest),transparent 90%),
+     radial-gradient(ellipse 56% 5px at 70% 100%,var(--pane-glare),transparent);
+   border:1px solid var(--pane-line);
+   box-shadow:inset 0 1px 1px var(--pane-crest),inset 1px 0 1px var(--pane-glare),
+     inset 0 -1px 2px var(--pane-trough),0 3px 9px var(--pane-cast);
+   -webkit-backdrop-filter:none;
+   backdrop-filter:var(--bend-key,saturate(1.08));
+ }
+ :root[data-glass=on] body #field-shortcut:not([hidden]) svg {
+   filter:drop-shadow(0 0 1px var(--pane-sky)) drop-shadow(0 1px 3px var(--pane-sky));
+ }
+ @media (min-width:840px) {
+   :root[data-theme][data-glass=on] body #field-shortcut:not([hidden]) {
+     backdrop-filter:var(--bend,saturate(1.08));
+   }
+ }
+ :root[data-theme][data-glass=on] body > :is(#field-notes-drawer,#school-menu,#side)::backdrop {
+   background:radial-gradient(ellipse at 90% 12%,#359afa22,transparent 55%),
+     radial-gradient(ellipse at 30% 90%,#09c2ac19,transparent 50%),var(--pane-tint);
+   -webkit-backdrop-filter:none;backdrop-filter:none;
+ }
+ :root[data-theme][data-glass=on] body > :is(#field-notes-drawer,#school-menu,#side)[open] {
+   color:var(--pane-ink);
+   text-shadow:var(--pane-halo);
+   background:
+     radial-gradient(ellipse 75% 11px at 12% 0%,var(--pane-glare),transparent 98%),
+     radial-gradient(ellipse 11px 45% at 100% 78%,var(--pane-glare),transparent 98%),
+     radial-gradient(ellipse 63% 9px at 84% 100%,var(--pane-glare),transparent 98%),
+     radial-gradient(ellipse 10px 42% at 0 21%,var(--pane-glare),transparent 98%);
+   border:1px solid var(--pane-crest);
+   border-right-color:var(--pane-line);border-bottom-color:var(--pane-line);
+   border-radius:31px!important;corner-shape:round!important;clip-path:none!important;
+   box-shadow:inset 0 0 0 1px var(--pane-line),inset 0 2px 2px var(--pane-crest),
+     inset 1px 0 3px var(--pane-glare),inset -1px -1px 1px var(--pane-crest),
+     inset 0 -3px 6px var(--pane-trough),0 2px 5px var(--pane-cast),0 18px 44px -9px var(--pane-cast);
+   -webkit-backdrop-filter:none;
+   backdrop-filter:saturate(1.08);
+   overscroll-behavior:contain;
+ }
+ :root[data-theme][data-glass=on] body > :is(#field-notes-drawer,#school-menu,#side)[open]:not([data-glass-morph]) {
+   backdrop-filter:var(--bend-panel,saturate(1.08));
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer[open] {
+   --pane-north:max(env(safe-area-inset-top),10px);
+   --pane-south:max(env(safe-area-inset-bottom),10px);
+   --pane-gutter:clamp(8px,2vw,18px);
+   --ink:var(--pane-ink);--fn-line:var(--pane-line);
+   inset:var(--pane-north) var(--pane-gutter) auto auto;
+   width:min(460px,100vw - 2 * var(--pane-gutter));
+   height:calc(100dvh - var(--pane-north) - var(--pane-south));
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer .fn-root {
+   padding:clamp(12px,3.2vw,22px);padding-bottom:24px;scrollbar-width:thin;
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer .fn-bar {
+   padding:12px 16px 12px 21px;background:transparent;color:var(--pane-ink);border-color:var(--pane-line);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(.fn-paper,.nv-card,.nv-backup,.fn-profile,.nv-modes) {
+   color:var(--pane-ink);border:1px solid var(--pane-line);background:transparent;
+   box-shadow:inset 0 1px 0 var(--pane-glare);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(.nv-card h2,.nv-card label,.fn-profile strong) {
+   color:var(--pane-ink);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(p,small,[data-fn=topic],[data-fn=list],[data-fn=status]) {
+   color:var(--pane-muted);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(input,textarea,button) {
+   background:var(--pane-key);border-color:var(--pane-line);color:var(--pane-ink);
+   text-shadow:var(--pane-halo);caret-color:var(--pane-focus);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(input,textarea)::placeholder {
+   color:var(--pane-muted);text-shadow:inherit;opacity:1;
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is([data-fn=title],.nv-modes button:not([aria-pressed=true])) {
+   background:transparent;box-shadow:none;
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer [data-fn=body] {
+   background:repeating-linear-gradient(transparent 0 26px,var(--pane-line) 26px 27px);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(.nv-error,[data-fn=delete],[data-fn=status].fn-warn) {
+   color:var(--pane-alert);
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer .nv-modes button {
+   padding-inline:3px;min-width:0;
+ }
+ :root[data-theme][data-glass=on] body :is(#school-menu,#side) :is(h2,.sideHead,.menu-hint,#navlinks a,#navlinks button,#navigation a) {
+   color:var(--pane-ink);background:none;text-shadow:var(--pane-halo);opacity:1;
+ }
+ :root[data-theme][data-glass=on] body :is(#school-menu,#side) :is(.drawer-heading,.sideHead) {border-color:var(--pane-line)}
+ :root[data-theme][data-glass=on] body #field-notes-drawer .fn-bar button,
+ :root[data-theme][data-glass=on] body :is(#school-menu,#side) :is(.drawer-heading,.sideHead) button {
+   color:var(--pane-ink);background:var(--pane-key);border:1px solid var(--pane-line);
+   box-shadow:inset 0 1px 1px var(--pane-crest),0 2px 4px var(--pane-cast);
+   text-shadow:var(--pane-halo);border-radius:50%!important;clip-path:none!important;
+ }
+ :root[data-theme][data-glass=on] body #field-notes-drawer :is(.nv-modes button[aria-pressed=true],[data-fn=list] button[aria-pressed=true],.nv-submit,[data-fn=save]),
+ :root[data-theme][data-glass=on] body :is(#school-menu,#side) :is(#navigation,#navlinks) :is([aria-current],.menu-pick,:focus-visible) {
+   color:var(--pane-accent);text-shadow:var(--pane-halo);font-weight:730;
+   background:linear-gradient(150deg,var(--pane-glare) -50%,transparent 48%,#76aaff19),#4098ff17;
+   border-color:var(--pane-line);box-shadow:inset 0 1px 1px var(--pane-crest),inset 0 -1px 1px var(--pane-trough),
+     0 0 0 1px var(--pane-line),0 3px 8px var(--pane-cast);
+ }
+ :root[data-glass=on] body :is(#field-notes-drawer,#school-menu,#side) :focus-visible {
+   outline:2px solid var(--pane-focus);outline-offset:2px;
+ }
+}
+
+/* The two rails use the same curved reflection and a clear center. The
+   spring updates --night-light on the scene, including during a drag. */
+@media screen {
+ :root body #theme-dock {
+   display:flex;align-items:center;gap:7px;flex-wrap:nowrap;width:max-content;
+   --dawn:radial-gradient(ellipse 116% 105% at 86% -62%,transparent 65%,#fff9 67%,#dfcbb550 70%,transparent 93%),
+     radial-gradient(ellipse 125% 142% at -17% -30%,#fff4 19%,#d1b69e49 43%,#fffdf1bf 44%,transparent 46%),
+     linear-gradient(155deg,#9a785c15,transparent 38%,#ab83593d 56%,#fff9 61%,transparent 63%);
+   --dusk:radial-gradient(ellipse 116% 105% at 86% -62%,transparent 65%,#f8d4aa99 67%,#b5927259 69%,#04050a3b 93%),
+     radial-gradient(ellipse 125% 142% at -17% -30%,transparent 19%,#a57d5b51 43%,#ffddaeaa 44%,transparent 45%),
+     linear-gradient(155deg,transparent 14%,#04050a3b 42%,#93735342 57%,#efd0a5bd 61%,#80532c38 63%,transparent 79%);
+ }
+ :root[data-theme=dark] #theme-dock {--night-light:1}
+ :root[data-theme] body #theme-dock button.th-options {
+   position:relative;flex:none;display:grid;place-items:center;justify-content:center;
+   width:44px;height:44px;padding:0;border-radius:50%;color:var(--water-ink);
+   touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;
+   border:1px solid var(--water-edge);background:var(--reading);box-shadow:var(--lip);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock button.th-options {
+   background:radial-gradient(ellipse 55% 4px at 28% 1%,#fff9,transparent),
+     radial-gradient(ellipse 46% 3px at 70% 99%,var(--pane-glare),transparent);
+   border-color:var(--pane-line);backdrop-filter:var(--bend-key,saturate(1.1));
+ }
+ :root[data-glass=on] body #theme-dock .th-options svg {
+   filter:drop-shadow(0 0 2px var(--pane-sky)) drop-shadow(0 1px 4px var(--pane-sky));
+ }
+ :root body #theme-dock .th-options[aria-expanded=true] {outline:1px solid var(--pane-line);outline-offset:2px}
+ :root[data-theme] body #theme-dock .th-trigger.th-quick,
+ :root[data-theme] body :is(#bar,.header .navigation) #theme-dock .th-trigger.th-quick {
+   --key-height:38px;box-sizing:border-box;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+   width:106px;min-width:0;flex:0 0 106px;padding:3px;height:46px;min-height:0;margin:0;gap:0;
+   isolation:isolate;align-items:center;user-select:none;touch-action:none;scale:1;
+   border:1px solid var(--water-edge);background:var(--reading);box-shadow:var(--lip);
+   transition:none;transform:none;overflow:visible;
+ }
+ :root[data-theme] body #theme-dock .th-quick.th-mode-rail>.th-choice,
+ :root[data-theme] body :is(#bar,.header .navigation) #theme-dock .th-quick.th-mode-rail>.th-choice {
+   height:var(--key-height);min-height:0;width:100%;min-width:0;display:grid;place-items:center;
+   pointer-events:auto;margin:0;gap:0;line-height:1;cursor:pointer;
+ }
+ :root[data-theme] body #theme-dock .th-quick.th-mode-rail>.th-lens,
+ :root[data-theme] body :is(#bar,.header .navigation) #theme-dock .th-quick.th-mode-rail>.th-lens {
+   width:48px;height:36px;display:grid;pointer-events:none;
+ }
+ :root[data-theme] body #theme-dock .th-quick.th-mode-rail .th-choice>svg:first-child {
+   width:18px;height:18px;stroke-width:1.8;display:block;
+ }
+ :root[data-theme] body #theme-dock .th-quick .th-eclipse {width:15px;height:15px}
+ :root[data-theme] body #theme-dock .th-mode-rail .th-choice .th-name {display:none}
+ :root[data-theme][data-glass=on] body #theme-dock .th-quick.th-mode-rail,
+ :root[data-theme][data-glass=on] body :is(#bar,.header .navigation) #theme-dock .th-quick.th-mode-rail,
+ :root[data-theme][data-glass=on] body #theme-dock .th-scene {
+   background:var(--dawn);border:1px solid var(--pane-line);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-quick.th-mode-rail::after,
+ :root[data-theme][data-glass=on] body #theme-dock .th-scene::before {
+   content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
+   background:var(--dusk);opacity:var(--night-light,0);transition:none;
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-mode-rail>.th-lens {
+   background:radial-gradient(ellipse 39% 8% at 26% 0%,#fffc,transparent),
+     radial-gradient(ellipse 50% 10% at 80% 100%,#fff9,transparent);
+   border-color:var(--pane-line);box-shadow:inset 0 1px 1px #fffd,inset 1.5px 0 3px #fff5,
+      inset -1px -1.5px 2px #6845253b,0 1px 2px #28160639,0 5px 10px -3px #38200e44;
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-quick.th-mode-rail>.th-lens {
+   backdrop-filter:var(--bend-quick,saturate(1)) saturate(1.18);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-mode-rail .th-choice svg:first-child {
+   filter:drop-shadow(0 0 2px var(--pane-sky)) drop-shadow(0 1px 4px var(--pane-sky));
+ }
+ /* Keep the underlying illustration in view without printing two layers
+    of text across each other. No blur on the reading area. */
+ :root[data-theme][data-glass=on] body #theme-dock #theme-panel.th-panel {
+   background:radial-gradient(ellipse 51% 3px at 28% 0,var(--pane-crest),transparent),
+     radial-gradient(ellipse 47% 4px at 75% 100%,var(--pane-glare),transparent);
+   border-color:var(--pane-line);color:var(--pane-ink);text-shadow:var(--pane-halo);
+   box-shadow:inset 0 1px 1px var(--pane-crest),inset 0 -1px 2px var(--pane-trough),
+     inset 1px 0 2px var(--pane-glare),0 12px 38px -10px var(--pane-cast);
+   -webkit-backdrop-filter:none;backdrop-filter:var(--bend-panel,saturate(1.07));
+ }
+ :root[data-theme][data-glass=on] body #theme-dock #theme-panel :is(.th-glass-setting,.th-choice[data-mode=auto],.th-note) {
+   color:var(--pane-ink);background:transparent;text-shadow:var(--pane-halo);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock #theme-panel .th-choice[data-mode=auto]:is(:hover,[aria-pressed=true]) {
+   box-shadow:inset 0 0 0 1px var(--pane-line);
+ }
+ :root[data-glass=on] body:has(#theme-panel:not([hidden])) > :is(main,footer) {opacity:.16}
+ :root[data-glass=on] body:has(#theme-panel:not([hidden])) > :is(#app,.pocket-tabs) {opacity:.12}
+ @media(max-width:839px) {
+   :root[data-theme] body .header .navigation #theme-dock {width:auto;min-width:0;flex:0 0 auto;gap:5px}
+ }
+ :root[data-theme] body :is(.header .navigation,#bar) #theme-dock .th-trigger.th-quick {
+   --key-height:34px;width:88px;flex-basis:88px;height:42px;
+ }
+ :root[data-theme] body :is(.header .navigation,#bar) #theme-dock button.th-options {width:40px;height:40px}
+ @media(max-width:389px) {
+   :root[data-theme] body :is(.header .navigation,#bar) #theme-dock .th-trigger.th-quick {width:78px;flex-basis:78px}
+   :root[data-theme] body :is(.header .navigation,#bar) #theme-dock {gap:3px}
+   :root[data-theme] body :is(.header .navigation,#bar) #theme-dock button.th-options {width:36px;height:38px}
+ }
+ @media(prefers-reduced-motion:no-preference) {
+   :root body #theme-dock button.th-options {transition:scale .22s cubic-bezier(.18,.82,.32,1.27)}
+   :root body #theme-dock button.th-options:active {scale:1.08}
+ }
+ @media(forced-colors:active) {
+   :root body #theme-dock .th-options {border-color:ButtonText}
+ }
+}
+
+@media screen {
+ /* Keep the light source moving with the lens even before a drag commits. */
+ :root[data-theme][data-glass=on] body #theme-dock .th-quick.th-mode-rail::after,
+ :root[data-theme][data-glass=on] body #theme-dock .th-scene::before {
+   background:var(--dusk),linear-gradient(167deg,#17110dc4,#0807088f 47%,#2d241ed1);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-lens .th-eclipse {
+   background:radial-gradient(circle at 65% 75%,#20160f,#0f0d0d 72%);
+   box-shadow:0 0 0 1px #ffe0a5,1px -1px 2px #fff7c1,0 0 10px 3px #ffbf6f99,inset 0 0 5px #d8a56766;
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-mode-rail .th-lens::after {
+   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+   background:radial-gradient(ellipse at center,transparent 28%,#38291e4f 72%,transparent 100%);
+   opacity:var(--crossing,0);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-mode-rail:not(.th-quick) {
+   background:transparent;border-color:var(--pane-line);
+ }
+ :root[data-theme][data-glass=on] body #theme-dock .th-mode-rail .th-choice svg:first-child {
+   filter:drop-shadow(0 0 1px var(--pane-sky));
+ }
+ :root[data-glass=on] body:has(#theme-panel:not([hidden])) > :is(main,footer) {
+   opacity:.13;
+ }
+ @media(max-width:839px){
+   :root[data-glass=on] body:has(#theme-panel:not([hidden])) > :is(main,footer) {
+     -webkit-text-fill-color:transparent;text-shadow:none;
+   }
+   :root[data-glass=on] body:has(#theme-panel:not([hidden])) > main .hero-copy {visibility:hidden}
+ }
+ /* The physics engine writes translate and scale, independently. Follow
+    the pointer immediately and ease both properties only on release. */
+ :root[data-glass=on] body .glass-switch:not(.lifted)>span {
+   background:radial-gradient(ellipse 50% 10% at 22% 0%,#fff,transparent),
+     radial-gradient(ellipse 50% 15% at 75% 100%,#ffffffe6,transparent),
+     linear-gradient(155deg,#ffffffe3,#effcff7a 53%,#ffffffae);
+   box-shadow:inset 0 0 0 1px #ffffffe3,inset 1px 1px 3px #fff,inset -2px -2px 3px #183c552e,
+     0 1px 2px #0620315c,0 4px 7px #0d273548;
+ }
+ :root[data-glass=on] body .glass-switch::before {
+   border:1px solid #526b8142;box-shadow:inset 0 1px 2px #17375133,inset 0 -1px 1px #fffa,0 1px 1px #ffffff63;
+ }
+ @media(prefers-reduced-motion:no-preference){
+   :root body .glass-switch>span {
+     transition:translate .255s cubic-bezier(.21,.78,.23,1.13),scale .24s cubic-bezier(.18,.83,.25,1.16),background-color .17s;
+   }
+   :root body .glass-switch.lifted:is(.preview-off,.preview-on)>span {transition-property:scale,background-color}
+ }
+}
+
+/* The piano case and staff stay dark so the ivory and semitone keys keep
+   their familiar contrast in both appearances. */
+:root .ns.pva {
+  --pva-paper:#ffffff80;--pva-line:#54739740;--pva-blue:#125bbb;--pva-soft:#e4efff;
+  font:500 16px/1.42 var(--ui);color:var(--ns-ink);font-variant-numeric:tabular-nums;
+  container-type:inline-size;
+}
+:root[data-theme=dark] .ns.pva {
+  --pva-paper:#bfd9ff0b;--pva-line:#bdd6ff3b;--pva-blue:#aad4ff;--pva-soft:#1e3c62;
+}
+:root .ns.pva .ns-heading {margin:0 0 15px;align-items:center}
+:root .ns.pva .ns-heading h2 {font:680 clamp(23px,4cqi,34px)/1.15 var(--ui);letter-spacing:-.035em}
+:root .ns.pva .ns-heading small {font:650 13px/1.5 var(--ui);color:var(--ns-sea)}
+:root .ns.pva .nx-switch {display:flex;align-items:center;gap:8px;font:550 14px/1.3 var(--ui);margin:0}
+:root .pva-instrument {
+  padding:clamp(6px,1.4cqi,12px);border-radius:clamp(17px,3cqi,28px);
+  background:radial-gradient(ellipse at 20% -10%,#4b6097,transparent 63%),linear-gradient(150deg,#112146,#182947 72%,#101d36);
+  color:white;box-shadow:inset 0 1px 1px #c3e1ff88,0 12px 30px -14px #13223b66;
+}
+:root .pva-readout {display:flex;gap:12px;align-items:center;justify-content:space-between;padding:4px 3% 12px}
+:root .pva-readout strong {display:block;color:#fff;font:650 clamp(28px,6cqi,52px)/1.1 var(--ui);letter-spacing:-.04em}
+:root .pva-readout span {color:#d6e8ff;font:550 clamp(12px,1.8cqi,15px)/1.4 var(--ui);white-space:nowrap}
+:root .pva-readout svg {width:min(73%,510px);height:auto;display:block;margin:0;min-width:0}
+:root .pva-readout g {fill:currentColor;color:#9ebbe9;font:550 17px var(--ui)}
+:root .pva-readout g.pva-now {color:#8dffe6}
+:root .pva .pva-keys {
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;position:relative;
+  padding:0 0 4px;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
+}
+:root .ns.pva .pva-keys button.pva-key {
+  display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:2px;
+  min-width:0;height:clamp(137px,35cqi,220px);padding:4px 0 clamp(8px,2cqi,16px);margin:0;
+  border:0;border-radius:4px 4px clamp(6px,1.6cqi,13px) clamp(6px,1.6cqi,13px);
+  color:#102649;background:linear-gradient(#b6c6db,#f6faff 11%,#fff 63%,#e3eefc);
+  box-shadow:inset 0 -2px 3px #88a1c358,0 4px 0 #9eb3cb,0 6px 3px #07112b88;
+  font:600 clamp(13px,3.5cqi,21px)/1.1 var(--ui);touch-action:none;cursor:pointer;
+  -webkit-tap-highlight-color:transparent;transform:none;
+}
+:root .ns.pva .pva-key>* {pointer-events:none;color:inherit;line-height:1.1}
+:root .ns.pva .pva-key small {font-size:clamp(11px,2.5cqi,15px);font-weight:500;opacity:.8}
+:root .ns.pva .pva-keys button.pva-black {
+  position:absolute;z-index:1;left:var(--pos);top:0;translate:-50% 0;width:8.3%;height:54%;padding-bottom:8px;
+  background:linear-gradient(104deg,#25304c,#111827 52%,#283650);color:#fff;border:1px solid #0a1226;
+  box-shadow:inset 0 -3px 0 #475571,0 4px 0 #0a1226,0 7px 7px #07112b55;
+}
+:root .ns.pva .pva-keys button.pva-black b {display:none}
+:root .ns.pva .pva-keys button.pva-key.pva-down {
+  transform:translateY(3px);background:linear-gradient(#caefff,#9bddff 59%,#54dcca);color:#092443;
+  box-shadow:inset 0 2px 4px #28549945,0 2px 0 #3dadaa;
+}
+:root .ns.pva .pva-keys button:focus-visible {outline:3px solid #0080ff;outline-offset:-4px}
+:root .ns.pva .pva-tip {color:var(--ns-detail);font:500 14px/1.5 var(--ui);margin:16px 0}
+:root .pva-controls {display:flex;gap:clamp(16px,4cqi,32px);align-items:center}
+:root .pva-controls .ns-control {flex:1;font:600 14px/1.3 var(--ui);margin:0}
+:root .pva-controls .ns-control span {gap:6px;flex-wrap:wrap}
+:root .pva-controls .ns-control span output {padding:3px 7px;color:var(--pva-blue);background:var(--pva-soft);font-weight:600}
+:root .ns.pva input[type=range] {margin:0}
+:root .ns.pva :is(.pva-controls,.pva-row) button {
+  background:var(--pva-paper);color:var(--pva-blue);border:1px solid var(--pva-line);
+  font:600 15px/1.2 var(--ui);min-height:44px;padding:8px 16px;border-radius:22px;box-shadow:inset 0 1px 1px #fff3;
+}
+:root .ns.pva .pva-controls button.ns-cta {background:linear-gradient(145deg,#1674e3,#114eb9);color:white;min-width:110px}
+:root .ns.pva .pva-row button:disabled {opacity:.46;cursor:default}
+:root .pva-phrase {margin-top:14px;padding:clamp(10px,2cqi,18px);border:1px solid var(--pva-line);border-radius:20px;background:var(--pva-paper)}
+:root .pva-row {display:flex;align-items:center;gap:7px}
+:root .pva-row>:first-child {margin-right:auto}
+:root .pva-row>span {font-size:13px;color:var(--ns-detail)}
+:root .pva-notes {display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin:9px 0 14px;font:500 14px/1.45 var(--ui);color:var(--ns-detail);min-height:32px}
+:root .pva-notes span {padding:5px 6px;border-radius:9px;color:var(--pva-blue);background:var(--pva-soft);font-weight:620}
+:root .pva-notes span.pva-current {background:#145ecb;color:white}
+:root .ns.pva .pva-feedback {margin:9px 0 0;min-height:1.5em;color:var(--ns-detail);font:500 14px/1.45 var(--ui)}
+@media(prefers-reduced-motion:no-preference){
+  :root .ns.pva .pva-keys button.pva-key {transition:transform 90ms ease-out}
+}
+@media(pointer:coarse){:root .pva-tip span {display:none}}
+@container(max-width:485px){
+  :root .ns.pva .pva-readout {display:grid;grid-template-columns:100%;gap:0}
+  :root .pva-readout>div {display:flex;justify-content:space-between;align-items:center}
+  :root .pva-readout svg {width:100%;margin-top:-8px}
+  :root .ns.pva .pva-row button {font-size:14px;padding:7px 11px}
+}
+@container(max-width:350px){
+  :root .ns.pva .ns-heading {align-items:flex-start;gap:6px}
+  :root .ns.pva .ns-heading h2 {font-size:20px}
+  :root .ns.pva .nx-switch {flex-direction:column;gap:2px;font-size:12px}
+  :root .ns.pva .pva-row button {font-size:13px;padding:6px 8px}
+  :root .ns.pva .pva-keys button.pva-black {width:9.4%}
+}
+
+/* A long PVA unit title must not set the minimum width of a whole grid column. */
+:root #main.space .sp-controls select {overflow:hidden;text-overflow:ellipsis}
+@container(max-width:485px){
+  :root .ns.pva .pva-tip {margin-block:10px;font-size:13px}
+  :root .ns.pva .pva-tip span {display:none}
+  :root .ns.pva .pva-phrase {margin-top:7px}
+  :root .ns.pva .pva-notes {margin-block:6px}
+}

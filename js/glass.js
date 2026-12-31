@@ -298,11 +298,71 @@ function newayLens(element){
       update();
       if(window.ResizeObserver)new ResizeObserver(update).observe(pocket);
     }
+    glass('quick','--bend-quick',48,36,.018,.44,.56);
     glass('mode','--bend-mode',116,76,.012,.36,.48);
     glass('slide','--bend-slide',54,35,.015,.18,1.75);
     glass('switch','--bend-switch',66,42,-.04,.13,.13);
     const fitPress=glass('press','--bend-press',132,54,.025,.18,.71);
     document.addEventListener('glass-size',e=>fitPress?.(e.detail.w,e.detail.h));
+    // A rounded rectangle has a flat center and a curved rim on all four sides.
+    // Render only when a drawer opens or changes size. A half-resolution field
+    // keeps the displacement map small, even on long portrait screens.
+    if (window.ResizeObserver) {
+      const filter=add(defs,'filter',{id:'rim-panel',x:0,y:0,filterUnits:'userSpaceOnUse','color-interpolation-filters':'sRGB'});
+      const normal=add(filter,'feImage',{preserveAspectRatio:'none',result:'normal'});
+      add(filter,'feDisplacementMap',{in:'SourceGraphic',in2:'normal',scale:12,xChannelSelector:'R',yChannelSelector:'G'});
+      let width=0,height=0;
+      function fitPanel(el) {
+        const w=el.offsetWidth,h=el.offsetHeight;
+        if (el.hidden||el.open===false||document.documentElement.dataset.glass!=="on"||!w||!h||(w===width&&h===height))return;
+        const canvas=document.createElement('canvas');
+        canvas.width=Math.ceil(w/2);canvas.height=Math.ceil(h/2);
+        const ctx=canvas.getContext('2d');
+        if(!ctx)return;
+        const map=ctx.createImageData(canvas.width,canvas.height);
+        const r=Math.min(31,w/2,h/2);
+        for(let j=0,n=0;j<canvas.height;j++){
+          const y=(j+.5)*h/canvas.height-h/2;
+          const dy=Math.max(0,Math.abs(y)-h/2+r);
+          for(let i=0;i<canvas.width;i++,n+=4){
+            const x=(i+.5)*w/canvas.width-w/2;
+            const dx=Math.max(0,Math.abs(x)-w/2+r);
+            const distance=Math.sqrt(dx*dx+dy*dy);
+            const t=Math.min(1,Math.max(0,(distance-r+13)/13));
+            const bend=125*t*t*(4-3.5*t)/(distance||1);
+            map.data[n]=128-Math.sign(x)*dx*bend;
+            map.data[n+1]=128-Math.sign(y)*dy*bend;
+            map.data[n+3]=255;
+          }
+        }
+        ctx.putImageData(map,0,0);
+        normal.setAttribute('href',canvas.toDataURL());
+        for(const node of [filter,normal]){
+          node.setAttribute('width',w);node.setAttribute('height',h);
+        }
+        width=w;height=h;
+        document.documentElement.style.setProperty('--bend-panel','url("#rim-panel")');
+      }
+      const panels=new ResizeObserver(entries=>{
+        for(const entry of entries)fitPanel(entry.target);
+      });
+      const observeAppearance=()=>{
+        const menu=document.querySelector('#theme-panel');
+        if(menu) {
+          panels.observe(menu);
+          window.addEventListener('neway:glasschange',()=>fitPanel(menu));
+        }
+      };
+      if(document.readyState==='loading'||!document.querySelector('#theme-panel'))
+        document.addEventListener('DOMContentLoaded',observeAppearance,{once:true});
+      else observeAppearance();
+      document.addEventListener('toggle',event=>{
+        const el=event.target;
+        if(!el.matches?.('#field-notes-drawer,#school-menu,#side'))return;
+        if(el.open)panels.observe(el);
+        else panels.unobserve(el);
+      },true);
+    }
   }catch{} // Simple rim highlights still work if a browser blocks canvas.
 })();
 
@@ -765,7 +825,7 @@ function newayLens(element){
   };
   function hold(e){
     const node=e.target;
-    if(node.closest('input,textarea,select,[contenteditable],body > #theme-dock .th-trigger,canvas,video,audio,iframe,[draggable=true],[role=slider],.ns-drag,.glass-switch,.orbit-live,.bd-party,.playing #app,#note-workspace'))return;
+    if(node.closest('input,textarea,select,[contenteditable],#theme-dock .th-options,canvas,video,audio,iframe,[draggable=true],[role=slider],.ns-drag,.glass-switch,.orbit-live,.bd-party,.playing #app,#note-workspace'))return;
     const selection=getSelection();
     if(selection&&!selection.isCollapsed&&selection.containsNode(node,true))return;
     const timer=setTimeout(()=>{
@@ -855,7 +915,7 @@ function newayLens(element){
 // Under pointer/touch, move a small specular highlight across a real control.
 // Existing SVG displacement handles optical depth. No device motion permission.
 (()=>{
- const query='#theme-dock .th-trigger,#field-shortcut,#orbit-button,.header-settings,.stage-icon,.badge,.glass-switch';
+ const query='#theme-dock .th-options,#field-shortcut,#orbit-button,.header-settings,.stage-icon,.badge,.glass-switch';
  const root=document.documentElement,reduce=matchMedia('(prefers-reduced-motion:reduce)');
  let item,point,frame=0;
  const clear=()=>{if(item){item.style.removeProperty('--glint-x');item.style.removeProperty('--glint-y')}item=null};
@@ -892,6 +952,9 @@ function newayLens(element){
    installed.add(group);
    let drag=null,suppress=false,slots=[],bounds,scheduled=0;
    const theme=group.matches('.th-mode-rail');
+   const quick=group.matches('.th-quick');
+   const width=quick?48:theme?116:90,height=quick?36:theme?76:40;
+   const scene=quick?group:group.closest('.th-scene');
    const lens=theme?group.querySelector('.th-lens'):null;
    const draw=lens&&newayLens(lens);
    function measure(){
@@ -909,12 +972,16 @@ function newayLens(element){
      if(draw){
        draw(state,v,held);
        if(slots.length===2){
-         const t=Math.max(0,Math.min(1,(x+58-slots[0].x)/(slots[1].x-slots[0].x||1)));
+         const t=Math.max(0,Math.min(1,(x+width/2-slots[0].x)/(slots[1].x-slots[0].x||1)));
+         // Couple the eclipse and the lighting to the measured lens center.
+         // A reversed drag retraces the same frames, including at half travel.
          const transit=Math.sin(t*Math.PI);
+         const night=t*t*(3-2*t);
+         scene.style.setProperty('--night-light',String(night));
+         scene.style.setProperty('--crossing',String(transit**2));
          lens.firstElementChild.style.opacity=String(transit**3);
          lens.firstElementChild.style.transform='scale('+(.68+transit*.32)+')';
-         slots[0].b.style.opacity=String(1-.94*transit);
-         slots[1].b.style.opacity=String(1-.94*transit);
+         for(const {b} of slots)b.firstElementChild.style.opacity=String(1-transit**2);
        }
      }else{
        const speed=Math.min(1,Math.hypot(v[0],v[1])/850);
@@ -926,11 +993,11 @@ function newayLens(element){
      const {w,h}=slot;
      let {x,y}=slot;
      if(point){
-       x=Math.max(w/2,Math.min(bounds.width-w/2,point.clientX-bounds.originX));
+       x=theme?Math.max(slots[0].x,Math.min(slots[1].x,point.clientX-bounds.originX)):
+         Math.max(w/2,Math.min(bounds.width-w/2,point.clientX-bounds.originX));
        if(!theme&&slots.some(s=>s.y!==y))
          y=Math.max(h/2,Math.min(bounds.height-h/2,point.clientY-bounds.originY));
      }
-     const width=theme?116:90,height=theme?76:40;
      spring([x-width/2,y-height/2,w/width*(press?1.075:1),h/height*(press?1.11:1)],press,instant);
    }
    function refresh(){
@@ -943,6 +1010,10 @@ function newayLens(element){
    }
    const schedule=()=>{if(!drag&&!scheduled)scheduled=requestAnimationFrame(refresh)};
    function hit(e){
+     // A thumb can run a little past the end of a short, captured track.
+     if(theme && slots.length===2 && e.clientY>=bounds.top-22 && e.clientY<=bounds.bottom+22 &&
+        e.clientX>=bounds.left-36 && e.clientX<=bounds.right+36)
+       return slots[e.clientX<bounds.left+bounds.width/2?0:1];
      // Resolve narrow gutters to the closest tab. Moving off the group
      // still cancels, so a vertical scroll cannot select another lesson.
      let nearest,distance=Infinity;
@@ -959,7 +1030,7 @@ function newayLens(element){
    group.addEventListener('pointerdown',e=>{
      const b=e.target.closest('button');
      if(!b||!e.isPrimary||e.button!==0)return;
-     if(theme)window.NewayGlassMotion?.finishOpening(group.closest('#theme-panel'));
+     if(theme&&!quick)window.NewayGlassMotion?.finishOpening(group.closest('#theme-panel'));
      measure();const slot=slots.find(s=>s.b===b);
      if(!slot)return;
      suppress=false;drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:false,slot};

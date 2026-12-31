@@ -225,6 +225,216 @@
     update();
     return ()=>{pause();if(audio&&audio.state!=="closed")audio.close().catch(()=>{})};
   }
+  // One octave in C major. Each key's pitch is its semitone offset from C4.
+  const white=[0,2,4,5,7,9,11,12],black=[1,3,6,8,10];
+  const names=["Do","Do♯","Re","Re♯","Mi","Fa","Fa♯","Sol","Sol♯","La","La♯","Si","Do"];
+  const pitches=["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B","C"];
+  const shortcuts="awsedftgyhujk";
+  const hz=n=>440*2**((n-9)/12);
+  const pitch=n=>pitches[n]+(n===12?5:4);
+  const column=n=>white.indexOf(n-1)+1;
+  const inks=["#76c6ff","#76e4e5","#91ecd4","#eddb81","#ffb56d","#fea0b6","#c2afff","#94cdff"];
+  const keyboardArt=()=>({art:`
+    <rect width="500" height="300" fill="#162956"/>
+    <path d="M0 78Q180 -13 356 82T520 50V0H0Z" fill="#4559ac" opacity=".6"/>
+    ${white.map((n,j)=>`<g transform="translate(${50+j*56} ${78-j*5})" fill="${inks[j]}">
+    <ellipse rx="10" ry="7" transform="rotate(-20)"/><path d="M9 0V-27" stroke="${inks[j]}" stroke-width="4"/></g>
+    <rect x="${27+j*56}" y="100" width="53" height="170" rx="8" fill="${j===4?inks[j]:"#f3f7ff"}"/>
+    <text x="${54+j*56}" y="251" font-family="system-ui" font-size="21" text-anchor="middle" font-weight="700" fill="#17294b">${names[n]}</text>`).join("")}
+    ${black.map(n=>`<rect x="${10+column(n)*56}" y="100" width="31" height="98" rx="6" fill="#111d3a"/>`).join("")}`});
+
+  function mountKeyboard(host){
+    const key=n=>`<button type="button" class="pva-key ${black.includes(n)?"pva-black":""}" data-pitch="${n}"
+      aria-label="${names[n]} · ${pitch(n)}" aria-keyshortcuts="${shortcuts[n]}" style="--pos:${column(n)*12.5}%">
+      <b>${names[n]}</b><small>${pitches[n]}</small></button>`;
+    const score=white.map((n,i)=>`<g data-mark="${i}" transform="translate(${28+44*i} ${83-6*i})">
+      ${i===0?'<path d="M-14 0H14" stroke="currentColor" stroke-width="2"/>':""}
+      <ellipse rx="8.5" ry="6" transform="rotate(-24)"/><path d="M7.5-2V-30" stroke="currentColor" stroke-width="2.8"/>
+      <text x="0" y="${21+6*i}" text-anchor="middle">${names[n]}</text></g>`).join("");
+    host.innerHTML=`<section class="ns pva" aria-label="Do Re Mi keyboard">
+      <header class="ns-heading"><div><small>Performing arts · Music</small><h2>Do Re Mi keyboard</h2></div>${toggle("sound","Sound")}</header>
+      <div class="pva-instrument">
+        <div class="pva-readout">
+          <div><strong data-r="name">Do</strong><span data-r="detail">C4 · 261.6 Hz</span></div>
+          <svg aria-hidden="true" viewBox="0 0 364 114">${[23,35,47,59,71].map(y=>`<path d="M2 ${y}H362" stroke="#ffffff40"/>`).join("")}
+          ${score}<text data-r="sharp" visibility="hidden" fill="white" font-size="22">♯</text></svg>
+        </div>
+        <div class="pva-keys ns-drag" role="group" aria-label="Piano keys from middle C to high C">
+          ${white.map(key).join("")}${black.map(key).join("")}
+        </div>
+      </div>
+      <p class="pva-tip">Tap or slide across the white keys. Try <b>Do Mi Sol Mi Do</b>.<span> With the piano focused, use A S D F G H J K.</span></p>
+      <div class="pva-controls">
+        <button type="button" data-r="scale" class="ns-cta">Play scale</button>
+        ${range(["tempo","Tempo",50,180,100])}
+      </div>
+      <div class="pva-phrase">
+        <div class="pva-row"><b>Your tune</b><span data-r="count">0 / 16</span></div>
+        <div data-r="tune" class="pva-notes"></div>
+        <div class="pva-row">
+          <button type="button" data-r="play" disabled>Play tune</button>
+          <button type="button" data-r="undo" disabled>Undo</button>
+          <button type="button" data-r="clear" disabled>Clear</button>
+        </div>
+      </div>
+      <p class="pva-feedback" role="status" data-r="status"></p>
+    </section>`;
+    const q=Object.fromEntries([...host.querySelectorAll("[data-r]")].map(el=>[el.dataset.r,el]));
+    const keys=host.querySelector(".pva-keys"),marks=[...host.querySelectorAll("[data-mark]")];
+    const keyAt=n=>keys.querySelector('[data-pitch="'+n+'"]');
+    const tune=[],fingers=new Map(),voices=new Set(),lights=new Map();
+    let audio,wave,player,timer,disposed=false,audioFailed=false;
+    const interval=()=>60000/q.tempo.valueAsNumber;
+    const report=msg=>{
+      q.status.textContent=audioFailed&&q.sound.checked?"Sound is unavailable. Follow the notes on screen.":msg;
+    };
+    const unavailable=()=>{if(!disposed){audioFailed=true;report("")}};
+    function listen(){
+      if(!q.sound.checked)return;
+      try{
+        if(!audio){
+          audio=new (window.AudioContext||window.webkitAudioContext)();
+          // Gentle harmonics keep the fundamental distinct on phone speakers.
+          wave=audio.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.35,.17,.075,.03]));
+        }
+        if(audio.state==="suspended"||audio.state==="interrupted")audio.resume().catch(unavailable);
+        audioFailed=false;
+      }catch{unavailable()}
+    }
+    function hush(){
+      for(const o of voices)o.stop();
+      voices.clear();
+    }
+    function tone(n){
+      if(!q.sound.checked||!audio||audio.state==="closed")return;
+      try{
+        if(voices.size>=10){const oldest=voices.values().next().value;oldest.stop();voices.delete(oldest)}
+        const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+        if(wave)o.setPeriodicWave(wave);
+        o.frequency.value=hz(n);
+        g.gain.setValueAtTime(0,t);
+        g.gain.linearRampToValueAtTime(.15,t+.008);
+        g.gain.exponentialRampToValueAtTime(.048,t+.15);
+        g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(1.15,interval()/1000+.12));
+        o.connect(g).connect(audio.destination);
+        o.onended=()=>{voices.delete(o);o.disconnect();g.disconnect()};
+        voices.add(o);o.start(t);o.stop(t+1.2);
+      }catch{unavailable()}
+    }
+    function show(n){
+      q.name.textContent=names[n];q.detail.textContent=pitch(n)+" · "+hz(n).toFixed(1)+" Hz";
+      const sharp=black.includes(n),i=white.indexOf(sharp?n-1:n);
+      marks.forEach((m,j)=>m.classList.toggle("pva-now",i===j));
+      q.sharp.setAttribute("visibility",sharp?"visible":"hidden");
+      q.sharp.setAttribute("x",8+44*i);q.sharp.setAttribute("y",89-6*i);
+      if(tune.length)report(names[n]+" · "+pitch(n));
+    }
+    function sound(n){
+      show(n);tone(n);
+      const button=keyAt(n);
+      clearTimeout(lights.get(button));
+      button.classList.add("pva-down");
+      lights.set(button,setTimeout(()=>{
+        button.classList.remove("pva-down");lights.delete(button);
+      },Math.min(320,interval()*.68)));
+    }
+    function refresh(){
+      q.tune.replaceChildren(...tune.map(n=>{
+        const item=document.createElement("span");
+        item.textContent=n===12?"Do↑":names[n];item.title=pitch(n);return item;
+      }));
+      if(!tune.length)q.tune.textContent="Play up to 16 notes, then listen back at your tempo.";
+      q.count.textContent=tune.length+" / 16";
+      q.undo.disabled=q.clear.disabled=q.play.disabled=!tune.length;
+    }
+    function stop(){
+      clearTimeout(timer);player=null;
+      q.play.textContent="Play tune";q.scale.textContent="Play scale";
+      for(const item of q.tune.children)item.classList.remove("pva-current");
+      for(const [button,id] of lights){clearTimeout(id);button.classList.remove("pva-down")}
+      lights.clear();hush();
+    }
+    function play(control,list){
+      const cancel=player===control;
+      stop();
+      if(cancel){report("Stopped");return}
+      listen();player=control;control.textContent="Stop";
+      let i=0,next=performance.now();
+      function step(){
+        if(disposed||document.hidden||!host.isConnected||host.closest("[hidden]"))return stop();
+        if(i===list.length){
+          stop();
+          report(control===q.scale?"Both ends are Do. The higher Do vibrates twice as fast.":"Tune finished.");
+          host.dispatchEvent(new CustomEvent("neway:experiment",{bubbles:true,detail:{id:"pva-keyboard"}}));
+          return;
+        }
+        if(control===q.play)Array.from(q.tune.children).forEach((item,k)=>item.classList.toggle("pva-current",k===i));
+        sound(list[i++]);
+        next=Math.max(next,performance.now()-30)+interval();
+        timer=setTimeout(step,Math.max(0,next-performance.now()));
+      }
+      step();
+    }
+    function touch(n){
+      if(player)stop();
+      if(tune.length<16){tune.push(n);refresh()}
+      listen();sound(n);
+      if(tune.length===16)report("Your tune is full. Play it back or clear it to start again.");
+    }
+    keys.addEventListener("pointerdown",e=>{
+      const button=e.target.closest("[data-pitch]");
+      if(!button||e.button!==0)return;
+      const n=Number(button.dataset.pitch);
+      fingers.set(e.pointerId,n);
+      button.focus({preventScroll:true});
+      keys.setPointerCapture?.(e.pointerId);touch(n);
+    });
+    keys.addEventListener("pointermove",e=>{
+      if(!fingers.has(e.pointerId))return;
+      const b=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-pitch]");
+      if(!b||!keys.contains(b))return;
+      const n=Number(b.dataset.pitch);
+      const last=fingers.get(e.pointerId);
+      if(last===n)return;
+      // Fast swipes can cross multiple white keys between pointer events.
+      const from=white.indexOf(last),to=white.indexOf(n),step=Math.sign(to-from);
+      if(from>=0&&to>=0){
+        for(let j=from+step;j!==to;j+=step)touch(white[j]);
+      }
+      fingers.set(e.pointerId,n);touch(n);
+    });
+    for(const event of ["pointerup","pointercancel","lostpointercapture"])keys.addEventListener(event,e=>fingers.delete(e.pointerId));
+    keys.addEventListener("click",e=>{
+      const b=e.target.closest("[data-pitch]");
+      if(b&&!e.detail)touch(Number(b.dataset.pitch));
+    });
+    keys.addEventListener("keydown",e=>{
+      if(e.ctrlKey||e.altKey||e.metaKey||e.repeat)return;
+      let n=shortcuts.indexOf(e.key.toLowerCase());
+      if(["ArrowRight","ArrowLeft"].includes(e.key))n=Math.max(0,Math.min(12,Number(e.target.dataset.pitch)+(e.key==="ArrowRight"?1:-1)));
+      if(n<0)return;
+      e.preventDefault();keyAt(n).focus({preventScroll:true});touch(n);
+    });
+    q.scale.onclick=()=>play(q.scale,white);
+    q.play.onclick=()=>play(q.play,tune);
+    q.undo.onclick=()=>{stop();tune.pop();refresh();report("Last note removed.")};
+    q.clear.onclick=()=>{stop();tune.length=0;refresh();show(0);report("Tune cleared.")};
+    q.tempo.oninput=()=>{q.tempoValue.textContent=q.tempo.value+" bpm";q.tempo.setAttribute("aria-valuetext",q.tempo.value+" beats per minute")};
+    q.sound.onchange=()=>{if(q.sound.checked)listen();else hush();report(q.sound.checked?"Sound on":"Sound off")};
+    const leave=()=>{stop();fingers.clear()};
+    document.addEventListener("visibilitychange",leave);
+    q.tempo.oninput();show(0);refresh();
+    return ()=>{
+      disposed=true;leave();document.removeEventListener("visibilitychange",leave);
+      if(audio&&audio.state!=="closed")audio.close().catch(()=>{});
+      host.replaceChildren();
+    };
+  }
+  const keyboard={
+    id:"pva-keyboard",title:"Do Re Mi keyboard",description:"Play a piano scale and make a tune of your own.",
+    keywords:"PVA music piano keys notes solfege solfège do re mi fa sol la si do scale octave sound melody pitch",
+    controls:[],draw:keyboardArt,mount:mountKeyboard
+  };
   const models=pieces.map((piece,i)=>({...piece,controls:[],draw:()=>({art:stage(i,true)}),mount:host=>mount(host,piece,i)}));
-  window.newaySims[subject]=grade=>[...models,...existing(grade)];
+  window.newaySims[subject]=grade=>[keyboard,...models,...existing(grade)];
 })();
