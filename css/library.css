@@ -163,3 +163,142 @@
   #pdf-drawer[open]{animation:verify-open .22s cubic-bezier(.22,1,.36,1)}
   @keyframes verify-open {from{opacity:0;transform:translate3d(7%,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 }
+
+/* A compact shelf, with space for actual covers above the fold. */
+:root #main #library.shelf {padding-top:clamp(20px,3vw,36px)}
+#library.shelf .heading {display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 20px;margin-bottom:18px}
+#library.shelf .heading h1 {font:720 clamp(31px,3.6vw,46px)/1.1 var(--ui);letter-spacing:-.04em;margin:0}
+#library.shelf .heading .eyebrow {margin:0 0 5px;color:var(--pdf-link)}
+#library.shelf #library-intro {font:500 15px/1.4 var(--ui);color:var(--pdf-label);max-width:none;margin:0 0 4px}
+#library.shelf .filters {padding:0}
+:root #main #library.shelf .subject-shortcuts {
+  display:flex;flex-wrap:nowrap;overflow:auto;scroll-snap-type:x proximity;gap:7px;
+  margin:12px -3px 0;padding:4px 3px;scrollbar-width:thin;scrollbar-color:var(--study-outline) transparent;
+}
+#library.shelf .subject-shortcuts button {flex:none;scroll-snap-align:start}
+#library.shelf .result-line {display:flex;flex-wrap:wrap;gap:4px 15px;align-items:center;margin:7px 0 4px}
+#library.shelf .result-line :is(button,p),#library.shelf .library-tips summary {
+  font:600 14px/1.35 var(--ui);margin:0;color:var(--pdf-label)
+}
+#library.shelf .result-line button {min-height:42px;background:transparent;border:0;cursor:pointer;color:var(--pdf-link);padding:0}
+#library.shelf .shelf-toggle {margin-right:auto!important;display:inline-flex;align-items:center;gap:6px}
+#library.shelf .shelf-toggle::before {
+  content:"";display:grid;place-items:center;box-sizing:border-box;height:17px;width:17px;
+  border:1px solid currentColor;border-radius:6px;font-size:12px
+}
+#library.shelf .shelf-toggle[aria-pressed=true]::before {content:"✓";color:white;background:#1260cd;border-color:#1260cd}
+#library.shelf .library-tips {margin:14px 0}
+#library.shelf .library-tips summary {width:fit-content;cursor:pointer;padding:9px 0}
+#library.shelf .books {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px;align-items:start}
+:root #main #library.shelf .book {
+  display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;
+  gap:5px;align-items:center;padding:0;margin:0;overflow:visible;container-type:inline-size;
+  border:none;box-shadow:none;background:transparent;transform:none;min-width:0;
+}
+:root #main #library.shelf .book .cover {
+  grid-column:1/-1;position:relative;display:block;aspect-ratio:4/5;isolation:isolate;
+  margin:0 0 6px;border-radius:5px 6cqi 6cqi 5px;color:var(--print);
+  background:
+    radial-gradient(ellipse 73% 46% at 85% 70%,#ffffffa3,transparent),
+    radial-gradient(ellipse 104% 67% at 103% 105%,var(--tint),transparent 84%),
+    linear-gradient(142deg,#ffffff60,transparent 45%),var(--paper);
+  box-shadow:inset 0 0 0 1px #07193210,inset 2px 2px 2px #ffffff52,
+    0 2px 0 #f8fafc,0 3px 0 #bcc8d7,0 4px 0 #e8edf6,0 5px 0 #23354e2e,0 10px 16px -9px #12264661;
+  text-decoration:none;transition:transform .3s cubic-bezier(.2,.83,.27,1)
+}
+#library.shelf .cover::before {
+  content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(90deg,
+   #14375a33,#fff6 1%,transparent 2%,#0a275422 3.4%,#f9ffffa8 4.2%,transparent 5.3%);
+}
+#library.shelf .cover::after {
+  content:"";position:absolute;z-index:-1;inset:26% -35% 0 16%;border-radius:60% 45% 0;
+  background:linear-gradient(145deg,#ffffff59,transparent 65%);transform:rotate(-18deg)
+}
+:root #main #library.shelf .cover .cover-grade {
+  top:6%;left:10%;font:740 clamp(10px,5.1cqi,15px)/1.25 var(--ui);
+  text-transform:uppercase;letter-spacing:.09em;color:inherit
+}
+:root #main #library.shelf .cover .cover-subject {
+  top:14%;left:10%;right:5%;bottom:auto;color:inherit;text-wrap:balance;
+  font:760 12.65cqi/1.04 var(--ui);letter-spacing:-.045em
+}
+:root #main #library.shelf .cover[data-length=medium] .cover-subject {font-size:10.55cqi}
+:root #main #library.shelf .cover[data-length=long] .cover-subject {font-size:9cqi}
+#library.shelf .cover img {
+  position:absolute;inset:36% 0 auto 5%;height:49%;width:94%;object-fit:contain;
+  filter:drop-shadow(0 4px 4px #1238681f);transition:transform .35s cubic-bezier(.2,.83,.27,1);
+}
+:root #main #library.shelf .cover .cover-action {
+  position:absolute;bottom:5%;left:10%;font:675 clamp(12px,5.4cqi,16px)/1.2 var(--ui);
+  letter-spacing:-.01em;color:inherit
+}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  :root #main #library.shelf .book .cover:hover {transform:translateY(-4px) rotate(-.65deg)}
+  #library.shelf .cover:hover img {transform:translateY(-1.8%) rotate(3deg) scale(1.035)}
+}
+:root #main #library.shelf .book .cover:active {transform:scale(.98)}
+#library.shelf .book-options {grid-column:1/-1;min-width:0}
+#library.shelf .book-options summary {
+  font:550 clamp(12px,6cqi,14px)/1.3 var(--ui);cursor:pointer;color:var(--pdf-label);
+  text-align:center;padding:11px 0;min-height:44px;
+}
+#library.shelf :is(.library-tips,.book-options) summary {list-style:none}
+#library.shelf :is(.library-tips,.book-options) summary::-webkit-details-marker {display:none}
+#library.shelf :is(.library-tips,.book-options) summary::after {
+  content:"";display:inline-block;margin-left:8px;vertical-align:3px;width:6px;height:6px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+#library.shelf :is(.library-tips,.book-options)[open] summary::after {transform:rotate(-135deg);vertical-align:0}
+#library.shelf .book-info {
+  padding:13px;gap:5px;background:var(--pdf-fill);border:1px solid var(--pdf-frame);border-radius:16px;
+}
+#library.shelf .book-info :is(p,a,h2) {margin:0}
+#library.shelf .book-info :is(p,a,.book-lang) {font-size:13px;color:var(--pdf-label)}
+#library.shelf .book-info .book-lang {color:var(--pdf-link);font-weight:650}
+#library.shelf .book-info a {color:var(--pdf-link);text-align:center;padding:9px 0}
+#library.shelf .book-bar,#library.shelf .book .pdf-actions {min-width:0;display:flex;flex-wrap:wrap}
+:root #main #library.shelf .book .pdf-actions [hidden] {display:none!important}
+:root #main #library.shelf .book-bar > *,
+:root #main #library.shelf .book .pdf-actions button {
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;flex:1;min-width:0;
+  font:620 clamp(12px,6.9cqi,14px)/1.15 var(--ui);border-radius:13px;
+  border:1px solid var(--pdf-frame);padding:5px 3px;min-height:44px;margin:0;
+  background:var(--study-well);color:var(--pdf-link);text-align:center;cursor:pointer;box-shadow:none;
+}
+:root #main #library.shelf .book .pdf-actions button {flex-basis:100%}
+:root #main #library.shelf .book-bar .practice-button {color:white;background:#1159c0;border-color:transparent}
+:root #main #library.shelf .book-bar .pdf-pending {
+  color:var(--pdf-label);background:transparent;border-color:transparent;cursor:default
+}
+#library.shelf :is(a,button,summary):focus-visible {outline:3px solid var(--pdf-link);outline-offset:2px}
+@media(max-width:970px){#library.shelf .books {grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 17px}}
+@media(max-width:690px){
+  #library.shelf .books {grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 15px}
+  #library.shelf .heading {margin-bottom:9px}
+  #library.shelf #library-intro {font-size:14px}
+  #library.shelf .filters {gap:8px 10px}
+  #library.shelf .result-line {gap:4px 10px;margin-top:2px}
+  #library.shelf .result-line :is(button,p) {font-size:12px}
+  #library.shelf .result-line #about-books {font-size:0}
+  #library.shelf .result-line #about-books::after {content:"About ↗";font-size:12px}
+}
+@media(max-width:370px){
+  #library.shelf .books {gap:12px 10px}
+  #library.shelf .book {row-gap:1px}
+}
+@media(min-width:840px){
+  :root #main #library.shelf .subject-shortcuts {flex-wrap:wrap;overflow:visible}
+}
+@media(max-height:680px) and (max-width:580px){
+  :root #main #library.shelf {padding-top:12px}
+  #library.shelf .heading .eyebrow {display:none}
+  #library.shelf .heading h1 {font-size:25px}
+  #library.shelf .heading {gap:3px}
+  #library.shelf #library-intro {font-size:13px;margin-bottom:0}
+  :root #main #library.shelf .subject-shortcuts {margin-top:4px}
+}
+@media(max-width:300px){#library.shelf .books {grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){
+  :root #main #library.shelf .book .cover,
+  :root #main #library.shelf .book .cover img {transition:none;transform:none}
+}

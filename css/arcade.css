@@ -50,3 +50,58 @@ body.playing{overflow:hidden}body.playing #bar{background:transparent;box-shadow
   #bar .topAct {padding:8px}
   #bar {padding-inline:8px}
 }
+
+/* Character controls remain usable with a keyboard, touch or a mouse. */
+#app #askMiki {width:clamp(116px,20vh,180px);margin:22px 0 2px;border-radius:24px;
+  background:radial-gradient(circle at 50% 54%,#fefbdfa6 0 49%,transparent 50%)}
+#app #askMiki span {
+  display:block;position:relative;z-index:1;white-space:nowrap;
+  width:max-content;min-width:84%;margin:-7px auto 0;
+  padding:7px 14px;border-radius:32px;color:#fff;background:#10376b;
+  box-shadow:inset 0 1px 1px #ffffff6e,0 3px 9px #0b253944;
+  font-size:15px;line-height:1.2;font-weight:820;text-align:center;
+}
+#app #askMiki:hover span {background:#075dc5}
+#app .bd-party button.bd-portrait {display:grid;align-items:end;min-height:0;padding:0}
+#app .bd-party button.bd-portrait:focus-visible {outline:3px solid #1271cf;outline-offset:3px}
+#app .bd-party button.bd-portrait:active {scale:.97}
+#app .bd-party button.bd-portrait:hover svg {filter:drop-shadow(0 4px 5px #1d416e38)}
+@media(max-width:760px){
+ #app .story {display:grid;grid-template-columns:clamp(65px,19vw,96px) minmax(0,1fr);column-gap:11px;align-items:center}
+ #app .story :is(.score,h1) {grid-column:1/-1}
+ #app .story .storyPerson {grid-column:1;grid-row:3}
+ #app .story .speech {grid-column:2;grid-row:3;margin-left:0}
+ #app .story .speech::after {top:calc(50% - 7px)}
+ #app #askMiki {width:100%;margin:0}
+ #app #askMiki span {min-width:100%;padding:6px 2px;font-size:12px;margin-top:-3px}
+}
+
+/* Pin illustrations follow the existing chapter colors. */
+#app .grades .pick::after {display:none}
+#app .pick .grade-pin {
+  position:absolute;right:6%;bottom:8%;width:clamp(25px,24%,39px);
+  rotate:8deg;filter:drop-shadow(0 2px 1px #06192c25);
+}
+#app .pick span,#app .pick b {position:relative;z-index:1}
+#app .grades .pick {padding-right:14%}
+@media(prefers-reduced-motion:no-preference){
+ #app .pick .grade-pin {transition:scale .32s cubic-bezier(.25,.86,.32,1.5),rotate .36s ease}
+ #app .pick:is(:focus-visible,:hover) .grade-pin {rotate:-10deg;scale:1.12}
+ #app .home:has(.pick:is(:focus-visible,:hover)) .balloon .cast-hand {animation:cast-hello .45s ease 2}
+ #app .scene:not(.win,.miss):has(#workbench :focus-visible) .cast-head {animation:cast-listen 2.8s ease-in-out infinite}
+}
+@media(max-width:950px) {
+ #app .pick .grade-pin {width:24%;right:5%;bottom:8%}
+}
+/* The extra coach control appears during dialogue. Keep the Story Lab
+   home icon and every action on screen together on narrow phones. */
+@media(max-width:445px){
+ :root body:not(.playing) #bar:has(#askTop:not([hidden])) #brand {font-size:0;gap:0;width:32px;min-width:32px}
+ :root body:not(.playing) #bar:has(#askTop:not([hidden])) #brand img {display:block;width:28px;height:28px}
+}
+@media(max-width:375px){
+ :root body:not(.playing) #bar:has(#askTop:not([hidden])) {padding-inline:3px;gap:2px}
+ :root body:not(.playing) #bar:has(#askTop:not([hidden])) :is(#askTop,#profile,.header-settings,#field-shortcut) {
+   width:37px;min-width:37px;padding-inline:5px;
+ }
+}

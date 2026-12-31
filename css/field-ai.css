@@ -66,3 +66,47 @@ dialog.fai-box:not([open]){display:none}
   .fai-box .fai-actions:not(:empty){max-height:45px;margin-bottom:4px;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
   .fai-box .fai-actions button{flex-shrink:0;white-space:nowrap}
 }
+
+/* A tall dialogue needs a fixed corner radius, so the title, close
+   control and composer stay inside the curve on narrow phones. */
+:root[data-theme] body dialog#game-orbit.fai-box {
+  border-radius:26px!important;corner-shape:round!important;
+  clip-path:none!important;
+  background:var(--reading,#f6f9ff);
+  box-shadow:0 16px 55px #04132a4a,inset 0 1px 1px #ffffff70;
+}
+#game-orbit .fai-head{justify-content:flex-start}
+#game-orbit .fai-head>div:not(.fai-avatar){flex:1}
+#game-orbit .fai-title{display:block;font-size:clamp(16px,4.5vw,20px);line-height:1.25}
+#game-orbit .fai-avatar{flex:0 0 48px;height:48px;border-radius:50%;overflow:hidden}
+#game-orbit .fai-avatar svg{width:100%;height:100%;display:block}
+#game-orbit .fai-meta{line-height:1.35;max-height:2.75em;margin-top:3px}
+#game-orbit .fai-task{
+  width:fit-content;max-width:100%;font:650 .91em/1.45 system-ui;
+  border:1px solid #6c9cca4d;background:#76b3f51c;border-radius:13px;padding:6px 11px
+}
+#game-orbit .fai-log{background:linear-gradient(145deg,#7fb6f418,transparent 72%)}
+#game-orbit .orbit-guide{margin:12px 0;white-space:normal;overflow-wrap:anywhere}
+#game-orbit .orbit-guide-art{
+  display:block;width:100%;height:auto;background:#f1f7ff;
+  color:#122749;border-radius:14px;stroke-linecap:round;stroke-linejoin:round
+}
+#game-orbit .orbit-guide figcaption{font-weight:700;color:inherit}
+#game-orbit .orbit-guide figcaption span,
+#game-orbit .orbit-guide a small{display:block;font-weight:500}
+#game-orbit .orbit-guide a{display:block;color:inherit;font-size:.88em;padding:7px 0}
+#game-orbit .fai-form input{font-size:16px}
+#game-orbit .fai-panel{max-height:53dvh;overflow:auto;overscroll-behavior:contain}
+@media(max-width:420px),(max-height:480px){
+  #game-orbit .fai-head{gap:7px}
+  #game-orbit .fai-avatar{flex-basis:39px;height:39px}
+  #game-orbit .fai-meta{font-size:12px}
+  #game-orbit .fai-actions:not(:empty){flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:2px}
+  #game-orbit .fai-actions button{flex-shrink:0;white-space:nowrap}
+}
+@media(max-height:490px){
+  #game-orbit .fai-panel{padding:4px 10px;max-height:49dvh}
+  #game-orbit .fai-panel>.fai-privacy{font-size:11px;padding-bottom:3px}
+  #game-orbit .fai-form{position:sticky;bottom:0;background:inherit}
+  #game-orbit .fai-meta{display:none}
+}
