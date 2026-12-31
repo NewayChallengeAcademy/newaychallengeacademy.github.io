@@ -262,6 +262,7 @@
     const text = window.orbitErrorText(error);
     const alert = message("unavailable", text);
     alert.setAttribute("role", "alert");
+    scrollToLatest();
     if (error?.source !== "speech" && !byId("preferences").hidden) byId("settings-error").textContent = text;
   }
 
@@ -324,9 +325,10 @@
     words=>ask(words,true), leaveCall, subtitle, prepareDraft);
   const extras = window.NewayExtras;
   extras.setBeforePlay(() => voice.stop());
-  for (const id of ["history","new","settings","preview","draft","start","talk","read"])
+  // Preview and draft buttons are playback toggles. Stopping them in the
+  // capture phase clears their active job before the second tap can stop it.
+  for (const id of ["history","new","settings","start","talk","read"])
     byId(id)?.addEventListener("click",extras.stop,true);
-  chat.addEventListener("close",extras.stop);
   const aiChoice = byId("ai"), aiStatus = byId("ai-status");
   let checkInProgress, connection;
   const engine = byId("engine-label");
@@ -436,7 +438,8 @@
     if (active) { active.context = context; persist(); }
     syncContext();
   };
-  function preferences(open) {
+  function preferences(open,restore=true) {
+    if(open)saveReadingPosition();
     byId("preferences").hidden = !open;
     settings.setAttribute("aria-expanded", String(open));
     byId("visual").hidden = area.hidden = byId("audio").hidden = byId("form").hidden = open;
@@ -447,7 +450,7 @@
       grade.focus();
     } else {
       voice.stopPreview();
-      scrollToLatest();
+      if(restore)resumeReading();
     }
   }
   settings.onclick = () => preferences(byId("preferences").hidden);
@@ -541,15 +544,13 @@
   function dismissOrbit(){
     if(!chat.open||chat.dataset.motion==="close")return;
     warmPending=false;
-    if(!area.hidden && !chat.classList.contains("voice-call")){
-      const atEnd=area.scrollHeight-area.clientHeight-area.scrollTop<6;
-      readingPosition={id:active?.id,last:log.lastElementChild,top:atEnd?null:area.scrollTop};
-    }
-    if(!motionAllowed()||chat.classList.contains("voice-call"))return chat.close();
+    saveReadingPosition();
+    const animate=motionAllowed()&&!chat.classList.contains("voice-call");
     // Stop audio and pending work immediately, even while the window is shrinking.
     request?.abort();
     extras.stop();
     voice.stop();
+    if(!animate)return chat.close();
     moveOrbit(frameOf(chat),"close");
   }
   chat.addEventListener("close",()=>{if(!chat.open){warmPending=false;stopMotion()}});
@@ -692,13 +693,14 @@
     }
     drawRail();
   }
-  function showHistory(visible) {
-    if(!byId("preferences").hidden)preferences(false);
+  function showHistory(visible,restore=true) {
+    if(visible)saveReadingPosition();
+    if(!byId("preferences").hidden)preferences(false,false);
     byId("history").setAttribute("aria-expanded", String(visible));
     byId("saved").hidden = !visible;
     byId("controls").hidden = area.hidden = byId("form").closest(".orbit-bottom").hidden = visible;
     if (!visible) {
-      scrollToLatest();
+      if(restore)resumeReading();
       return;
     }
     voice.stop();
@@ -756,7 +758,8 @@
     context = chat?.context || {};
     syncContext();
     field.value = "";
-    showHistory(false);
+    readingPosition=undefined;
+    showHistory(false,false);
     draw();
     persist();
     resize();
@@ -785,10 +788,12 @@
   byId("history").onclick = () => showHistory(byId("saved").hidden);
   byId("back").onclick = () => showHistory(false);
   chat.addEventListener("close", () => {
+    // A dialog close event is queued. It can arrive after a new shortcut tap.
+    if(chat.open)return;
     request?.abort();
+    extras.stop();
     extras.clearReadAhead?.();
     photo.reset();
-    voice.stop();
     aiChoice.checked = false;
     aiChoice.dataset.provider = "";
   });
@@ -837,6 +842,21 @@
   function scrollToLatest() {
     area.scrollTop = area.scrollHeight;
   }
+  // Settings and saved chats temporarily hide the scroller. Restore the
+  // reading position only if the conversation has not changed underneath.
+  function saveReadingPosition(){
+    if(area.hidden||chat.classList.contains("voice-call"))return;
+    const atEnd=area.scrollHeight-area.clientHeight-area.scrollTop<6;
+    readingPosition={id:active?.id,last:log.lastElementChild,top:atEnd?null:area.scrollTop};
+  }
+  function resumeReading(){
+    const saved=readingPosition;
+    readingPosition=undefined;
+    if(saved?.top!=null && saved.id===active?.id && saved.last===log.lastElementChild)
+      area.scrollTop=saved.top;
+    else if(log.childElementCount)scrollToLatest();
+    else area.scrollTop=0;
+  }
   // Android keyboards can resize the visual viewport without changing 100dvh.
   function fitKeyboard() {
     const viewport = window.visualViewport;
@@ -883,7 +903,7 @@
     if(expanded)showRail(wide()&&!collapsed);
     fitKeyboard();
     if (voice.enabled) field.blur();
-    if (!byId("saved").hidden || !byId("preferences").hidden)showHistory(false);
+    if (!byId("saved").hidden || !byId("preferences").hidden)showHistory(false,false);
     if (draft.question) {
       context = {grade: draft.grade, subject: draft.subject, unit: draft.unit, level: draft.level};
       syncContext();
@@ -891,13 +911,8 @@
     }
     if (draft.question) field.focus();
     resize();
-    // Resume the same reading position unless the conversation changed.
-    const resume=!draft.question && readingPosition?.top!=null &&
-      readingPosition.id===active?.id && readingPosition.last===log.lastElementChild;
-    if(resume)area.scrollTop=readingPosition.top;
-    else if(log.childElementCount)scrollToLatest();
-    else area.scrollTop=0;
-    readingPosition=undefined;
+    if(draft.question)readingPosition=undefined;
+    resumeReading();
     if(before)moveOrbit(before,"open");
     else warmReader();
   };
@@ -979,7 +994,6 @@
     item.className = "orbit-message " + role;
     item.textContent = text;
     log.append(item);
-    scrollToLatest();
     return item;
   }
   function copyAnswer(reply) {
@@ -1067,7 +1081,8 @@
     const reader = extras.reader(actions, reply.answer, readingLanguage(reply));
     actions.append(copyAnswer(reply));
     bubble.append(actions);
-    if(existing) return reader;
+    // Restoring a chat can add dozens of rows. draw() scrolls once at the end.
+    if(existing||restoring) return reader;
     if (bubble.offsetHeight > area.clientHeight) bubble.scrollIntoView({ block: "start" });
     else scrollToLatest();
     return reader;
@@ -1178,7 +1193,7 @@
     const {signal} = controller;
     request = controller;
     if(spoken)callRequest=controller;
-    else message("user", image ? "Photo attached · " + original : original);
+    const submitted=spoken?null:message("user", image ? "Photo attached · " + original : original);
 
     const useTools=prefersTools();
     let prepared;
@@ -1431,6 +1446,11 @@
       else waiting.classList.add("interrupted");
       // Closing the panel during the animation is a cancellation, not a failed answer.
       if (!signal.aborted || error?.name !== "AbortError") reportError(error);
+      else if(!started&&!field.value){
+        // The restored draft is the sole copy of a cancelled, unanswered turn.
+        submitted.remove();
+        welcome.hidden=!!log.childElementCount;
+      }
       // Failed turns stay visible but never become assistant replies or model history.
       if (!field.value) field.value = original;
     } finally {
