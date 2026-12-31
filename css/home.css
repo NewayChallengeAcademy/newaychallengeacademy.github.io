@@ -233,3 +233,18 @@
   .hero-art .orbit {inset: 12px 2px;transform:rotate(-6deg)}
   .index-body main {overflow-x:clip}
 }
+
+/* Keep the first row of activities below the floating shortcuts when
+   landing on a laptop or desktop. Cap the gap on tall portrait screens. */
+@media screen and (min-width:840px) and (min-aspect-ratio:1/1) {
+  .index-body .hero {
+    min-height:min(calc(100svh - 91px),1000px);
+    padding-block:clamp(30px,calc(20svh - 125px),67px) clamp(72px,10svh,120px);
+  }
+}
+@media screen and (min-width:840px) and (max-height:795px) {
+  .index-body .hero h1.hero-quote {font-size:clamp(36px,4.15vw,53px)}
+  .index-body .hero .eyebrow {margin-bottom:14px}
+  .index-body .hero :is(.lead,.actions,.quote-author,.hero-note) {margin-top:18px}
+  .index-body .hero-art {max-height:clamp(365px,calc(100svh - 262px),500px)}
+}
