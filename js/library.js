@@ -31,6 +31,7 @@
     return button;
   }
 
+  const gradeTerm = /\b(?:grade\s*|g\s*)?(1[0-2]|[1-9])\b/i;
   let shown = 9;
   for (let i = 1; i <= 12; i++) grade.add(new Option("Grade " + i, i));
   const selected = params.get("grade");
@@ -39,7 +40,11 @@
     .sort().forEach(name => language.add(new Option(name, name)));
   $("about-books").addEventListener("click", () => $("source-dialog").showModal());
   $("pdf-total").textContent = String(catalog.length);
-  $("library-intro").textContent = "Find your subject, open a bureau edition or keep a permitted PDF on this device.";
+  const pdfOnly = node("button", "PDFs only", "shelf-toggle");
+  pdfOnly.type = "button";
+  pdfOnly.setAttribute("aria-pressed","false");
+  search.placeholder = "Try math, PVA or Grade 7 English";
+  const hasPDF = new Set(books.filter(b => window.newayPublisherPDF(b.id)).map(b => b.id));
   const usage = node("small", "", "pdf-storage");
   usage.id = "pdf-storage";
   $("library-footer").after(usage);
@@ -52,6 +57,20 @@
     document.querySelector(".download-help").hidden = true;
     $("library-footer").replaceChildren(link("Back to the book library ↗", "library.html"));
   } else {
+    $("library").classList.add("shelf");
+    $("library-eyebrow").textContent = "Grades 1–12";
+    $("library-title").textContent = "Book library";
+    $("library-intro").textContent = "Tap a cover to open a PDF or start practice.";
+    $("book-count").after(pdfOnly);
+    pdfOnly.onclick = () => {
+      pdfOnly.setAttribute("aria-pressed", String(pdfOnly.getAttribute("aria-pressed") !== "true"));
+      shown = 9;
+      render();
+    };
+    // Keep both notes and the language shortcut in the book guide.
+    const tips = node("details", "", "library-tips");
+    tips.append(node("summary", "Book guide"), document.querySelector(".language-note"), document.querySelector(".download-help"));
+    more.after(tips);
     $("library-footer").replaceChildren($("pdf-total"), " textbook records across Grades 1–12. ",
       link(outstanding.length + " editions to verify ↗", "library.html?view=uploads"));
   }
@@ -78,17 +97,26 @@
     const pdf = window.newayPublisherPDF(book.id);
     const info = node("div", "", "book-info");
     const actions = node("div", "", "book-actions");
+    const practice = ready.has(book.id);
+    const url = "practice.html?book=" + encodeURIComponent(book.id) + (practice ? "" : "#notes-panel");
+    const title = "Grade " + book.grade + " " + book.subject;
     if (checklist) {
       card.append(node("strong", "Grade " + book.grade));
     } else {
-      const cover = pdf ? link("", pdf, "cover") : control("", "compare", "cover");
-      cover.setAttribute("aria-label", (pdf ? "Open " : "Compare copies of ") + "Grade " + book.grade + " " + book.subject);
-      const image = new Image(240, 320);
+      const cover = link("", pdf || url, "cover");
+      const jacket = window.newayJacket(book.subject);
+      cover.style.setProperty("--paper", jacket.paper);
+      cover.style.setProperty("--print", jacket.shade);
+      cover.style.setProperty("--tint", jacket.bright);
+      const action = pdf ? "Open PDF ↗" : "Practice →";
+      cover.setAttribute("aria-label", (pdf ? "Open PDF for " : "Practice ") + title);
+      cover.dataset.length = book.subject.length > 20 ? "long" : book.subject.length > 12 ? "medium" : "short";
+      const image = new Image(320, 208);
       image.alt = "";
       image.loading = "lazy";
-      image.src = window.newayCover(book.subject);
-      cover.append(image, node("span", "GRADE " + book.grade, "cover-grade"),
-        node("span", book.subject, "cover-subject"), node("span", pdf ? "Open PDF" : "Compare copies", "cover-action"));
+      image.src = jacket.src;
+      cover.append(node("span", "Grade " + book.grade, "cover-grade"),
+        node("span", book.subject, "cover-subject"), image, node("span", action, "cover-action"));
       card.append(cover);
     }
     const check = book.textbookCheck;
@@ -106,31 +134,52 @@
     // This link always goes to the official directory, never a forwarded attachment.
     const source = window.newayExternalURL(book.sourceUrl);
     const permitted = new Set(["https://anrseb.gov.et/downloads/new-textbooks/", "https://www.oeb.gov.et/", "https://study.moe.gov.et/"]);
-    const save = control("Download Offline", "download", "download-book");
+    const save = control(pdf ? "Save offline" : "Add my PDF", "download", "download-book");
     const remove = control("Remove", "remove", "pdf-remove");
     remove.hidden = true;
     const compare = control("Compare PDFs", "compare", "pdf-compare");
     const file = node("div", "", "pdf-actions");
     file.append(save, remove);
-    actions.append(file, compare);
-    if (!checklist) {
-      const url = "practice.html?book=" + encodeURIComponent(book.id);
-      actions.append(link(ready.has(book.id) ? "Practice questions" : "Practise from your notes",
-        url + (ready.has(book.id) ? "" : "#notes-panel"), "practice-button"));
-    }
+    if (checklist) actions.append(file);
+    actions.append(compare);
     if (permitted.has(source)) actions.append(link("Official directory ↗", source, "original-source"));
     if (checklist) card.append(info, actions);
-    else { info.append(actions); card.append(info); }
+    else {
+      const bar = node("div", "", "book-bar");
+      if (pdf) {
+        const quiz = link("Practice", url, "practice-button");
+        quiz.setAttribute("aria-label", "Practice questions for " + title);
+        bar.append(quiz);
+      } else {
+        bar.append(node("span", "PDF pending", "pdf-pending"));
+      }
+      const options = node("details", "", "book-options");
+      const summary = node("summary", "Book options");
+      summary.setAttribute("aria-label", "Book options for " + title);
+      const lang = book.referenceCopy?.language || book.language;
+      if (lang) info.prepend(node("span", lang, "book-lang"));
+      info.append(actions);
+      options.append(summary, info);
+      // Keep the saved copy within one tap. The download manager updates
+      // this same control whenever a personal PDF is added or removed.
+      card.append(bar, file, options);
+    }
     return card;
   }
   function render() {
     const level = Number(grade.value);
-    const query = window.newaySearchText(search.value).trim();
+    const query = window.newaySearchText(search.value.replace(gradeTerm," ")).trim();
     shortcuts(level);
-    const matches = books.filter(book => window.newayBookMatches(book, level, language.value, query));
+    const only = pdfOnly.getAttribute("aria-pressed") === "true";
+    const matches = books.filter(book => (!only || hasPDF.has(book.id)) &&
+      window.newayBookMatches(book, level, language.value, query));
+    // Show immediately readable books first within a grade. Preserve the
+    // original grade grouping in the cross-grade and verification lists.
+    if (level && !checklist) matches.sort((a,b) => Number(hasPDF.has(b.id)) - Number(hasPDF.has(a.id)));
     const count = matches.length;
     $("book-count").textContent = count + (count === 1 ? " book" : " books") +
       (checklist ? " to verify" : "") + (level ? " · Grade " + level : "");
+    $("clear-book-filters").setAttribute("aria-pressed",String(!query));
     for (const button of document.querySelectorAll(".subject-shortcuts button[data-subject]")) {
       button.setAttribute("aria-pressed", String(window.newaySearchText(button.dataset.subject) === query));
     }
@@ -141,7 +190,7 @@
       const reset = node("button", "Clear filters", "text-button");
       reset.type = "button";
       reset.id = "reset-search";
-      reset.onclick = () => { grade.value = "0"; resetFilters(); search.focus(); };
+      reset.onclick = () => { grade.value = "0"; pdfOnly.setAttribute("aria-pressed","false"); resetFilters(); search.focus(); };
       empty.append(reset);
       cards.push(empty);
     }
@@ -156,11 +205,18 @@
     render();
   }
   grade.addEventListener("change", () => resetFilters());
-  for (const filter of [search, language]) filter.addEventListener("input", () => { shown = 9; render(); });
+  search.addEventListener("input", () => {
+    const requested = search.value.match(gradeTerm);
+    if (requested) grade.value = requested[1];
+    shown = 9;
+    render();
+  });
+  language.addEventListener("input", () => { shown = 9; render(); });
   more.addEventListener("click", () => { shown += 12; render(); });
-  $("clear-book-filters").addEventListener("click", () => resetFilters());
+  $("clear-book-filters").addEventListener("click", () => { pdfOnly.setAttribute("aria-pressed","false"); resetFilters(); });
   $("afaan-books").addEventListener("click", () => {
     grade.value = "0";
+    pdfOnly.setAttribute("aria-pressed","false");
     resetFilters("Afaan Oromoo");
     search.focus();
     $("library").scrollIntoView();

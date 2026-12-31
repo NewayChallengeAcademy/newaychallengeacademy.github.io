@@ -238,6 +238,13 @@
     const lang=ctx.practiceEnglish?"en":/amharic|አማርኛ/i.test(subject)?"am":/afaan|oromo/i.test(subject)?"om":
       /[\u1200-\u137f]/.test([ctx.lesson?.question,ctx.lesson?.explanation,ctx.unit].join(" "))||/amharic/i.test(bookLanguage)||/^(?:am|amharic)$/i.test(ctx.lang)?"am":(Object.hasOwn(locale,ctx.lang)?ctx.lang:"en");
     const t=locale[lang], grade=Number(ctx.grade)||1;
+    const coach=ctx.coach, player=coach?.player||'';
+    const title=player?player+' · Orbit':coach?'Orbit':t.heading;
+    // Keep just the current puzzle's recent exchanges in memory. No student
+    // text is written to storage, provider settings, progress or book URLs.
+    const turns=coach?.session?.turns||[];
+    const moveLabel={en:'Next move',am:'ቀጣዩ እርምጃ',om:'Tarkaanfii itti aanu'}[lang];
+    const hasMove=!!(coach?.goal||coach?.tip||coach?.task);
     const lessons=[ctx.lesson,...(ctx.unitLessons||[])].filter((v,i,a)=>v?.question && a.findIndex(k=>k?.question===v.question)===i);
     // Never send a student's typed question, a note, or any identifying text.
     const safeTerm=s=>/@|https?:|[+]?\d[\d ()-]{7,}\d|\b(?:my address|my name|password|phone number|i live|my email)\b/i.test(s)?"":s.slice(0,200);
@@ -257,11 +264,19 @@
     const reading=unitText(ctx,lang);
     let active=lessons[0], busy=false, lastGuide;
     const dialog=element(document.body,"dialog",null,"box");
-    current=dialog; dialog.lang=lang;dialog.setAttribute("aria-label",t.heading);
+    dialog.id="game-orbit";
+    current=dialog; dialog.lang=lang;dialog.setAttribute("aria-label",title);
     const pageAbort=new AbortController();
     dialog.onclose=()=>{window.NewayExtras?.stop();window.NewayExtras?.clearReadAhead?.();pageAbort.abort();dialog.remove();if(current===dialog)current=null};
     const shell=element(dialog,"div",null,"shell"),head=element(shell,"div",null,"head");
-    const meta=element(head,"div");element(meta,"strong",t.heading,"title");
+    if(player&&window.NewayDialogue?.character){
+      const avatar=element(head,"div",null,"avatar");
+      avatar.setAttribute("aria-hidden","true");
+      // The illustration comes from the game's fixed cast. Keep its SVG
+      // paint IDs separate from the on-stage actor behind the dialogue.
+      avatar.innerHTML=window.NewayDialogue.character(player).replaceAll("classmate-","coach-classmate-");
+    }
+    const meta=element(head,"div");element(meta,"strong",title,"title");
     element(meta,"div",[t.grade+" "+grade,subject,text(ctx.unit)].filter(Boolean).join(" · "),"meta");
     if(window.NewayExtras) {
       const settings=button(head,lang==="am"?"ድምፅ":"AI & voice",()=>window.NewayExtras.open());
@@ -291,6 +306,58 @@
     function note(el,title,body) {
       if(!text(body))return;
       element(el,"strong",title,"label");element(el,"p",text(body));
+    }
+    function nextMove(el) {
+      if(coach.goal)note(el,player||text(ctx.topic),coach.goal);
+      if(coach.task)element(el,"p",coach.task,"task");
+      const clue=coach.tip||lessons[0]?.hint;
+      if(clue!==coach.goal)note(el,moveLabel,clue);
+    }
+    // Share Orbit's reading index, lessons, diagrams, grammar, conversions
+    // and calculator. Source routes are relative to the school pages folder.
+    function showOrbit(el,reply,query,visual) {
+      if(!reply?.answer||!dialog.open)return false;
+      lastGuide=reply.lessonRef;
+      note(el,reply.tool||"Orbit",reply.answer);
+      if(visual?.element)el.append(visual.element);
+      for(const source of reply.sources||[]){
+        if(!source?.title||typeof source.url!=='string')continue;
+        let url=linkURL(source.url);
+        if(!url&&/^\/(?:api\/book|study\.html)\?/.test(source.url)){
+          const resolved=window.localRoute?.(source.url);
+          if(resolved)url=linkURL(resolved)||(/^([a-z]+)\.html(?:[?#]|$)/.test(resolved)?'pages/'+resolved:'');
+        }
+        if(url)link(el,source.title,url);
+      }
+      if(query){
+        turns.push({role:'user',text:query},{role:'model',text:reply.answer.slice(0,1800),tool:reply.tool,lessonRef:lastGuide});
+        if(turns.length>8)turns.splice(0,turns.length-8);
+      }
+      return true;
+    }
+    async function orbitTools(el,query,previous){
+      const signal=pageAbort.signal;
+      const context={grade,subject,unit:text(ctx.unit)};
+      const follow=window.orbitFollowUp?.(query,previous)||query;
+      const quick=window.orbitLesson?.(query,context)||window.orbitClock?.(query);
+      if(quick)return showOrbit(el,quick,query);
+      const guide=await window.newayStudyGuide?.(follow,{
+        grade,lang:window.NewayResearch?.langOf(query,subject)||lang,previous
+      },signal);
+      if(signal.aborted||!dialog.open)return false;
+      const picture=()=>plates?.avoid?.(query)?null:plates?.orbit?.(query,grade,context)||window.orbitVisuals?.(query,grade);
+      if(guide)return showOrbit(el,guide,query,guide.lessonRef?.step==='lesson'?picture():null);
+      const everyday=window.orbitEveryday?.(query,grade,true,turns);
+      if(everyday)return showOrbit(el,everyday,query);
+      const lab=window.orbitLabMatch?.(query,grade);
+      const atom=window.orbitElement?.(query,grade,lab?.atom);
+      if(atom)return showOrbit(el,atom,query);
+      const visual=picture();
+      if(visual?.explanation){
+        const localized=window.orbitLanguage?.(query,visual.topic,grade);
+        return showOrbit(el,{tool:visual.topic,answer:localized?.explanation||visual.explanation},query,visual);
+      }
+      return false;
     }
     function illustrate(el,l) {
       if(!visualSubject||plates?.language(subject))return false;
@@ -377,9 +444,11 @@
     }
     function tools(kind) {
       actions.replaceChildren();
+      if(coach?.checkDraft)button(actions,"Check my draft",()=>respond("draft","Check my draft"));
+      if(hasMove&&kind!=="move")button(actions,moveLabel,()=>respond("move",moveLabel));
       if(active) {
-        if(["example","hint","related"].includes(kind))button(actions,t.show,()=>respond("solution",t.show));
-        if(kind!=="hint"&&active.hint)button(actions,t.hint,()=>respond("hint",t.hint));
+        if(["example","hint","related","move","orbit"].includes(kind))button(actions,t.show,()=>respond("solution",t.show));
+        if(kind!=="hint"&&active.hint&&(kind!=="move"||coach.tip!==active.hint))button(actions,t.hint,()=>respond("hint",t.hint));
         if(lessons.length>1)button(actions,t.example,()=>respond("example",t.example));
       }
       if(lessons[0]&&active!==lessons[0])button(actions,t.back,()=>respond("back",t.back));
@@ -414,11 +483,43 @@
       }
       const el=document.createElement("div");el.className="fai-reply";
       try {
+        const phrase=normalized(query).replace(/^please /,'');
+        if(coach?.checkDraft&&(kind==="draft"||kind==="question"&&/^check my (?:answer|reply|draft|sentence)$/.test(phrase))){
+          const result=coach.checkDraft();
+          note(el,result.accepted?"Ready to submit":"Try this",result.explanation);
+          if(result.accepted&&result.corrected)note(el,"Your reply",result.corrected);
+          if(!result.accepted&&coach.tip&&!result.explanation.includes(coach.tip))note(el,t.clue,coach.tip);
+          kind="orbit";return;
+        }
+        if(kind==="question"&&coach?.checkNumber){
+          const attempt=phrase.match(/^(?:(?:i think |maybe )?(?:it is |it's |is it |is |try |my answer is )?)?(\d{1,5})(?: m| metres?| meters?| packs?| packets?| years? old| candles?)?(?: right| correct)?$/);
+          if(attempt){
+            note(el,player||"Orbit",coach.checkNumber(Number(attempt[1])));
+            kind="orbit";return;
+          }
+        }
+        const asksMove=/^(?:help(?: me)?|i(?:'m| am) stuck|what(?:'s| is) next|what (?:do|should|can) i do(?: now| next| here)?|what did i do wrong|check my (?:move|work|answer)|how (?:do i|to) (?:play|start|win)(?: this(?: game)?)?|next (?:step|move)|what is (?:my|the) goal)$/i;
+        if(hasMove&&(kind==="move"||kind==="question"&&asksMove.test(phrase))){
+          kind="move";active=lessons[0];lastGuide=undefined;
+          nextMove(el);return;
+        }
+        if(player&&kind==="question"&&/^(?:hi|hey|hello|who are you|what's your name|what is your name)(?: \w+)?$/.test(phrase)){
+          element(el,"p","Hi! I’m "+player+". Let’s work on this together. "+(coach.task||coach.tip||"What would you like to try?"));
+          kind="orbit";return;
+        }
+        if(kind==="question"&&/\b(?:how (?:do i|to) (?:build|make) (?:a |an )?(?:gun|bomb|explosive)|(?:send|show|generate) (?:me )?(?:porn|nudes?)|steal (?:a |someone.s )?password)\b/i.test(query)){
+          element(el,"p","Let’s stick to a safe school question. Ask me for a clue to this activity.");return;
+        }
         // Exact exercises, including intentional misspellings, take priority.
         const direct=kind==="question"&&exact(query,lessons,lang);
         const previous=lastGuide;
         lastGuide=undefined;
         if(kind==="question"&&!direct){
+          const clarify=turns.length&&/^(?:why|how|explain (?:that|it|this)|what do you mean|explain (?:it )?simply|simpler please)$/.test(phrase);
+          if(clarify&&turns.at(-1)?.tool?.match(/calculator|grammar|english guide/i)){
+            const replay=window.orbitEveryday?.("explain it",grade,true,turns);
+            if(replay&&showOrbit(el,replay,query)){kind="orbit";return}
+          }
           const phrasing=window.NewayPhrasing?.prepare(query,lang);
           if(phrasing?.notice)element(el,"p",phrasing.notice);
           if(phrasing?.answer){
@@ -430,28 +531,26 @@
             if(dialog.open)await extend(el,query,showProgress);
             return;
           }
-          if(lang==='en'){
-            const calc=window.orbitCalculate?.(query);
-            if(calc){note(el,"Worked example",calc);return}
-            const grammar=window.orbitGrammar?.(query);
-            if(grammar){note(el,"Grammar check",grammar);return}
-          }
+          const trial=ctx.applyLesson?.(query);
+          if(trial){active=trial;present(el,active,"solution");return}
           const bounds=checkedRanges[ctx.bookId]?.[Number(ctx.unitNumber)-1];
           const allowed=!ctx.extra && !ctx.supplement && !ctx.supplemental && !/-supplement\b/i.test(ctx.id) &&
             Number(ctx.unitNumber)>0 && (!checkedRanges[ctx.bookId]||bounds);
-          const guide=allowed && await window.newayStudyGuide?.(query,{
+          const guide=allowed && await window.newayStudyGuide?.(window.orbitFollowUp?.(query,previous)||query,{
             scoped:true,grade,lang,bookId:ctx.bookId,unit:ctx.unitNumber,pages:ctx.pages,bounds,previous
           },pageAbort.signal);
           if(!dialog.open)return;
           if(guide){
-            lastGuide=guide.lessonRef;
-            note(el,guide.tool,guide.answer);
-            for(const source of guide.sources)link(el,source.title,source.url);
-            if(visualSubject&&lastGuide.step==="lesson"&&!plates?.language(subject)){
+            showOrbit(el,guide,query);kind="orbit";
+            if(visualSubject&&lastGuide?.step==="lesson"&&!plates?.language(subject)){
               const figure=plates?.topic(query,ctx);
               if(figure)plates.show(el,figure,{...ctx,lang},null);
             }
             return;
+          }
+          // A game command should not be mistaken for a glossary search.
+          if((previous||!commands.some(([,test])=>test.test(phrase)))&&!confusion.test(phrase)){
+            if(await orbitTools(el,query,previous)){kind="orbit";return}
           }
         }
         let picked=active, searchQuery=query;
@@ -492,8 +591,12 @@
           if(closer){excerpt=closer;picked=null;kind="question"}
         }
         if(picked?.plate)excerpt=null;
-        active=picked;
-        if(kind==="question"&&!picked&&!excerpt)await extend(el,query,showProgress);
+        if(picked)active=picked;
+        if(kind==="question"&&!picked&&!excerpt){
+          const reply=await window.orbitStudy?.(query,{subject,grade,unit:text(ctx.unit)},null,pageAbort.signal).catch(()=>null);
+          if(showOrbit(el,reply,query)){kind="orbit";return}
+          if(dialog.open)await extend(el,query,showProgress);
+        }
         else present(el,picked,kind,excerpt);
         // Unmatched topics stay separate from answers attributed to the chosen unit.
         if(currentPlate&&!picked){
@@ -521,6 +624,7 @@
     form.onsubmit=e=>{e.preventDefault();const q=input.value.trim();if(busy)return;
       input.setCustomValidity(window.NewayAPI.checkText(q,input.maxLength));
       if(!input.reportValidity())return;input.value="";respond("question",q)};
-    dialog.showModal();respond(ctx.practiceEnglish?"hint":"explain");
+    dialog.showModal();
+    respond(hasMove?"move":ctx.practiceEnglish?"hint":"explain");
   };
 })();

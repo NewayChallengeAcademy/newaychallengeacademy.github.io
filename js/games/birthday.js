@@ -170,13 +170,13 @@
        <div class="bd-cast">
         <div class="bd-host bd-dad">
          <p class="bd-line" data-bd="dadline">This photo was taken <strong>${years} birthdays ago</strong>. Help me surprise ${name} with one candle for each year of her age today!</p>
-         <b class="bd-tag">Dad</b>
-         <div class="bd-portrait">${character(true)}</div>
+         <b class="bd-tag">Dad · Ask me</b>
+         <button class="bd-portrait" type="button" data-bd="dad" aria-label="Ask Dad for a clue">${character(true)}</button>
         </div>
         <div class="bd-host bd-child">
          <p class="bd-line" data-bd="kidline">Look at me in this photo. I just turned <strong>${then} years old!</strong></p>
          <b class="bd-tag" data-bd="kidtag">${name} · old photo</b>
-         <div class="bd-portrait">${character(false)}<i class="bd-tape"></i></div>
+         <button class="bd-portrait" type="button" data-bd="kid" aria-label="Ask ${name} for a clue">${character(false)}<i class="bd-tape"></i></button>
         </div>
         <div class="bd-tray">
          <output class="bd-count" data-bd="count" aria-live="polite"></output>
@@ -199,6 +199,34 @@
       </div>
     </section>`
     const stage=$('party'), wax=$('wax')
+    // Let each host use the actual candle count. A hint never submits a guess.
+    const clueCount={dad:0,kid:0}
+    const dadClue=()=>{
+      if(delivered)return 'That’s it! The age in the photo plus the years since then gives her age today.'
+      if(count===target)return 'One candle for every year. Try Surprise!'
+      if(count>target)return 'There are '+count+' candles. Take one away at a time until you reach '+then+' plus '+years+'.'
+      if(count<then)return 'Start with '+then+' candles, the age in the photo. Then count on '+years+' more.'
+      return 'You’ve placed '+count+'. How many birthdays have you counted since she was '+then+'?'
+    }
+    const kidClue=()=>{
+      if(delivered)return 'I’m '+target+' today! Thanks for helping Dad.'
+      if(count===target)return 'That looks right to me. Let’s see what Dad says!'
+      if(count>target)return 'That’s more than my age! Try taking a candle away.'
+      return 'I was '+then+' here. Count '+years+' birthdays forward, starting after '+then+'.'
+    }
+    for(const [who,clue] of [['dad',dadClue],['kid',kidClue]]){
+      const portrait=$(who),bubble=$(who+'line')
+      bubble.setAttribute('aria-live','polite')
+      portrait.onclick=()=>{
+        const alt=who==='dad'?'I took that photo '+years+' birthdays ago. Add those years to '+then+'.':
+          'I already had '+then+' candles back then. How many birthdays have I had since?'
+        bubble.textContent=++clueCount[who]%2||delivered?clue():alt
+        if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+          portrait.querySelector('.bd-head').animate([{rotate:'0deg'},{rotate:who==='dad'?'6deg':'-6deg',offset:.36},{rotate:'0deg'}],{duration:580,easing:'ease-out'})
+          portrait.querySelector('.bd-mouth')?.animate([{scale:'1 .45'},{scale:'1 1'}],{duration:150,direction:'alternate',iterations:6})
+        }
+      }
+    }
     function score(total,streak){$('score').textContent=total+' pts · '+streak+' streak'}
     function soundIcon(){
       $('sound').innerHTML=volume(sound)
@@ -213,6 +241,7 @@
     function adjust(delta){
       if(delivered||count+delta<0||count+delta>20)return
       stage.classList.remove('bd-miss')
+      clueCount.dad=clueCount.kid=0
       const next=count+delta
       while(count<next)wax.insertAdjacentHTML('beforeend',candle(count++))
       while(count>next){wax.lastElementChild.remove();count--}

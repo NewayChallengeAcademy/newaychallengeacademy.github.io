@@ -128,3 +128,54 @@
   @keyframes d16-notice {30%{transform:translateX(-3px)}70%{transform:translateX(2px)}}
   @keyframes d16-pulse {from{opacity:.6}to{opacity:1}}
 }
+
+/* Story Lab's 2D cast. The expression, gaze and pose are separate layers. */
+.cast-art {display:block;width:100%;height:auto;overflow:visible;pointer-events:none}
+.cast-guide,.dialogue16 .cast-guide {display:block;position:relative;padding:0;min-height:0;border:0;cursor:pointer}
+.dialogue16 .d16-portrait {
+  display:flex;align-items:flex-end;width:100%;aspect-ratio:1;
+  background:radial-gradient(circle at 45% 58%,#fffa 0 43%,transparent 44%),
+    linear-gradient(140deg,#fff6,transparent 65%),var(--cast-sky);
+  box-shadow:inset 0 1px 1px #fffa,0 1px 3px #122c521c;
+}
+.dialogue16 .d16-speaker {flex-basis:clamp(88px,15vw,134px)}
+.dialogue16 .cast-guide {width:100%;text-align:center;border-radius:16px;background:none}
+.dialogue16 .d16-speaker strong {display:block;line-height:1.3}
+.dialogue16 .cast-ask {display:block;width:100%;padding:5px;border-radius:99px;color:var(--d-accent);
+ background:var(--d-tint);font-size:.8rem;font-weight:700;border:1px solid var(--d-line);margin-top:5px}
+.cast-ask::after {content:' ↗'}
+.cast-gaze,.cast-brow,.cast-mouth,.cast-head,.cast-shoulders,.cast-eye,.cast-hand {transform-box:fill-box;transform-origin:center}
+.cast-eye {transform-origin:50% 54%}
+.cast-head {transform-origin:50% 92%}
+.cast-hand {transform-origin:48% 98%}
+.cast-brow {transition:transform .2s}
+.cast-pensive {display:none;fill:none}
+.cast-guide:hover .cast-brow,.cast-guide:focus-visible .cast-brow {transform:translateY(-3px)}
+:is(.scene.miss,.d16-card:has(.revise:not([hidden]),.checking:not([hidden]))) .cast-mouth {display:none}
+:is(.scene.miss,.d16-card:has(.revise:not([hidden]),.checking:not([hidden]))) .cast-pensive {display:block}
+:is(.scene.miss,.d16-card:has(.revise:not([hidden]))) .cast-brow {transform:rotate(8deg) translateY(-1.5px)}
+@media(prefers-reduced-motion:no-preference) {
+ .cast-eye {animation:cast-blink 5.6s ease-in-out infinite}
+ .cast-head {animation:cast-rest 5.6s ease-in-out infinite}
+ .cast-hand {animation:cast-wave .54s ease-in-out 2}
+ .cast-shoulders {animation:cast-breathe 3.8s ease-in-out infinite;transform-origin:50% 100%}
+ .cast-gaze {transition:transform .11s ease-out}
+ .cast-mouth {animation:cast-talk .33s ease-in-out 5}
+ .cast-guide:is(:hover,:focus-visible) .cast-hand {animation:cast-hello .42s ease-in-out 3}
+ .cast-guide:is(:hover,:focus-visible) .cast-head,
+ .d16-card:has(.d16-hint[open],.d16-reply:focus) .cast-head {animation:cast-listen 2.8s ease-in-out infinite}
+ :is(.scene.miss,.d16-card:has(.revise:not([hidden]),.checking:not([hidden]))) .cast-head {animation:cast-listen 1.9s ease-in-out infinite}
+ :is(.scene.win,.d16-card:has(.passed:not([hidden]))) .cast-head {animation:cast-yes .44s ease 2}
+ :is(.scene.win,.d16-card:has(.passed:not([hidden]))) .cast-hand {animation:cast-hello .38s ease 3}
+ :is(.scene.win,.d16-card:has(.passed:not([hidden]))) .cast-mouth {animation:cast-cheer .44s ease 3}
+}
+@keyframes cast-blink {0%,41%,45%,93%,97%,100%{transform:scaleY(1)}43%,95%{transform:scaleY(.08)}}
+@keyframes cast-rest {0%,100%{transform:rotate(-1deg)}52%{transform:translateY(-1.5px) rotate(2deg)}}
+@keyframes cast-breathe {50%{transform:scale(1.012,1.032)}}
+@keyframes cast-wave {25%{transform:rotate(8deg)}75%{transform:rotate(-9deg)}}
+@keyframes cast-hello {25%{transform:translateY(-4px) rotate(7deg)}70%{transform:rotate(-12deg)}}
+@keyframes cast-talk {0%,100%{transform:scale(1,.45)}40%{transform:scale(.86,1.2)}75%{transform:scale(.82,.65)}}
+@keyframes cast-listen {0%,100%{transform:rotate(2deg)}55%{transform:rotate(6deg) translateY(2px)}}
+@keyframes cast-yes {0%,100%{transform:translateY(0)}45%{transform:translateY(5px) rotate(-4deg)}}
+@keyframes cast-cheer {50%{transform:scale(1.18,1.28)}}
+@media(prefers-reduced-motion:reduce){.cast-brow{transition:none}}
