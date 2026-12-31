@@ -8,6 +8,7 @@
   if (shortcut && !shortcut.parentElement.querySelector('a[href="#gravity"]')) {
     for (const [title,href] of [
       ["Gravity lab","#gravity"],
+      ["Solar system","?book=g9-physics&lab=solar-system#explore"],
       ["Distance & time","?book=g9-physics&unit=g9-physics-u3&lab=ps-rail#explore"]
     ]) {
       const link = document.createElement("a");

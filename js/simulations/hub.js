@@ -1,4 +1,4 @@
-// The two discovery labs live here. Subject shelves still use the book catalogue.
+// The discovery labs live here. Subject shelves still use the book catalogue.
 (() => {
  'use strict'
  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -260,7 +260,7 @@
   const art=m.run?m.draw():m.draw(...m.controls.map(c=>c[4])).art
   const span=grades.length===1?`Grade ${grades[0]}`:grades.at(-1)-grades[0]+1===grades.length?`Grades ${grades[0]}–${grades.at(-1)}`:'Grades '+grades.join(', ')
   return `<button type="button" class="ns-tile" data-hub-open="${esc(entry.key)}" aria-label="Open ${esc(m.title)} · ${esc(book.subject)}">
-   <span class="ns-thumb"><svg viewBox="0 0 500 300" aria-hidden="true">${art}</svg><span aria-hidden="true">▶</span></span>
+   <span class="ns-thumb"><svg viewBox="0 0 500 300" aria-hidden="true">${art}</svg><span aria-hidden="true">▶︎</span></span>
    <span class="ns-caption"><small>${esc(heading(book.subject))} · ${span}</small><b>${esc(m.title)}</b><small>${esc(m.description)}</small></span>
   </button>`
  }
@@ -334,7 +334,24 @@
     const model=window.newayLabUI.models(book.subject,book.grade).find(m=>m.id===id)
     if(model)activate({book,model,key:book.subject+'/'+id})
    })
-   up()
+   // A long subject picker can push the experiment below the first screen.
+   // Keep the original buttons and their listeners in a single disclosure.
+   const choices=lab.querySelector('.ns-picker')
+   if(choices&&choices.childElementCount>4){
+     const list=document.createElement('details'),label=document.createElement('summary')
+     list.className='hub-switch'
+     label.textContent='Switch simulation'
+     choices.before(list)
+     list.append(label,choices)
+   }
+   // Land below the sticky header with the model and first controls in
+   // view. The return button and subject switcher stay directly above it.
+   const back=el('back')
+   back.focus({preventScroll:true})
+   requestAnimationFrame(()=>{
+     if(back.isConnected&&!el('detail').hidden)
+       back.scrollIntoView({block:'start',behavior:'instant'})
+   })
   }
   function render(){
    close();showLab(false)
@@ -357,7 +374,7 @@
    }
    const tiles=(rows,cls='')=>`<div class="ns-list"><div class="ns-tiles hub-grid ${cls}">${rows.map(preview).join('')}</div></div>`
    if(home){
-    const featured=['gravity-drop','point-plotter'].map(id=>found.find(e=>e.model.id===id)).filter(Boolean)
+    const featured=['solar-system','gravity-drop','point-plotter'].map(id=>found.find(e=>e.model.id===id)).filter(Boolean)
     cards.innerHTML=(featured.length?`<h2>Featured labs</h2>${tiles(featured,'hub-featured')}`:'')+`<h2>Browse by subject</h2>
      <div class="subjects">${groups().map(s=>{
       const [glyph,tint]=signs[s]||['✦','#cdeadf']
