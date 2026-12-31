@@ -2,7 +2,7 @@
 (()=>{
  'use strict';
  const smooth=.6, radius=.2237, NS='http://www.w3.org/2000/svg';
- const sq=':is(.header-settings,#field-shortcut,#orbit-button,#orbit-send,#orbit-start,.pick,.topAct,.th-trigger,.account,.unit-card,.discovery-tile,.book,.ns-tile,.news-card,.sp-card,.ns-panel,.ns-figures>div,.ns-options button,.ns-results>div,.quiz-setup,.stage-card,.grade-tile,.orbit-suggestions button,.d16-card,.d16-story,.neway-sheet,.study-ring-card,.study-next,#theme-panel,dialog:not(.is-wide):not(.voice-call))';
+ const sq=':is(#orbit-send,#orbit-start,.pick,.topAct,.account,.unit-card,.discovery-tile,.book,.ns-tile,.news-card,.sp-card,.ns-panel,.ns-figures>div,.ns-options button,.ns-results>div,.quiz-setup,.stage-card,.grade-tile,.orbit-suggestions button,.d16-card,.d16-story,.neway-sheet,.study-ring-card,.study-next,dialog:not(.is-wide):not(.voice-call):not(#school-greeting,#orbit,#field-notes-drawer))';
  const norm=(value)=>+value.toFixed(5);
  function path(width,height,guard=Infinity){
    // Rounded rectangles use the shorter edge. Guard the hit area at the
@@ -84,13 +84,14 @@
    const sel=remove?'[data-curve]':sq;
    const visit=n=>{if(remove){ro.unobserve(n);release(n)}else ro.observe(n)};
    if(root.matches(sel))visit(root);
-   root.querySelectorAll(sel).forEach(visit);
+   if(root.firstElementChild)root.querySelectorAll(sel).forEach(visit);
  }
  scan(document.body,false);
  new MutationObserver(changes=>{
+   // Text streaming and replacing a transcript only change text nodes.
    for(const row of changes){
-     for(const node of row.removedNodes)if(!node.isConnected)scan(node,true);
-     for(const node of row.addedNodes)if(node.isConnected)scan(node,false);
+     for(const node of row.removedNodes)if(node.nodeType===1&&!node.isConnected)scan(node,true);
+     for(const node of row.addedNodes)if(node.nodeType===1&&node.isConnected)scan(node,false);
    }
  }).observe(document.body,{subtree:true,childList:true});
 })();

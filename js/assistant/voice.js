@@ -49,7 +49,8 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   function setLevel(value){
     if(document.hidden)return;
     peak=Math.max(peak,Number.isFinite(value)?Math.min(value,1):0);
-    if(!meterFrame)meterFrame=requestAnimationFrame(renderMeter);
+    // Silence after the release needs no further style writes.
+    if(!meterFrame&&peak>.005)meterFrame=requestAnimationFrame(renderMeter);
   }
   function resetLevel(){
     if(meterFrame)cancelAnimationFrame(meterFrame);
@@ -78,10 +79,12 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     const name=model(), pending=extras.pendingVoice?.();
     const info=name || (pending?"Loading voice…":"Set up voice");
     const label=get("reader-label");
-    label.textContent=info;
-    label.dataset.provider=name?"local-ai":"";
+    if(label.textContent!==info){
+      label.textContent=info;
+      label.dataset.provider=name?"local-ai":"";
+    }
     const speaker=get("speaker");
-    speaker.replaceChildren(new Option(info,"selected"));
+    if(speaker.options[0]?.text!==info)speaker.replaceChildren(new Option(info,"selected"));
     speaker.disabled=true;
     get("voice-info").textContent=name?"English replies use "+name+". Change the speaker in AI & voice.":
       pending?"Preparing the English voice…":"Open AI & voice to choose an English voice.";
@@ -166,6 +169,9 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
   function endWithNotice(note){
     stop();
     status.textContent=note;
+    // Voice controls sit in the preferences pane, where the chat status
+    // line is hidden. Give a failed preview a visible, announced explanation.
+    if(!get("preferences").hidden)get("settings-error").textContent=note;
   }
   function setupLocalVoice(){
     handsfree.hidden=packAlt.hidden=packButton.hidden=true;
@@ -227,6 +233,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
       const toggle=button&&speaking?.button===button;
       stop();
       if(toggle)return;
+      if(button===preview)get("settings-error").textContent="";
     }
     if(!model()||(live&&model()!==lockedVoice))return endWithNotice("Select a voice in AI & voice.");
     if((lang&&lang!=="en"&&!/^en[-_]/i.test(lang))||/[ሀ-ፚ]/.test(text)){
@@ -716,7 +723,7 @@ window.orbitVoice = function (get, resize, reportError, onUtterance, onEnd, onCa
     if(document.hidden){if(live||speaking||confirm.hidden)stop();return}
     if(!confirm.hidden)reveal(!handsfree.hidden?handsfree:!packButton.hidden?packButton:setupVoice);
   });
-  chat.addEventListener("close",()=>{enabled=false;stop()});
+  chat.addEventListener("close",()=>{if(!chat.open){enabled=false;stop()}});
   refresh();
   return {
     get enabled(){return enabled},
