@@ -59,7 +59,7 @@
       light: 'M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0Z',
       dark: 'M20.8 14.3A9.2 9.2 0 0 1 9.7 3.2 9 9 0 1 0 20.8 14.3Z',
       auto: 'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2Zm8 13v3m-4 0h8',
-      check: 'm5 12 4.5 4.5L19 7', arrow: 'm6 14 6-6 6 6'
+      check: 'm5 12 4.5 4.5L19 7', adjust: 'M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm6 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z'
     };
     function svg(name) {
       const ns = 'http://www.w3.org/2000/svg';
@@ -96,11 +96,29 @@
     }
     const small = matchMedia('(max-width:839px)');
     const pinned = () => small.matches || (!!labNotes && document.body.classList.contains('playing'));
-    const trigger = make('button',dock,'th-trigger');
-    const badge = make('span',trigger,'th-badge');
-    badge.append(svg('light'),svg('dark'));
-    const text = make('span',trigger,'th-label');
-    trigger.append(svg('arrow'));
+    // Both sizes share the same fixed hit areas and independent moving lens.
+    function railIn(parent, compact) {
+      const item = make('div',parent,compact?'th-trigger th-mode-rail th-quick':'th-mode-rail');
+      item.setAttribute('role','group');
+      item.setAttribute('aria-label',compact?'Quick appearance':'Light or dark appearance');
+      const lens = make('span',item,'th-lens');
+      lens.setAttribute('aria-hidden','true');
+      make('span',lens,'th-eclipse');
+      for (const name of ['light','dark']) {
+        const b=make('button',item,'th-choice');
+        b.dataset.mode=name;
+        b.setAttribute('aria-label',compact?'Switch to '+name+' mode':titles[name]);
+        b.title=titles[name];
+        b.append(svg(name));
+        make('span',b,'th-name',titles[name]);
+        b.addEventListener('click',()=>select(name));
+      }
+      return item;
+    }
+    const quick = railIn(dock,true);
+    const trigger = make('button',dock,'th-options');
+    trigger.append(svg('adjust'));
+    trigger.setAttribute('aria-label','Appearance settings');
     const menu = make('div',dock,'th-panel');
     menu.hidden = true;
     menu.id = 'theme-panel';
@@ -109,37 +127,28 @@
     trigger.setAttribute('aria-controls',menu.id);
     trigger.setAttribute('aria-expanded','false');
     make('div',menu,'th-heading','Appearance');
-    const options = {};
     const scene = make('div',menu,'th-scene');
-    const rail = make('div',scene,'th-mode-rail');
-    const lens = make('span',rail,'th-lens');
-    lens.setAttribute('aria-hidden','true');
-    make('span',lens,'th-eclipse');
-    rail.setAttribute('role','group');
-    rail.setAttribute('aria-label','Light or dark appearance');
+    const rail = railIn(scene,false);
+    const auto = make('button',menu,'th-choice');
+    auto.dataset.mode='auto';
+    auto.append(svg('auto'));
+    make('span',auto,'th-name','Use device theme');
+    auto.append(svg('check'));
+    auto.addEventListener('click',()=>select('auto'));
+    const options = {light:rail.querySelector('[data-mode=light]'),dark:rail.querySelector('[data-mode=dark]'),auto};
     function select(name) {
       preference = name;
       save(key,name);
       apply();
     }
-    for (const name of ['light','dark','auto']) {
-      const b = make('button',name==='auto'?menu:rail,'th-choice');
-      b.dataset.mode=name;
-      if(name!=='auto'){b.setAttribute('aria-label',titles[name]);b.title=titles[name]}
-      b.append(svg(name));
-      make('span',b,'th-name',name==='auto' ? 'Use device theme' : titles[name]);
-      b.append(svg('check'));
-      options[name] = b;
-      b.addEventListener('click',() => select(name));
-    }
     // Use the same native, draggable switch as the science tools.
     const effects = make('label',menu,'th-glass-setting');
-    make('span',effects,'th-name','Glass effects');
+    make('span',effects,'th-name','Liquid Glass');
     const track = make('span',effects,'glass-switch');
     const checkbox = make('input',track,'th-glass-input');
     checkbox.type = 'checkbox';
     checkbox.setAttribute('role','switch');
-    checkbox.setAttribute('aria-label','Glass effects');
+    checkbox.setAttribute('aria-label','Liquid Glass');
     const grip = make('span',track,'');
     grip.setAttribute('aria-hidden','true');
     checkbox.addEventListener('change',() => {
@@ -150,12 +159,13 @@
     const note = make('div',menu,'th-note');
     note.setAttribute('aria-live','polite');
     refresh = mode => {
-      rail.dataset.mode=mode;
-      for (const [name,b] of Object.entries(options)) b.setAttribute('aria-pressed',String(name===preference));
-      trigger.setAttribute('aria-label','Change theme, '+titles[preference]+(preference==='auto'?' ('+mode+')':''));
-      trigger.title = pinned() ? 'Tap for appearance · Swipe for light or dark' : 'Change theme · Drag to move';
-      badge.dataset.mode=mode;
-      text.textContent = titles[preference];
+      for (const control of [quick,rail]) {
+        control.dataset.mode=mode;
+        for (const b of control.querySelectorAll('button'))
+          b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
+      }
+      auto.setAttribute('aria-pressed',String(preference==='auto'));
+      trigger.title = pinned() ? 'Appearance settings' : 'Appearance settings · Drag to move';
       checkbox.checked = root.dataset.glass === 'on';
       checkbox.setAttribute('aria-checked',String(checkbox.checked));
       checkbox.disabled = systemSolid();
@@ -174,7 +184,7 @@
       const thumb = document.querySelector('body > .thumb-menu');
       // Layout offsets stay still as the adjacent glass enlarges on touch.
       const bound = notes?.offsetWidth ? notes.offsetLeft - 9 : orbit?.offsetWidth ? orbit.offsetLeft - 9 : width - pad;
-      const max = Math.max(2, bound - trigger.offsetWidth);
+      const max = Math.max(2, bound - dock.offsetWidth);
       // Reserve the floating menu's touch area even for saved custom positions.
       const reserved = thumb?.offsetWidth ? thumb.offsetLeft + thumb.offsetWidth + 12 : pad;
       return {min:Math.min(reserved,max), max, home:max};
@@ -190,7 +200,7 @@
         dock.style.left = Math.round(x)+'px';
       }
       if (!menu.hidden) {
-        const pos = clamp(x+(trigger.offsetWidth-menu.offsetWidth)/2,10,root.clientWidth-menu.offsetWidth-10);
+        const pos = clamp(x+trigger.offsetLeft+(trigger.offsetWidth-menu.offsetWidth)/2,10,root.clientWidth-menu.offsetWidth-10);
         menu.style.left = Math.round(pos-x)+'px';
       }
     }
@@ -213,38 +223,23 @@
     trigger.addEventListener('pointerdown',e=>{
       if (e.button!==0 || !e.isPrimary) return;
       moved=false;
-      // On phones the badge is a direct switch. On desktop the entire
-      // control can still be repositioned along the lower edge.
-      drag={id:e.pointerId,x:e.clientX,y:e.clientY,pinned:pinned(),
-        initial:root.dataset.theme==='dark'?1:0,travel:badge.offsetWidth/2||30,
-        start:dock.getBoundingClientRect().left};
+      if (pinned()) return;
+      drag={id:e.pointerId,x:e.clientX,start:dock.getBoundingClientRect().left};
       trigger.setPointerCapture?.(e.pointerId);
     });
     trigger.addEventListener('pointermove',e=>{
       if (!drag || drag.id!==e.pointerId) return;
       const dx=e.clientX-drag.x;
       if (!moved && Math.abs(dx)<7) return;
-      if (drag.pinned && !moved && Math.abs(dx)<Math.abs(e.clientY-drag.y)) return;
       moved=true;
       close(false);
-      if (drag.pinned) {
-        drag.progress=clamp(drag.initial+dx/drag.travel,0,1);
-        badge.style.setProperty('--day-swipe',drag.progress*100+'%');
-        badge.classList.add('sliding');
-        return;
-      }
       const {min,max} = bounds();
       if (max>min) fraction=clamp((drag.start+dx-min)/(max-min),0,1);
       place();
     });
     function release(e) {
       if (drag?.id!==e.pointerId) return;
-      if (drag.pinned) {
-        badge.classList.remove('sliding');
-        badge.style.removeProperty('--day-swipe');
-        if (moved && e.type==='pointerup' && Math.abs(drag.progress-drag.initial)>.45)
-          select(drag.initial?'light':'dark');
-      } else if (moved && fraction!==null) save(positionKey,String(fraction));
+      if (moved && fraction!==null) save(positionKey,String(fraction));
       drag=null;
     }
     trigger.addEventListener('pointerup',release);
@@ -260,6 +255,12 @@
       if (e.key==='Escape') { e.preventDefault(); close(true);return; }
       if (!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
       e.preventDefault();
+      if (quick.contains(e.target)) {
+        const name=['ArrowLeft','Home','ArrowUp'].includes(e.key)?'light':'dark';
+        select(name);
+        quick.querySelector('[data-mode="'+name+'"]').focus({preventScroll:true});
+        return;
+      }
       if (menu.hidden) return open();
       const list = [...Object.values(options), ...(checkbox.disabled ? [] : [checkbox])];
       let n = list.indexOf(document.activeElement);
@@ -274,8 +275,6 @@
         if (pinned() === inBar) return;
         inBar = pinned();
         close(false);
-        badge.classList.remove('sliding');
-        badge.style.removeProperty('--day-swipe');
         drag = null;
         moved = false;
         if (inBar) settings.before(dock,labNotes);
@@ -306,7 +305,7 @@
     document.fonts?.ready?.then(place);
     if ('ResizeObserver' in window) {
       const watch = new ResizeObserver(place);
-      for (const item of [trigger,notes,document.getElementById('orbit-button'),document.querySelector('#menu,#navOpen')]) if (item) watch.observe(item);
+      for (const item of [dock,notes,document.getElementById('orbit-button'),document.querySelector('#menu,#navOpen')]) if (item) watch.observe(item);
     }
     place();
   }
